@@ -76,11 +76,11 @@ const church = {
           servicesOn(date).map((s, _, all) => ({ date, ...s, multi: all.length > 1 })),
         )
       : []
-    ).map(({ date, label, start, end, multi }) => ({
+    ).map(({ date, label, start, end, kids, multi }) => ({
       '@type': 'Event',
       '@id': absolute(`/im-new/#service-${date}${multi ? `-${start.replace(':', '')}` : ''}`),
       name: `${service.day} Worship Service${multi ? ` (${label})` : ''}`,
-      description: `Weekly worship service at ${site.name}. ${service.kidsNote}`,
+      description: `Weekly worship service at ${site.name}.${kids ? ` ${service.kidsNote}` : ''}`,
       startDate: `${date}T${start}`,
       endDate: `${date}T${end}`,
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
