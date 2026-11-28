@@ -61,7 +61,7 @@
 @layer components {
   /* Variant-defined buttons: Cornerstone = confident rounded rectangles */
   .btn {
-    @apply inline-block rounded-md bg-accent-600 px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-700;
+    @apply inline-block rounded-md bg-accent-700 px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-800;
   }
   @media (prefers-color-scheme: dark) {
     .btn {
@@ -70,7 +70,7 @@
   }
 
   .btn-outline {
-    @apply inline-block rounded-md border-2 border-stone-600 px-7 py-3 text-sm font-bold text-stone-700 transition-colors hover:border-accent-600 hover:text-accent-600;
+    @apply inline-block rounded-md border-2 border-stone-600 px-7 py-3 text-sm font-bold text-stone-700 transition-colors hover:border-accent-700 hover:text-accent-700;
   }
   @media (prefers-color-scheme: dark) {
     .btn-outline {
@@ -79,7 +79,7 @@
   }
 
   .link-inline {
-    @apply font-semibold text-accent-600 underline underline-offset-4 transition-colors hover:text-accent-800;
+    @apply font-semibold text-accent-700 underline underline-offset-4 transition-colors hover:text-accent-900;
   }
   @media (prefers-color-scheme: dark) {
     .link-inline {
