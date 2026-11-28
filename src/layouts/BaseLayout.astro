@@ -5,14 +5,39 @@ import Footer from '../components/Footer.astro';
 import JsonLd from '../components/JsonLd.astro';
 import { site } from '../data/site';
 
+// Site-wide share card, built by scripts/build-share-assets.mjs.
+const defaultShareImage = '/images/og-share.jpg';
+const defaultShareImageAlt =
+  'The Christ Central East Bay congregation gathered in the sanctuary, with children seated in front. Christ Central East Bay logo at top.';
+
 interface Props {
   title?: string;
   description?: string;
+  /**
+   * Share-card image for this page: a site-relative path or an absolute URL.
+   * Must be a 1200×630 PNG or JPEG (many scrapers skip WebP). Defaults to the
+   * site share image.
+   */
+  image?: string;
+  /** Alt text for `image`. Required in practice whenever `image` is set. */
+  imageAlt?: string;
+  /** Ask search engines not to index this page (e.g. the 404 page). */
+  noindex?: boolean;
 }
 
-const { title, description = site.description } = Astro.props;
+const {
+  title,
+  description = site.description,
+  image = defaultShareImage,
+  imageAlt = image === defaultShareImage ? defaultShareImageAlt : site.name,
+  noindex = false,
+} = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.tagline}`;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+// Share scrapers need absolute URLs, so resolve everything against the
+// production origin (`site` in astro.config.mjs).
+const origin = Astro.site ?? new URL(Astro.url.origin);
+const canonical = new URL(Astro.url.pathname, origin);
+const shareImage = new URL(image, origin);
 ---
 
 <html lang="en">
@@ -21,13 +46,27 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={shareImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <meta name="color-scheme" content="light dark" />
+    {/* The header is stone-800 in both light and dark mode, so one value covers both. */}
+    <meta name="theme-color" content="#2f2f2f" />
+    {/* Multi-size .ico for clients that only fetch /favicon.ico; browsers prefer the PNG after it. */}
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/images/cceb-logo-mark.png" />
     <JsonLd />
