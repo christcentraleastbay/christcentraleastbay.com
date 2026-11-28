@@ -5,8 +5,14 @@ import { site, nav } from '../data/site';
 const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 ---
 
-<header class="sticky top-0 z-40 bg-stone-800 text-white">
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+<!--
+  Mobile nav is a disclosure menu, progressively enhanced. Without JS the nav
+  is a stacked list in normal flow under the logo (and the header is not
+  sticky, so the list doesn't cover the page). The script below sets `data-js`
+  on the header, which turns the list into the collapsed dropdown panel.
+-->
+<header class="group top-0 z-40 bg-stone-800 text-white data-js:sticky md:sticky">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 md:flex-nowrap">
     <a href="/" class="flex shrink-0 items-center gap-3" aria-label={`${site.name} home`}>
       <span class="grid h-10 w-10 place-items-center rounded-full bg-white p-1 shadow-sm">
         <img
@@ -20,20 +26,30 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
       <span class="hidden text-lg font-extrabold tracking-tight lg:inline">{site.name}</span>
     </a>
 
-    <!-- CSS-only mobile menu: checkbox drives the panel via peer-checked -->
-    <input type="checkbox" id="nav-toggle" class="peer sr-only" />
-    <label
-      for="nav-toggle"
-      class="cursor-pointer rounded p-2 hover:bg-stone-700 md:hidden"
-      aria-label="Toggle navigation menu"
+    <!-- Hidden until the script enables it; aria-expanded drives the panel via peer-aria-expanded -->
+    <button
+      type="button"
+      id="nav-toggle"
+      class="peer cursor-pointer rounded p-2 hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-200 md:hidden"
+      aria-label="Menu"
+      aria-expanded="false"
+      aria-controls="site-nav"
+      hidden
     >
       <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        <path class="in-aria-expanded:hidden" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        <path class="hidden in-aria-expanded:block" stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
       </svg>
-    </label>
+    </button>
 
     <nav
-      class="absolute left-0 right-0 top-full hidden bg-stone-800 px-4 pb-4 peer-checked:block md:static md:block md:bg-transparent md:p-0"
+      id="site-nav"
+      class:list={[
+        // No JS: full-width stacked list under the logo row.
+        'w-full bg-stone-800 md:w-auto md:bg-transparent',
+        // JS, below md: dropdown panel under the header, shown while the toggle is expanded.
+        'max-md:group-data-js:absolute max-md:group-data-js:inset-x-0 max-md:group-data-js:top-full max-md:group-data-js:hidden max-md:group-data-js:px-4 max-md:group-data-js:pb-4 max-md:group-data-js:peer-aria-expanded:block',
+      ]}
       aria-label="Main"
     >
       <ul class="flex flex-col gap-1 pt-2 md:flex-row md:items-center md:gap-6 md:pt-0">
@@ -62,5 +78,36 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
         </li>
       </ul>
     </nav>
+
+    <!-- Inline and synchronous on purpose: it runs before first paint, so the no-JS list never flashes on small screens. -->
+    <script is:inline>
+      (() => {
+        const toggle = document.getElementById('nav-toggle');
+        const nav = document.getElementById('site-nav');
+        const header = toggle.closest('header');
+        const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+        const setOpen = (open) => toggle.setAttribute('aria-expanded', String(open));
+
+        header.dataset.js = '';
+        toggle.hidden = false;
+
+        toggle.addEventListener('click', () => setOpen(!isOpen()));
+        // Same-page anchor links don't reload the page, so close the panel explicitly.
+        nav.addEventListener('click', (event) => {
+          if (event.target.closest('a')) setOpen(false);
+        });
+        // Listening on the header means Escape only applies while focus is inside it.
+        header.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && isOpen()) {
+            setOpen(false);
+            toggle.focus();
+          }
+        });
+        // Tailwind's md breakpoint: reset so the state isn't stale after resizing back down.
+        window.matchMedia('(min-width: 48rem)').addEventListener('change', (event) => {
+          if (event.matches) setOpen(false);
+        });
+      })();
+    </script>
   </div>
 </header>
