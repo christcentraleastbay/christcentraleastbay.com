@@ -25,6 +25,8 @@ export const site = {
   name: 'Christ Central East Bay',
   shortName: 'CCEB',
   tagline: 'A Place to Belong, Believe, and Become',
+  /** Document title for the home page; other pages use `<title> · <name>`. */
+  homeTitle: 'Christ Central East Bay — Church in Berkeley, CA',
   subtext:
     'We are a Christ-centered community passionate about loving God, serving others, and growing together in faith.',
   welcome:

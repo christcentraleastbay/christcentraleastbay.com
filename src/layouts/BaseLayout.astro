@@ -32,7 +32,7 @@ const {
   imageAlt = image === defaultShareImage ? defaultShareImageAlt : site.name,
   noindex = false,
 } = Astro.props;
-const pageTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.tagline}`;
+const pageTitle = title ? `${title} · ${site.name}` : site.homeTitle;
 // Share scrapers need absolute URLs, so resolve everything against the
 // production origin (`site` in astro.config.mjs).
 const origin = Astro.site ?? new URL(Astro.url.origin);
