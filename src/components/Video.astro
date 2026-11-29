@@ -1,11 +1,17 @@
 ---
 /**
- * Muted, autoplaying ambient video (design-token agnostic — framing and
+ * Muted, looping ambient video (design-token agnostic — framing and
  * radius come from the parent, matching how Placeholder is styled).
  *
- * Expects `${base}.webm`, `${base}.mp4`, and `${base}-poster.jpg` to exist
- * under public/. Videos ship without audio tracks, which also exempts them
- * from browser autoplay blocking.
+ * Expects `${base}.webm`, `${base}.mp4`, and `${base}-poster.webp` to exist
+ * under public/. The poster is the clip's first frame (1280×720), so nothing
+ * jumps when playback takes over from it.
+ *
+ * The markup alone is a static poster: `preload="none"` and no `autoplay`,
+ * so without JS nothing is downloaded or played. The script below (which
+ * Astro emits once per page, however many videos the page has) starts each
+ * clip as it nears the viewport. Videos ship without audio tracks, which
+ * (with `muted`) also exempts them from browser autoplay blocking.
  */
 interface Props {
   base: string;
@@ -17,15 +23,50 @@ const { base, label, class: className } = Astro.props;
 ---
 
 <video
-  autoplay
   muted
   loop
   playsinline
-  preload="metadata"
-  poster={`${base}-poster.jpg`}
+  preload="none"
+  poster={`${base}-poster.webp`}
   aria-label={label}
+  data-ambient-video
   class:list={['h-full w-full object-cover', className]}
 >
   <source src={`${base}.webm`} type="video/webm" />
   <source src={`${base}.mp4`} type="video/mp4" />
 </video>
+
+<script>
+  const videos = document.querySelectorAll<HTMLVideoElement>('video[data-ambient-video]');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const nearViewport = new WeakSet<HTMLVideoElement>();
+
+  const sync = (video: HTMLVideoElement) => {
+    if (nearViewport.has(video) && !reducedMotion.matches) {
+      // play() is also what starts the download. It rejects if the browser
+      // refuses autoplay (e.g. iOS Low Power Mode) or a pause() interrupts it;
+      // either way the poster or current frame stays up, so there is nothing to handle.
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  };
+
+  // The margin lets a clip start loading just before it scrolls into view.
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const video = entry.target as HTMLVideoElement;
+        if (entry.isIntersecting) nearViewport.add(video);
+        else nearViewport.delete(video);
+        sync(video);
+      }
+    },
+    { rootMargin: '200px' },
+  );
+  videos.forEach((video) => observer.observe(video));
+
+  // With reduced motion the poster stays up and nothing is fetched. If the
+  // setting changes mid-visit, playing clips freeze in place and resume later.
+  reducedMotion.addEventListener('change', () => videos.forEach(sync));
+</script>
