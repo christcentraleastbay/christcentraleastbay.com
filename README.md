@@ -6,7 +6,7 @@ An [Astro 7](https://astro.build/) static site deployed on
 
 ## Requirements
 
-- Node.js 22.23.2+
+- Node.js 24+
 
 ## Editing the site
 
