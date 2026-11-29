@@ -41,7 +41,7 @@ export const service = {
   isoStartTime: isoTimeFormatter.format(serviceStartTime),
   isoEndTime: isoTimeFormatter.format(serviceEndTime),
   recommendedArrivalTime: timeFormatter.format(recommendedArrivalTime),
-  address: '1821 Catalina Ave, Berkeley, CA',
+  address: '1821 Catalina Ave, Berkeley, CA 94707',
   /** Structured address, kept in sync with `address`, for structured data. */
   postalAddress: {
     streetAddress: '1821 Catalina Ave',
@@ -52,9 +52,8 @@ export const service = {
   },
   /** Coordinates from the church's Google Business Profile listing. */
   geo: { latitude: 37.8925418, longitude: -122.2795421 },
-  /** The building the church meets in (the sign out front says this name). */
-  venueName: 'Thousand Oaks Baptist Church',
-  mapsUrl: 'https://maps.google.com/?q=1821+Catalina+Ave,+Berkeley,+CA',
+  /** Directions link; the query is `address`, so keep the two in sync. */
+  mapsUrl: 'https://maps.google.com/?q=1821+Catalina+Ave,+Berkeley,+CA+94707',
   /** Stable link to the church's own Google Maps listing (Business Profile). */
   mapsPlaceUrl: 'https://www.google.com/maps?cid=3535235335754445150',
   kidsNote: 'Kids programs available!',

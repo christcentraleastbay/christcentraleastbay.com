@@ -36,7 +36,6 @@ const church = {
       address: { '@type': 'PostalAddress', ...service.postalAddress },
       geo: { '@type': 'GeoCoordinates', ...service.geo },
       hasMap: service.mapsPlaceUrl,
-      containedInPlace: { '@type': 'Place', name: service.venueName },
       openingHoursSpecification: [
         {
           '@type': 'OpeningHoursSpecification',

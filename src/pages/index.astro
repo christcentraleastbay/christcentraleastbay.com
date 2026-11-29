@@ -28,7 +28,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
       </div>
       <div>
         <p class="text-xs font-semibold uppercase tracking-widest text-white/95 dark:text-white/80">Location</p>
-        <p class="mt-1 text-xl font-bold">
+        <p class="mt-1 text-xl font-bold text-balance">
           <a href={service.mapsUrl} class="underline decoration-white/40 underline-offset-4 hover:decoration-white">
             {service.address}
           </a>
@@ -132,7 +132,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
     <dl class="mx-auto mt-12 grid max-w-3xl gap-8 sm:grid-cols-3">
       <div>
         <dt class="text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-400">Address</dt>
-        <dd class="mt-2">
+        <dd class="mt-2 text-balance">
           <a href={service.mapsUrl} class="link-inline">{service.address}</a>
         </dd>
       </div>
