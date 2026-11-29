@@ -1,0 +1,42 @@
+# Cloudflare Workers Static Assets custom headers.
+# https://developers.cloudflare.com/workers/static-assets/headers/
+#
+# Astro copies this file from public/ into dist/, where Cloudflare parses it
+# instead of serving it. Rules whose paths overlap are merged, and a header
+# set by two matching rules is comma-joined, so Cache-Control is set only on
+# the specific asset paths below and never on /*.
+#
+# HTML, robots.txt and the sitemap XML deliberately get no Cache-Control here:
+# they keep the platform default (public, max-age=0, must-revalidate) so edits
+# show up on the next visit.
+#
+# Deliberately absent: Content-Security-Policy (inline scripts would need
+# hashes), Strict-Transport-Security (Cloudflare dashboard setting),
+# cross-origin isolation headers, and autoplay in Permissions-Policy (the
+# ambient videos rely on autoplay).
+
+# Site-wide security headers.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=()
+
+# Astro/Vite build output: filenames are content-hashed, so cache forever.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Stable, unhashed filenames: cache for 30 days but not immutable, so a
+# replaced file still reaches returning visitors. Rename the file to force an
+# immediate refresh.
+/images/*
+  Cache-Control: public, max-age=2592000
+
+/media/*
+  Cache-Control: public, max-age=2592000
+
+/favicon.ico
+  Cache-Control: public, max-age=2592000
+
+/favicon.png
+  Cache-Control: public, max-age=2592000

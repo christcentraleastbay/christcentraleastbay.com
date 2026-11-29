@@ -57,3 +57,13 @@ README for setup.
 The apex-to-`www` and HTTP-to-HTTPS redirects are configured as Cloudflare zone
 rules. Site path redirects, such as `/give`, are version-controlled in
 [`public/_redirects`](./public/_redirects).
+
+Response headers are version-controlled in [`public/_headers`](./public/_headers):
+site-wide security headers, a one-year immutable cache for the content-hashed
+`/_astro/` build assets, and a 30-day cache for the unhashed files in
+`/images/`, `/media/`, and the root favicons. HTML keeps Cloudflare's default
+revalidate-on-every-visit caching. Because those unhashed files are cached for
+30 days, rename a replaced image or video if returning visitors need to see it
+immediately. Redirects are applied before headers, so `/give` still redirects
+and the `Cache-Control` rules do not apply to it, but the site-wide `/*`
+security headers are still added to the redirect response.
