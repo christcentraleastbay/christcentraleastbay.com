@@ -14,7 +14,7 @@
     "astro": "^7.2.6"
   },
   "engines": {
-    "node": ">=22.23.2"
+    "node": ">=24"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
