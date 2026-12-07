@@ -4,7 +4,7 @@ import Section from '../components/Section.astro';
 import CTA from '../components/CTA.astro';
 import Video from '../components/Video.astro';
 import GoogleMap from '../components/GoogleMap.astro';
-import { service, contact } from '../data/site';
+import { service, schedule, contact } from '../data/site';
 ---
 
 <BaseLayout
@@ -32,9 +32,35 @@ import { service, contact } from '../data/site';
       <div>
         <dt class="font-serif text-lg font-semibold text-stone-900 dark:text-stone-100">Service Times</dt>
         <dd class="mt-2 text-stone-600 dark:text-stone-300">
-          {service.day}s at {service.time}.
-          <br />
-          {service.refreshmentsNote}
+          {
+            schedule.variants.map((v) =>
+              v.services.length === 1 ? (
+                <p class={v.toggleClass}>
+                  {service.day}s at {v.times}.
+                </p>
+              ) : (
+                <div class={v.toggleClass}>
+                  <p>{service.day}s:</p>
+                  <ul>
+                    {v.services.map((s) => (
+                      <li>
+                        {s.label} · {s.time}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+            )
+          }
+          <p>{service.refreshmentsNote}</p>
+          {/* Announces the schedule change; hidden in the browser once it has happened. */}
+          {
+            schedule.upcoming && (
+              <p class="schedule-before mt-3 border-l-4 border-accent-600 pl-3 font-medium text-stone-700 dark:border-accent-200 dark:text-stone-200">
+                {schedule.upcoming.announcement}
+              </p>
+            )
+          }
         </dd>
       </div>
       <div>
@@ -53,12 +79,28 @@ import { service, contact } from '../data/site';
         <p class="mt-4 text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-400">
           Recommended arrival
         </p>
-        <p class="mt-1 font-serif text-3xl font-semibold text-stone-900 dark:text-stone-100">
-          {service.recommendedArrivalTime}
-        </p>
+        {
+          schedule.variants.map((v) =>
+            v.services.length === 1 ? (
+              <p class:list={['mt-1 font-serif text-3xl font-semibold text-stone-900 dark:text-stone-100', v.toggleClass]}>
+                {v.services[0].arrival}
+              </p>
+            ) : (
+              <dl class:list={['mt-2 flex flex-wrap gap-x-8 gap-y-3', v.toggleClass]}>
+                {v.services.map((s) => (
+                  <div>
+                    <dt class="text-sm text-stone-600 dark:text-stone-400">{s.label}</dt>
+                    <dd class="font-serif text-3xl font-semibold text-stone-900 dark:text-stone-100">{s.arrival}</dd>
+                  </div>
+                ))}
+              </dl>
+            ),
+          )
+        }
         <p class="mt-4 text-stone-600 dark:text-stone-300">
-          Service starts promptly at {service.time}. Arriving early gives you ample time to find
-          street parking and grab refreshments before entering the service.
+          {schedule.variants.map((v) => (<span class={v.toggleClass}>{v.startsPromptly}</span>))}
+          {' '}Arriving early gives you ample time to find street parking and grab refreshments
+          before entering the service.
         </p>
         <a
           href={service.mapsUrl}
@@ -93,6 +135,11 @@ import { service, contact } from '../data/site';
     <p class="max-w-3xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
       Our secure check-in system ensures your child’s safety while they enjoy a fun, engaging
       experience.
+      {
+        schedule.variants.map((v) => v.kidsCheckInNote && (
+          <span class={v.toggleClass}> {v.kidsCheckInNote}</span>
+        ))
+      }
     </p>
   </Section>
 

@@ -1,4 +1,5 @@
-// A separate, script-only Worker that rebuilds the site once a month.
+// A separate, script-only Worker that rebuilds the site once a month, plus
+// on the day the Sunday schedule changes.
 // It is deployed on its own from this folder (npx wrangler deploy) and is
 // not part of the site's Workers Builds build, which uses the root
 // wrangler.jsonc.
@@ -13,8 +14,15 @@
   "preview_urls": false,
 
   "triggers": {
-    // 09:00 UTC on the 1st of every month (1 or 2 AM in the Bay Area).
-    "crons": ["0 9 1 * *"]
+    // Cron times are UTC.
+    // "0 9 1 * *": 09:00 UTC on the 1st of every month (1 or 2 AM in the
+    // Bay Area).
+    // "0 9 31 1 *": 09:00 UTC on January 31 (1 AM Pacific), so the site is
+    // rebuilt early on Sunday, January 31, 2027, the day the church moves to
+    // two services. Cron has no year field, so this also fires every later
+    // January 31; that is just one extra, harmless rebuild a year. It can be
+    // removed once the 2027 change has gone out.
+    "crons": ["0 9 1 * *", "0 9 31 1 *"]
   },
 
   "observability": {

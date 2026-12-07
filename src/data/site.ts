@@ -5,44 +5,17 @@
  */
 
 const serviceTimeZone = 'America/Los_Angeles';
-const serviceStartTime = new Date('1970-01-04T10:00:00-08:00');
-const serviceEndTime = new Date('1970-01-04T11:30:00-08:00');
-const recommendedArrivalTime = new Date(serviceStartTime.getTime() - 15 * 60 * 1000);
+/** How many minutes before a service starts we suggest arriving. */
+const arrivalLeadMinutes = 15;
 const timeFormatter = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
   minute: '2-digit',
   timeZone: serviceTimeZone,
 });
-// 24-hour "HH:MM" for machine-readable schedules (schema.org openingHours, Event).
-const isoTimeFormatter = new Intl.DateTimeFormat('en-US', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-  timeZone: serviceTimeZone,
-});
-
-export const site = {
-  name: 'Christ Central East Bay',
-  shortName: 'CCEB',
-  tagline: 'A Place to Belong, Believe, and Become',
-  /** Document title for the home page; other pages use `<title> · <name>`. */
-  homeTitle: 'Christ Central East Bay — Church in Berkeley, CA',
-  subtext:
-    'We are a Christ-centered community passionate about loving God, serving others, and growing together in faith.',
-  welcome:
-    'Whether you’ve been following Jesus for years or you’re just starting to explore faith, you are welcome here. At Christ Central East Bay, you’ll find a community of real people growing together, supporting one another, and discovering God’s purpose for our lives.',
-  description:
-    'Christ Central East Bay is a Christ-centered church community in Berkeley, CA. Join us Sundays at 10am — kids programs available.',
-} as const;
 
 export const service = {
   day: 'Sunday',
   timeZone: serviceTimeZone,
-  time: timeFormatter.format(serviceStartTime),
-  endTime: timeFormatter.format(serviceEndTime),
-  isoStartTime: isoTimeFormatter.format(serviceStartTime),
-  isoEndTime: isoTimeFormatter.format(serviceEndTime),
-  recommendedArrivalTime: timeFormatter.format(recommendedArrivalTime),
   address: '1821 Catalina Ave, Berkeley, CA 94707',
   /** Structured address, kept in sync with `address`, for structured data. */
   postalAddress: {
@@ -64,15 +37,23 @@ export const service = {
   locationNote: 'We are located in the main sanctuary.',
 } as const;
 
+/** One Sunday service. Times are local 24-hour "HH:MM" (Pacific). */
+type SundayService = { label: string; start: string; end: string; kids: boolean };
+
+/** The Sunday schedule until the first entry in `sundayScheduleChanges`. */
+const baseSundayServices: ReadonlyArray<SundayService> = [
+  { label: 'Worship Service', start: '10:00', end: '11:30', kids: true },
+];
+
 /**
- * Dated changes to the Sunday schedule, for the dated services listed in the
- * structured data. Each entry applies from its date (a Sunday, "YYYY-MM-DD")
- * until a later entry; dates before the first entry use `service` above.
- * Times are local "HH:MM" (Pacific). The page text still comes from `service`.
+ * Dated changes to the Sunday schedule. Each entry applies from its date (a
+ * Sunday, "YYYY-MM-DD") until a later entry; dates before the first entry use
+ * `baseSundayServices`. Every service time on the site comes from this data.
+ * The page text (`schedule` below) is written for the first entry only.
  */
 export const sundayScheduleChanges: ReadonlyArray<{
   from: string;
-  services: ReadonlyArray<{ label: string; start: string; end: string; kids: boolean }>;
+  services: ReadonlyArray<SundayService>;
 }> = [
   // Second service launches Jan 31, 2027 (first 9:30, second 11:00).
   // Nursery and children's ministry run during the first service only.
@@ -89,12 +70,126 @@ export const sundayScheduleChanges: ReadonlyArray<{
 /** The Sunday services on a given date ("YYYY-MM-DD"), schedule changes applied. */
 export function servicesOn(date: string) {
   const change = [...sundayScheduleChanges].reverse().find((c) => c.from <= date);
-  return (
-    change?.services ?? [
-      { label: 'Worship Service', start: service.isoStartTime, end: service.isoEndTime, kids: true },
-    ]
-  );
+  return change?.services ?? baseSundayServices;
 }
+
+/**
+ * The build date as "YYYY-MM-DD" in Pacific time (not UTC, which is already
+ * tomorrow during a Pacific evening). It decides which schedule the pages
+ * show. SITE_BUILD_DATE=YYYY-MM-DD overrides it, to preview another day.
+ */
+function resolveBuildDate() {
+  const override = process.env.SITE_BUILD_DATE;
+  if (!override) {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone: serviceTimeZone,
+    }).formatToParts(new Date());
+    const part = (type: string) => parts.find((p) => p.type === type)?.value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  }
+  // Printing the parsed date back catches dates that do not exist (2027-02-30).
+  const parsed = new Date(`${override}T00:00:00Z`);
+  const isRealDate = !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === override;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(override) || !isRealDate) {
+    throw new Error(
+      `SITE_BUILD_DATE must be a real calendar date written as YYYY-MM-DD (for example 2027-01-31), but got "${override}".`,
+    );
+  }
+  return override;
+}
+
+/** "9:30 AM" for a Pacific "HH:MM" time, or for the time `minutesEarlier` before it. */
+function formatTime(time: string, minutesEarlier = 0) {
+  // A January date, so -08:00 (PST) is the Pacific offset for this wall-clock time.
+  return timeFormatter.format(Date.parse(`1970-01-04T${time}:00-08:00`) - minutesEarlier * 60_000);
+}
+
+/** A service's label, start time ("9:30 AM") and recommended arrival time ("9:15 AM"). */
+const serviceTimes = (s: SundayService) => ({
+  label: s.label,
+  time: formatTime(s.start),
+  arrival: formatTime(s.start, arrivalLeadMinutes),
+});
+
+// The page text is written for the one planned change: one service before
+// it, and two after it with nursery and children’s ministry at the first.
+const scheduleChange = sundayScheduleChanges[0];
+const [only] = baseSundayServices.map(serviceTimes);
+const [first, second] = scheduleChange.services.map(serviceTimes);
+// "9:30" and "11:00", for where AM/PM is shared with another time or left out.
+const [firstClock, secondClock] = [first, second].map((s) => s.time.replace(/\s*[AP]M$/, ''));
+/** "11:00am" for "11:00 AM", the style of the site description. */
+const compact = (time: string) => time.replace(/\s/, '').toLowerCase();
+
+const oneService = {
+  services: [only],
+  times: only.time,
+  kidsNote: service.kidsNote,
+  /** An extra sentence for the Kids Check-In section; one service needs none. */
+  kidsCheckInNote: '',
+  startsPromptly: `Service starts promptly at ${only.time}.`,
+};
+const twoServices = {
+  services: [first, second],
+  times: `${firstClock} & ${second.time}`,
+  kidsNote: `Children’s ministry at the ${firstClock} service`,
+  kidsCheckInNote: `Nursery and children’s ministry run during the ${firstClock} service.`,
+  startsPromptly: `The first service starts promptly at ${first.time} and the second service at ${second.time}.`,
+};
+
+const buildDate = resolveBuildDate();
+const changeIsAhead = buildDate < scheduleChange.from;
+// "January 31". The change is less than a year away, so the year is left out.
+const changeDay = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(
+  new Date(`${scheduleChange.from}T00:00:00Z`),
+);
+
+/**
+ * The Sunday schedule text for the pages. A page built before the change can
+ * still be served after it, so until then pages render every entry in
+ * `variants` (the two-service text hidden) and a script in BaseLayout swaps
+ * them in the browser from the change date (see global.css). A build on or
+ * after the change has one variant, no announcement and no script.
+ */
+export const schedule = {
+  /** Build date as "YYYY-MM-DD" in Pacific time (or SITE_BUILD_DATE). */
+  buildDate,
+  /** The schedule change, while it is still ahead of the build date. */
+  upcoming: changeIsAhead
+    ? {
+        from: scheduleChange.from,
+        announcement: `Starting ${changeDay}, we’re moving to two services: ${firstClock} and ${secondClock}. Nursery and children’s ministry are at ${firstClock}.`,
+      }
+    : undefined,
+  /** Put `toggleClass` on every element that shows text from its variant. */
+  variants: changeIsAhead
+    ? [
+        { ...oneService, toggleClass: 'schedule-before' },
+        { ...twoServices, toggleClass: 'schedule-after' },
+      ]
+    : [{ ...twoServices, toggleClass: undefined }],
+};
+
+export const site = {
+  name: 'Christ Central East Bay',
+  shortName: 'CCEB',
+  tagline: 'A Place to Belong, Believe, and Become',
+  /** Document title for the home page; other pages use `<title> · <name>`. */
+  homeTitle: 'Christ Central East Bay — Church in Berkeley, CA',
+  subtext:
+    'We are a Christ-centered community passionate about loving God, serving others, and growing together in faith.',
+  welcome:
+    'Whether you’ve been following Jesus for years or you’re just starting to explore faith, you are welcome here. At Christ Central East Bay, you’ll find a community of real people growing together, supporting one another, and discovering God’s purpose for our lives.',
+  /** Ends with the service times on the build date: "10am", or "9:30 and 11:00am". */
+  description: `Christ Central East Bay is a Christ-centered church community in Berkeley, CA. Join us ${service.day}s at ${
+    changeIsAhead
+      ? `${compact(only.time).replace(':00', '')} — kids programs available`
+      : `${firstClock} and ${compact(second.time)} — children’s ministry at the ${firstClock} service`
+  }.`,
+} as const;
 
 export const contact = {
   email: 'office@christcentraleastbay.com',
