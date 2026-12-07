@@ -23,21 +23,21 @@ Astro copies them into `dist/` during the build. Path-level redirects belong in
 ## Service schedule changes
 
 Sunday service times live in one place, `src/data/site.ts`: `baseSundayServices`
-is the starting schedule, and each entry in `sundayScheduleChanges` replaces it
+is the starting schedule, and the entry in `sundayScheduleChanges` replaces it
 from a given Sunday. Beginning January 31, 2027 there are two services, at 9:30
-and 11:00 AM, with nursery and kids programs during the first. Pages, the meta
-description, and the structured data all derive their times from this data, so
-change times there and nowhere else.
+and 11:00 AM, with nursery and children's ministry during the first. Pages, the
+meta description, and the structured data all take their times from this data,
+so change times there and nowhere else.
 
 - **The build date picks the schedule.** A build uses the schedule in effect on
-  the day it runs, in Pacific time. Before a change, the home page and the I'm
-  New page also show a short announcement of the next one.
+  the day it runs, in Pacific time. Before the change, the home page and the
+  I'm New page also show a short announcement of it.
 - **Stale builds correct themselves.** The site is only rebuilt now and then, so
-  a page built before a change also carries the text for the schedule after it,
-  hidden. A small script in the `<head>` (`src/layouts/BaseLayout.astro`) checks
-  the visitor's clock in Pacific time and, from the change date on, shows the
-  new text and hides the old text and the announcement. The meta description
-  and structured data stay as built until the next rebuild; the rebuild Worker
+  a page built before the change also carries the two-service text, hidden. A
+  small script in the `<head>` (`src/layouts/BaseLayout.astro`) checks the
+  visitor's clock in Pacific time and, from the change date on, shows the new
+  text and hides the old text and the announcement. The meta description and
+  structured data stay as built until the next rebuild; the rebuild Worker
   runs one early on January 31.
 - **Preview another date.** Set `SITE_BUILD_DATE=YYYY-MM-DD` to build as if it
   were that day in Pacific time, for example
@@ -46,9 +46,14 @@ change times there and nowhere else.
 - **End times are placeholders.** The end times of the two services are not yet
   confirmed. They are used only by the structured data and are written only in
   `sundayScheduleChanges` (the `end` values); update them there.
-- **Later changes.** Add another entry to `sundayScheduleChanges`, in date order.
-  Each build announces and prepares only the next change after its build date.
-  Add a cron trigger for the change date to the rebuild Worker and redeploy it.
+- **Later changes need the text updated.** The page text is written for this
+  one change: one service before it, and two after it with children's ministry
+  at the first. The sentences are plain template strings next to `schedule` in
+  `src/data/site.ts`, with the times filled in from the data. Changing a time
+  needs no other edit. A further schedule change does: add its entry to
+  `sundayScheduleChanges` in date order (the structured data follows every
+  entry), rewrite that before and after text for it, and add a cron trigger
+  for its date to the rebuild Worker and redeploy it.
 
 ## Development
 
