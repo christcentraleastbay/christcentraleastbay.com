@@ -20,6 +20,36 @@ Images and optimized video assets live in `public/images/` and `public/media/`;
 Astro copies them into `dist/` during the build. Path-level redirects belong in
 `public/_redirects`.
 
+## Service schedule changes
+
+Sunday service times live in one place, `src/data/site.ts`: `baseSundayServices`
+is the starting schedule, and each entry in `sundayScheduleChanges` replaces it
+from a given Sunday. Beginning January 31, 2027 there are two services, at 9:30
+and 11:00 AM, with nursery and kids programs during the first. Pages, the meta
+description, and the structured data all derive their times from this data, so
+change times there and nowhere else.
+
+- **The build date picks the schedule.** A build uses the schedule in effect on
+  the day it runs, in Pacific time. Before a change, the home page and the I'm
+  New page also show a short announcement of the next one.
+- **Stale builds correct themselves.** The site is only rebuilt now and then, so
+  a page built before a change also carries the text for the schedule after it,
+  hidden. A small script in the `<head>` (`src/layouts/BaseLayout.astro`) checks
+  the visitor's clock in Pacific time and, from the change date on, shows the
+  new text and hides the old text and the announcement. The meta description
+  and structured data stay as built until the next rebuild; the rebuild Worker
+  runs one early on January 31.
+- **Preview another date.** Set `SITE_BUILD_DATE=YYYY-MM-DD` to build as if it
+  were that day in Pacific time, for example
+  `SITE_BUILD_DATE=2027-01-31 npm run build`. An invalid value fails the build.
+  Leave it unset for normal builds.
+- **End times are placeholders.** The end times of the two services are not yet
+  confirmed. They are used only by the structured data and are written only in
+  `sundayScheduleChanges` (the `end` values); update them there.
+- **Later changes.** Add another entry to `sundayScheduleChanges`, in date order.
+  Each build announces and prepares only the next change after its build date.
+  Add a cron trigger for the change date to the rebuild Worker and redeploy it.
+
 ## Development
 
 ```bash
@@ -50,9 +80,10 @@ Pushes to `main` build and deploy automatically; pull requests get preview URLs.
 Pages are pre-rendered at build time and served as static assets from Cloudflare's edge.
 
 A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
-rebuilds the site on the 1st of each month through a Workers Builds deploy hook,
-so build-time content such as upcoming Sunday dates stays current. See its
-README for setup.
+rebuilds the site through a Workers Builds deploy hook on the 1st of each month,
+and on January 31 for the 2027 service schedule change, so build-time content
+such as upcoming Sunday dates and service times stays current. It is deployed
+on its own: merging to `main` does not redeploy it. See its README for setup.
 
 The apex-to-`www` and HTTP-to-HTTPS redirects are configured as Cloudflare zone
 rules. Site path redirects, such as `/give`, are version-controlled in

@@ -3,7 +3,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import JsonLd from '../components/JsonLd.astro';
-import { site } from '../data/site';
+import { site, service, schedule } from '../data/site';
 
 // Site-wide share card, built by scripts/build-share-assets.mjs.
 const defaultShareImage = '/images/og-share.jpg';
@@ -38,12 +38,23 @@ const pageTitle = title ? `${title} · ${site.name}` : site.homeTitle;
 const origin = Astro.site ?? new URL(Astro.url.origin);
 const canonical = new URL(Astro.url.pathname, origin);
 const shareImage = new URL(image, origin);
+
+// A page built before a Sunday schedule change can still be served after it
+// (see `schedule` in src/data/site.ts). This runs in <head>, before first
+// paint: once today's date in Pacific time reaches the change date, it marks
+// <html> so the rules in global.css show the new schedule text and hide the
+// old text and the announcement. Before that date it does nothing. Only
+// emitted while a change is still ahead of the build date.
+const scheduleSwitchScript =
+  schedule.upcoming &&
+  `try{let p={};new Intl.DateTimeFormat("en-US",{timeZone:${JSON.stringify(service.timeZone)},year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});if(p.year+"-"+p.month+"-"+p.day>=${JSON.stringify(schedule.upcoming.from)})document.documentElement.setAttribute("data-schedule","after")}catch(e){}`;
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {scheduleSwitchScript && <script is:inline set:html={scheduleSwitchScript} />}
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}

@@ -5,21 +5,30 @@
  * and hours) and list the upcoming Sunday services as events on the I'm New page.
  * All values come from src/data/site.ts; nothing is hardcoded here.
  */
-import { site, service, contact, links, servicesOn } from '../data/site';
+import { site, service, contact, links, schedule, servicesOn } from '../data/site';
 
 const origin = Astro.site ?? new URL(Astro.url.origin);
 const absolute = (path: string) => new URL(path, origin).href;
 const churchId = absolute('/#church');
 const organizationId = absolute('/#organization');
 
-/** "YYYY-MM-DD" for the next `count` Sundays from the build (UTC is ahead of Pacific). */
+/**
+ * "YYYY-MM-DD" for the next `count` Sundays, counted from the build date
+ * (a Pacific calendar date; UTC here is only for the day arithmetic).
+ */
 function upcomingSundays(count: number) {
-  const today = new Date();
+  const today = new Date(`${schedule.buildDate}T00:00:00Z`);
   const daysToSunday = (7 - today.getUTCDay()) % 7;
   return Array.from({ length: count }, (_, i) =>
     new Date(today.getTime() + (daysToSunday + 7 * i) * 864e5).toISOString().slice(0, 10),
   );
 }
+
+// Sunday hours on the build date: first service start to last service end.
+// Local "HH:MM" strings sort in time order.
+const todaysServices = servicesOn(schedule.buildDate);
+const opens = todaysServices.map((s) => s.start).sort()[0];
+const closes = todaysServices.map((s) => s.end).sort().reverse()[0];
 
 // schema.org models a Church as a place (building, address, hours), so the
 // congregation itself is a separate Organization node that points at it.
@@ -40,8 +49,8 @@ const church = {
         {
           '@type': 'OpeningHoursSpecification',
           dayOfWeek: `https://schema.org/${service.day}`,
-          opens: service.isoStartTime,
-          closes: service.isoEndTime,
+          opens,
+          closes,
         },
       ],
       sameAs: [service.mapsPlaceUrl],
@@ -100,7 +109,7 @@ const church = {
         price: 0,
         priceCurrency: 'USD',
         availability: 'https://schema.org/InStock',
-        validFrom: new Date().toISOString().slice(0, 10),
+        validFrom: schedule.buildDate,
         url: absolute('/im-new/'),
       },
       url: absolute('/im-new/'),

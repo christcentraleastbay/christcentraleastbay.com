@@ -94,3 +94,16 @@
     @apply overflow-hidden rounded-xl shadow-lg;
   }
 }
+
+/*
+ * Sunday schedule change (see `schedule` in src/data/site.ts). A page built
+ * before a change carries the text for both schedules: `.schedule-before`
+ * shows by default, and `.schedule-after` shows instead once the head script
+ * in BaseLayout sets data-schedule="after" on <html>. The rules only ever
+ * hide, so shown elements keep their own display value, and they sit outside
+ * any layer so they win over Tailwind's display utilities.
+ */
+html:not([data-schedule="after"]) .schedule-after,
+html[data-schedule="after"] .schedule-before {
+  display: none;
+}

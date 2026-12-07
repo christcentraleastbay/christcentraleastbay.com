@@ -2,8 +2,22 @@
 
 The I'm New page lists the next 12 Sundays, computed when the site is built.
 If nobody pushes to `main` for a while, those dates run out. This tiny Worker
-runs on a Cron Trigger at 09:00 UTC on the 1st of each month and calls the
-site's Workers Builds deploy hook, which rebuilds and deploys `main`.
+runs on Cron Triggers and calls the site's Workers Builds deploy hook, which
+rebuilds and deploys `main`.
+
+It runs at 09:00 UTC (1 or 2 AM in the Bay Area) on:
+
+- **The 1st of each month** (`0 9 1 * *`), to keep the Sunday dates current.
+- **January 31** (`0 9 31 1 *`), so the site is rebuilt early on Sunday,
+  January 31, 2027, the day the church moves to two services. The build date
+  decides which service times the site shows (see "Service schedule changes"
+  in the root README). Cron has no year field, so this trigger also fires
+  every later January 31. That is one extra, harmless rebuild a year, and the
+  trigger can be removed once the 2027 change has gone out.
+
+**New or changed cron triggers only take effect after this Worker is
+redeployed** (`npx wrangler deploy` in this folder). Merging to `main` does
+not redeploy it.
 
 It is its own Worker, separate from the site. The site's build still uses the
 root `wrangler.jsonc` and is unaffected by this folder.
@@ -36,7 +50,7 @@ run `wrangler secret put` again.
 - In the dashboard's Deploy Hooks list, the hook shows when it was last
   triggered, and the site's build history marks those builds as started by
   a deploy hook.
-- To test without waiting for the 1st, run `npx wrangler dev --test-scheduled`
+- To test without waiting for the next trigger, run `npx wrangler dev --test-scheduled`
   here and open `http://localhost:8787/__scheduled`. Be aware that with the
   real secret available locally (for example in `.dev.vars`), this triggers a
   real production build.

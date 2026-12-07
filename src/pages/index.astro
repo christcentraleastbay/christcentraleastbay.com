@@ -10,7 +10,7 @@ import CTA from '../components/CTA.astro';
 import Video from '../components/Video.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SocialIcon from '../components/SocialIcon.astro';
-import { site, service, ministries, contact, mission, story } from '../data/site';
+import { site, service, schedule, ministries, contact, mission, story } from '../data/site';
 
 const featuredMinistries = ministries.slice(0, 3);
 const congregationLarge = await getImage({ src: congregation, width: 2800, format: 'webp', quality: 85 });
@@ -24,7 +24,13 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
     <div class="mx-auto grid max-w-5xl gap-6 px-4 py-8 text-center sm:grid-cols-3 sm:px-6 sm:text-left">
       <div>
         <p class="text-xs font-semibold uppercase tracking-widest text-white/95 dark:text-white/80">Gather</p>
-        <p class="mt-1 text-xl font-bold">{service.day}s · {service.time}</p>
+        {
+          schedule.variants.map((v) => (
+            <p class:list={['mt-1 text-xl font-bold text-balance', v.toggleClass]}>
+              {service.day}s · {v.times}
+            </p>
+          ))
+        }
       </div>
       <div>
         <p class="text-xs font-semibold uppercase tracking-widest text-white/95 dark:text-white/80">Location</p>
@@ -36,8 +42,20 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
       </div>
       <div>
         <p class="text-xs font-semibold uppercase tracking-widest text-white/95 dark:text-white/80">Kids</p>
-        <p class="mt-1 text-xl font-bold">{service.kidsNote}</p>
+        {
+          schedule.variants.map((v) => (
+            <p class:list={['mt-1 text-xl font-bold text-balance', v.toggleClass]}>{v.kidsNote}</p>
+          ))
+        }
       </div>
+      {/* Announces the next schedule change; hidden in the browser once it has happened. */}
+      {
+        schedule.upcoming && (
+          <p class="schedule-before border-t border-white/30 pt-5 font-medium text-pretty sm:col-span-3">
+            {schedule.upcoming.announcement}
+          </p>
+        )
+      }
     </div>
   </section>
 
