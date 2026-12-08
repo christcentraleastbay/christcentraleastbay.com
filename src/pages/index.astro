@@ -11,8 +11,10 @@ import Video from '../components/Video.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import { site, service, schedule, ministries, contact, mission, story } from '../data/site';
+import { getAnnouncements, ANNOUNCEMENTS_ARCHIVE_URL } from '../data/announcements';
 
 const featuredMinistries = ministries.slice(0, 3);
+const announcements = await getAnnouncements();
 const congregationLarge = await getImage({ src: congregation, width: 2800, format: 'webp', quality: 85 });
 ---
 
@@ -126,6 +128,39 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
       </div>
     </Fragment>
   </Split>
+
+  {/* Latest announcements — read from the Mailchimp archive feed at build time; only the archive link if it was unavailable */}
+  <div id="announcements" class="scroll-mt-20"></div>
+  <Section tinted eyebrow="Announcements" heading="Latest announcements" center>
+    {
+      announcements.length > 0 ? (
+        <ul class="mx-auto max-w-3xl divide-y divide-stone-200 rounded-xl border-t-4 border-accent-600 bg-white text-left shadow-lg dark:divide-stone-700 dark:border-accent-200 dark:bg-stone-800">
+          {announcements.map((a) => (
+            <li class="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:items-baseline sm:gap-6">
+              <time
+                datetime={a.datetime}
+                class="text-sm font-semibold uppercase tracking-wide text-stone-600 sm:w-48 sm:shrink-0 dark:text-stone-400"
+              >
+                {a.dateLabel}
+              </time>
+              <a href={a.href} target="_blank" rel="noopener" class="link-inline">
+                {a.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+          Read our latest announcements in the archive.
+        </p>
+      )
+    }
+    <p class="mt-8">
+      <a href={ANNOUNCEMENTS_ARCHIVE_URL} target="_blank" rel="noopener" class="link-inline font-semibold">
+        See all announcements →
+      </a>
+    </p>
+  </Section>
 
   {/* Resources — folded from its own page */}
   <div id="resources" class="scroll-mt-20"></div>

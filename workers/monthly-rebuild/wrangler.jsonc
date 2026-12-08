@@ -1,5 +1,6 @@
-// A separate, script-only Worker that rebuilds the site once a month, plus
-// on the day the Sunday schedule changes.
+// A separate, script-only Worker that rebuilds the site once a week and once
+// a month, plus on the day the Sunday schedule changes. (The "monthly" in its
+// name is historical; renaming a deployed Worker is not worth the trouble.)
 // It is deployed on its own from this folder (npx wrangler deploy) and is
 // not part of the site's Workers Builds build, which uses the root
 // wrangler.jsonc.
@@ -22,7 +23,11 @@
     // two services. Cron has no year field, so this also fires every later
     // January 31; that is just one extra, harmless rebuild a year. It can be
     // removed once the 2027 change has gone out.
-    "crons": ["0 9 1 * *", "0 9 31 1 *"]
+    // "0 4 * * 4": 04:00 UTC every Thursday, which is Wednesday evening in
+    // the Bay Area (8 PM PST, 9 PM PDT). The newsletter goes out on
+    // Wednesdays, and the home page lists the latest announcements as of
+    // the last build.
+    "crons": ["0 9 1 * *", "0 9 31 1 *", "0 4 * * 4"]
   },
 
   "observability": {
