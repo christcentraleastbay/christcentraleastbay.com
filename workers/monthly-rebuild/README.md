@@ -1,19 +1,28 @@
-# Monthly rebuild Worker
+# Scheduled rebuild Worker
 
-The I'm New page lists the next 12 Sundays, computed when the site is built.
-If nobody pushes to `main` for a while, those dates run out. This tiny Worker
-runs on Cron Triggers and calls the site's Workers Builds deploy hook, which
-rebuilds and deploys `main`.
+Some of the site's content is worked out when the site is built: the home page
+lists the 4 latest announcements from the Mailchimp archive, and the I'm New
+page lists the next 12 Sundays. If nobody pushes to `main` for a while, both
+go stale. This tiny Worker runs on Cron Triggers and calls the site's Workers
+Builds deploy hook, which rebuilds and deploys `main`.
 
-It runs at 09:00 UTC (1 or 2 AM in the Bay Area) on:
+It began as a monthly rebuild and now also runs weekly. The folder and the
+Worker are still named `monthly-rebuild` because renaming a deployed Worker
+would break its setup.
 
-- **The 1st of each month** (`0 9 1 * *`), to keep the Sunday dates current.
-- **January 31** (`0 9 31 1 *`), so the site is rebuilt early on Sunday,
-  January 31, 2027, the day the church moves to two services. The build date
-  decides which service times the site shows (see "Service schedule changes"
-  in the root README). Cron has no year field, so this trigger also fires
-  every later January 31. That is one extra, harmless rebuild a year, and the
-  trigger can be removed once the 2027 change has gone out.
+Cron times are UTC. It runs:
+
+- **Every Thursday at 04:00 UTC** (`0 4 * * THU`), which is Wednesday evening in
+  the Bay Area (8 PM PST, 9 PM PDT). The newsletter goes out on Wednesdays,
+  so this picks up the new one for the home page's announcements.
+- **The 1st of each month at 09:00 UTC** (`0 9 1 * *`, 1 or 2 AM in the Bay
+  Area), to keep the Sunday dates current.
+- **January 31 at 09:00 UTC** (`0 9 31 1 *`), so the site is rebuilt early on
+  Sunday, January 31, 2027, the day the church moves to two services. The
+  build date decides which service times the site shows (see "Service schedule
+  changes" in the root README). Cron has no year field, so this trigger also
+  fires every later January 31. That is one extra, harmless rebuild a year,
+  and the trigger can be removed once the 2027 change has gone out.
 
 **New or changed cron triggers only take effect after this Worker is
 redeployed** (`npx wrangler deploy` in this folder). Merging to `main` does

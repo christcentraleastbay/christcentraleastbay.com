@@ -55,6 +55,14 @@ so change times there and nowhere else.
   entry), rewrite that before and after text for it, and add a cron trigger
   for its date to the rebuild Worker and redeploy it.
 
+## Announcements
+
+The home page lists the 4 latest emails from the church's public Mailchimp
+archive. `src/data/announcements.ts` fetches the archive's RSS feed when the
+site is built, so the list is as current as the last build. If the feed is
+unavailable, the build still succeeds and the section shows only a link to the
+archive.
+
 ## Development
 
 ```bash
@@ -85,10 +93,12 @@ Pushes to `main` build and deploy automatically; pull requests get preview URLs.
 Pages are pre-rendered at build time and served as static assets from Cloudflare's edge.
 
 A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
-rebuilds the site through a Workers Builds deploy hook on the 1st of each month,
-and on January 31 for the 2027 service schedule change, so build-time content
-such as upcoming Sunday dates and service times stays current. It is deployed
-on its own: merging to `main` does not redeploy it. See its README for setup.
+rebuilds the site through a Workers Builds deploy hook every Wednesday evening
+(Pacific time), on the 1st of each month, and on January 31 for the 2027
+service schedule change, so build-time content such as the latest
+announcements, upcoming Sunday dates, and service times stays current. The
+"monthly" in its name is historical. It is deployed on its own: merging to
+`main` does not redeploy it. See its README for setup.
 
 The apex-to-`www` and HTTP-to-HTTPS redirects are configured as Cloudflare zone
 rules. Site path redirects, such as `/give`, are version-controlled in
