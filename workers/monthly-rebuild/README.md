@@ -12,7 +12,7 @@ would break its setup.
 
 Cron times are UTC. It runs:
 
-- **Every Thursday at 04:00 UTC** (`0 4 * * 4`), which is Wednesday evening in
+- **Every Thursday at 04:00 UTC** (`0 4 * * THU`), which is Wednesday evening in
   the Bay Area (8 PM PST, 9 PM PDT). The newsletter goes out on Wednesdays,
   so this picks up the new one for the home page's announcements.
 - **The 1st of each month at 09:00 UTC** (`0 9 1 * *`, 1 or 2 AM in the Bay
