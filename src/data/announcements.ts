@@ -2,6 +2,8 @@
 // campaign archive feed when the site is built. If the feed cannot be read,
 // getAnnouncements() returns an empty list and the page shows only the
 // archive link, so a Mailchimp outage never fails a build.
+import { mentionsExcludedName } from './excluded-name.mjs';
+import { fetchFeed } from './feed';
 import { service } from './site';
 import { text } from './xml';
 
@@ -41,18 +43,17 @@ function parseFeed(xml: string) {
     // Only link to Mailchimp's own web versions, whatever the feed says.
     const trusted = url.protocol === 'https:' && /(^|\.)mailchi\.mp$/.test(url.hostname);
     if (!title || !trusted || Number.isNaN(date.getTime())) continue;
-    if (/thousand\s+oaks\s+baptist\s+church/i.test(title)) continue;
+    // The title and the link are all of the item that reaches the page, so both are checked.
+    if (mentionsExcludedName(title, url.href)) continue;
     items.push({ title, href: url.href, date });
   }
   return items.sort((a, b) => b.date.getTime() - a.date.getTime());
 }
 
-/** The most recent announcements, newest first. Never throws; returns [] if the feed is unavailable. */
+/** The most recent announcements, newest first. Never throws; returns [] if the feed is still unavailable after one retry. */
 export async function getAnnouncements(limit = 4): Promise<Announcement[]> {
   try {
-    const res = await fetch(FEED_URL, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const items = parseFeed(await res.text()).slice(0, limit);
+    const items = parseFeed(await fetchFeed(FEED_URL, 'announcements')).slice(0, limit);
     if (items.length === 0) throw new Error('no usable items');
     return items.map(({ title, href, date }) => ({
       title: title === 'Christ Central East Bay Weekly Newsletter!' ? 'Weekly Newsletter' : title,

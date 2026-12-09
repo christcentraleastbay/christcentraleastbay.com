@@ -4,14 +4,21 @@
  * radius come from the parent, matching how Placeholder is styled).
  *
  * Expects `${base}.webm`, `${base}.mp4`, and `${base}-poster.webp` to exist
- * under public/. The poster is the clip's first frame (1280×720), so nothing
- * jumps when playback takes over from it.
+ * under public/. The poster is the clip's first frame at the clip's 16:9
+ * aspect ratio, so nothing jumps when playback takes over from it. Posters
+ * are 960×540, enough for the largest frame they fill (about 890 CSS px
+ * wide); worship-poster.webp is still 1280×720.
  *
  * The markup alone is a static poster: `preload="none"` and no `autoplay`,
  * so without JS nothing is downloaded or played. The script below (which
  * Astro emits once per page, however many videos the page has) starts each
  * clip as it nears the viewport. Videos ship without audio tracks, which
  * (with `muted`) also exempts them from browser autoplay blocking.
+ *
+ * Each clip has a pause/play button in its corner (WCAG 2.2.2), which the
+ * script reveals; without JS nothing moves, so there is nothing to pause.
+ * The wrapper fills the parent's frame like the video did on its own, and
+ * exists so the button has something to be positioned against.
  */
 interface Props {
   base: string;
@@ -22,27 +29,57 @@ interface Props {
 const { base, label, class: className } = Astro.props;
 ---
 
-<video
-  muted
-  loop
-  playsinline
-  preload="none"
-  poster={`${base}-poster.webp`}
-  aria-label={label}
-  data-ambient-video
-  class:list={['h-full w-full object-cover', className]}
->
-  <source src={`${base}.webm`} type="video/webm" />
-  <source src={`${base}.mp4`} type="video/mp4" />
-</video>
+<div class="relative h-full w-full">
+  <video
+    muted
+    loop
+    playsinline
+    preload="none"
+    poster={`${base}-poster.webp`}
+    aria-label={label}
+    data-ambient-video
+    class:list={['h-full w-full object-cover', className]}
+  >
+    <source src={`${base}.webm`} type="video/webm" />
+    <source src={`${base}.mp4`} type="video/mp4" />
+  </video>
+
+  {/*
+    The name and icon follow the clip's real state (see the script). 44px on
+    touch screens, 32px otherwise. The inset keeps the button and its focus
+    outline clear of the parent's rounded, clipped corners. The video behind
+    can be light or dark, so the focus outline sits on a dark ring of its own.
+  */}
+  <button
+    type="button"
+    aria-label={`Play video: ${label}`}
+    data-video-toggle
+    hidden
+    class="group/video absolute bottom-3 right-3 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-stone-950/70 text-white hover:bg-stone-950/90 focus-visible:ring-2 focus-visible:ring-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-200 pointer-coarse:h-11 pointer-coarse:w-11"
+  >
+    <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current group-data-playing/video:hidden" aria-hidden="true">
+      <path d="M8 5v14l11-7z"></path>
+    </svg>
+    <svg viewBox="0 0 24 24" class="hidden h-4 w-4 fill-current group-data-playing/video:block" aria-hidden="true">
+      <path d="M6 5h4v14H6zM14 5h4v14h-4z"></path>
+    </svg>
+  </button>
+</div>
 
 <script>
   const videos = document.querySelectorAll<HTMLVideoElement>('video[data-ambient-video]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const nearViewport = new WeakSet<HTMLVideoElement>();
+  // What a visitor last asked of a clip with its button. Until they use it,
+  // a clip plays on its own unless reduced motion is on.
+  const choices = new WeakMap<HTMLVideoElement, 'play' | 'pause'>();
 
   const sync = (video: HTMLVideoElement) => {
-    if (nearViewport.has(video) && !reducedMotion.matches) {
+    const choice = choices.get(video);
+    // A visitor's choice wins either way: a clip they paused stays paused, and
+    // with reduced motion on, a clip plays only once they press play.
+    const wanted = choice ? choice === 'play' : !reducedMotion.matches;
+    if (wanted && nearViewport.has(video)) {
       // play() is also what starts the download. It rejects if the browser
       // refuses autoplay (e.g. iOS Low Power Mode) or a pause() interrupts it;
       // either way the poster or current frame stays up, so there is nothing to handle.
@@ -51,6 +88,28 @@ const { base, label, class: className } = Astro.props;
       video.pause();
     }
   };
+
+  videos.forEach((video) => {
+    const button = video.parentElement?.querySelector<HTMLButtonElement>('button[data-video-toggle]');
+    if (!button) return;
+    const label = video.getAttribute('aria-label') ?? '';
+
+    // The button reports what the clip is really doing, so it also reads
+    // "Play" when the browser refused autoplay or reduced motion is on.
+    const update = () => {
+      button.toggleAttribute('data-playing', !video.paused);
+      button.setAttribute('aria-label', `${video.paused ? 'Play' : 'Pause'} video: ${label}`);
+    };
+    video.addEventListener('play', update);
+    video.addEventListener('pause', update);
+    update();
+
+    button.addEventListener('click', () => {
+      choices.set(video, video.paused ? 'play' : 'pause');
+      sync(video);
+    });
+    button.hidden = false;
+  });
 
   // The margin lets a clip start loading just before it scrolls into view.
   const observer = new IntersectionObserver(
@@ -68,5 +127,12 @@ const { base, label, class: className } = Astro.props;
 
   // With reduced motion the poster stays up and nothing is fetched. If the
   // setting changes mid-visit, playing clips freeze in place and resume later.
-  reducedMotion.addEventListener('change', () => videos.forEach(sync));
+  // Turning it on also stops clips started by hand (their buttons can start
+  // them again); a clip the visitor paused stays paused whatever the setting.
+  reducedMotion.addEventListener('change', () => {
+    videos.forEach((video) => {
+      if (reducedMotion.matches && choices.get(video) === 'play') choices.delete(video);
+      sync(video);
+    });
+  });
 </script>

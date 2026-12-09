@@ -80,6 +80,8 @@ const scheduleSwitchScript =
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/images/cceb-logo-mark.png" />
+    {/* Page-specific <head> tags, such as the home page's preload of its hero poster. */}
+    <slot name="head" />
     <JsonLd />
   </head>
   <body class="flex min-h-screen flex-col">

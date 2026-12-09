@@ -22,6 +22,13 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
 ---
 
 <BaseLayout>
+  {/*
+    The hero clip's poster (see Hero.astro) is the largest image in the first screen. It is a
+    `poster` attribute on a <video>, which cannot take `fetchpriority`, so it is preloaded at
+    high priority here instead; the video then takes it from the preload. Keep the URL in
+    step with the `base` that Hero.astro gives its Video.
+  */}
+  <link slot="head" rel="preload" as="image" href="/media/hero-poster.webp" type="image/webp" fetchpriority="high" />
   <Hero />
 
   {/* Elevated service band — the single most important practical fact, unmissable */}
@@ -73,20 +80,25 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
       <a
         href={congregationLarge.src}
         class="media-frame block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-600"
-        aria-label="View a larger photo of our church family"
       >
+        {/*
+          Shown at most 1104 CSS px wide (the max-w-6xl column less its padding), so the
+          widest file is twice that for high-density screens; `width` is the 1x fallback.
+          The link's name is the alt text followed by the hidden "(view larger)".
+        */}
         <Image
           src={congregation}
           alt="The Christ Central East Bay congregation gathered together in the sanctuary, with children seated in front."
-          width={2400}
-          widths={[640, 960, 1440, 1920, 2400]}
+          width={1104}
+          widths={[480, 640, 960, 1104, 1440, 1920, 2208]}
           sizes="(min-width: 1152px) 1104px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
           format="webp"
           quality={85}
           loading="lazy"
           decoding="async"
           class="block h-auto w-full"
-        />
+        />{' '}
+        <span class="sr-only">(view larger)</span>
       </a>
     </figure>
   </Section>
