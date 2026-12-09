@@ -42,9 +42,26 @@ const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 });
 
+/**
+ * Tomorrow's calendar date in Pacific time, as YYYY-MM-DD. Pacific and not UTC,
+ * because UTC is already a day ahead during a Pacific evening, when the weekly
+ * rebuild runs.
+ */
+function tomorrowInPacific() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: service.timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date());
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  // Date.UTC carries a day past the end of a month into the next month.
+  return new Date(Date.UTC(part('year'), part('month') - 1, part('day') + 1)).toISOString().slice(0, 10);
+}
+
 function parseFeed(xml: string) {
   // A title dated later than tomorrow is a typo, and would otherwise stay on top as the "latest".
-  const latestAllowed = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const latestAllowed = tomorrowInPacific();
   const found: { sermon: Sermon; published: number }[] = [];
   for (const [, entry] of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
     // The entry's own tags come before <media:group>, which holds the description.
