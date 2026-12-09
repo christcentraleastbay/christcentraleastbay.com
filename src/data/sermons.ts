@@ -1,0 +1,99 @@
+// The latest Sunday sermon recording for the home page, read from the church's
+// public YouTube channel feed when the site is built. If the feed cannot be
+// read, or holds no sermon, getLatestSermon() returns null and the page shows
+// its preaching clip instead, so a YouTube outage never fails a build.
+import { service } from './site';
+import { text } from './xml';
+
+const FEED_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q';
+
+// Sermon recordings are titled like "2026-12-06 Sunday Service". The channel's
+// other videos (VBS, festivals, intros) do not follow this pattern and are left out.
+const SERMON_TITLE = /^(\d{4})-(\d{2})-(\d{2})\s+(Sunday Service[\s\S]*)$/i;
+const VIDEO_ID = /^[\w-]{11}$/;
+const EXCLUDED = /thousand\s+oaks\s+baptist\s+church/i;
+
+export interface Sermon {
+  /** The video title without its leading date, for example "Sunday Service". */
+  title: string;
+  /** The service date from the title, as YYYY-MM-DD, for the <time datetime> attribute. */
+  date: string;
+  /** For example "Sunday, Dec 6, 2026". */
+  dateLabel: string;
+  /** For example "Dec 6". */
+  shortDateLabel: string;
+  watchUrl: string;
+  /** Privacy-enhanced player URL, without query parameters. */
+  embedUrl: string;
+  /** 480×360 thumbnail, which YouTube makes for every video; a 16:9 video is letterboxed in it. */
+  thumbnailUrl: string;
+}
+
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: service.timeZone,
+  weekday: 'long',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: service.timeZone,
+  month: 'short',
+  day: 'numeric',
+});
+
+function parseFeed(xml: string) {
+  // A title dated later than tomorrow is a typo, and would otherwise stay on top as the "latest".
+  const latestAllowed = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const found: { sermon: Sermon; published: number }[] = [];
+  for (const [, entry] of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    // The entry's own tags come before <media:group>, which holds the description.
+    const head = entry.split('<media:group>')[0];
+    const videoId = text(head, 'yt:videoId');
+    const fullTitle = text(head, 'title');
+    const match = fullTitle.match(SERMON_TITLE);
+    if (!match || !VIDEO_ID.test(videoId)) continue;
+    if (EXCLUDED.test(fullTitle) || EXCLUDED.test(text(entry, 'media:description'))) continue;
+
+    // The date shown is the service date in the title, not the upload time,
+    // because recordings are uploaded days later. It is a calendar date with
+    // no time, so it is placed at noon UTC, which is the same day in Pacific time.
+    const [, year, month, day, title] = match;
+    const date = `${year}-${month}-${day}`;
+    const noon = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
+    // Skip dates that do not exist, such as 2026-02-30.
+    if (noon.toISOString().slice(0, 10) !== date || date > latestAllowed) continue;
+
+    found.push({
+      sermon: {
+        title: title.replace(/\s+/g, ' ').trim(),
+        date,
+        dateLabel: dateFormatter.format(noon),
+        shortDateLabel: shortDateFormatter.format(noon),
+        // Only the checked video ID is taken from the feed; the URLs are built here.
+        watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+        thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      },
+      published: Date.parse(text(head, 'published')) || 0,
+    });
+  }
+  // Newest service first; two recordings of one service are ordered by upload time.
+  return found
+    .sort((a, b) => b.sermon.date.localeCompare(a.sermon.date) || b.published - a.published)
+    .map(({ sermon }) => sermon);
+}
+
+/** The most recent sermon recording. Never throws; returns null if the feed is unavailable or has no sermon. */
+export async function getLatestSermon(): Promise<Sermon | null> {
+  try {
+    const res = await fetch(FEED_URL, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const [latest] = parseFeed(await res.text());
+    if (!latest) throw new Error('no usable entries');
+    return latest;
+  } catch (err) {
+    console.warn(`[sermons] Feed unavailable; showing the preaching video instead (${err}).`);
+    return null;
+  }
+}

@@ -13,7 +13,15 @@
 # Deliberately absent: Content-Security-Policy (inline scripts would need
 # hashes), Strict-Transport-Security (Cloudflare dashboard setting),
 # cross-origin isolation headers, and autoplay in Permissions-Policy (the
-# ambient videos rely on autoplay).
+# ambient videos rely on autoplay, and so does the home page's sermon player
+# once a visitor presses play).
+#
+# If a Content-Security-Policy is ever added, the home page needs these
+# third-party sources: frame-src https://www.youtube-nocookie.com (the latest
+# sermon player) and https://www.google.com (the map), and img-src
+# https://i.ytimg.com (the sermon thumbnail). The Referrer-Policy below must
+# keep sending an origin to other sites: YouTube's player refuses to play
+# without a referrer.
 
 # Site-wide security headers.
 /*

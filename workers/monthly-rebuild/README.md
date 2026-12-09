@@ -1,10 +1,11 @@
 # Scheduled rebuild Worker
 
 Some of the site's content is worked out when the site is built: the home page
-lists the 4 latest announcements from the Mailchimp archive, and the I'm New
-page lists the next 12 Sundays. If nobody pushes to `main` for a while, both
-go stale. This tiny Worker runs on Cron Triggers and calls the site's Workers
-Builds deploy hook, which rebuilds and deploys `main`.
+lists the 4 latest announcements from the Mailchimp archive and shows the
+latest sermon from the YouTube channel, and the I'm New page lists the next 12
+Sundays. If nobody pushes to `main` for a while, these go stale. This tiny
+Worker runs on Cron Triggers and calls the site's Workers Builds deploy hook,
+which rebuilds and deploys `main`.
 
 It began as a monthly rebuild and now also runs weekly. The folder and the
 Worker are still named `monthly-rebuild` because renaming a deployed Worker
@@ -14,7 +15,9 @@ Cron times are UTC. It runs:
 
 - **Every Thursday at 04:00 UTC** (`0 4 * * THU`), which is Wednesday evening in
   the Bay Area (8 PM PST, 9 PM PDT). The newsletter goes out on Wednesdays,
-  so this picks up the new one for the home page's announcements.
+  so this picks up the new one for the home page's announcements. The same
+  build picks up the latest sermon, if Sunday's recording has been uploaded by
+  then; otherwise it appears with the next build.
 - **The 1st of each month at 09:00 UTC** (`0 9 1 * *`, 1 or 2 AM in the Bay
   Area), to keep the Sunday dates current.
 - **January 31 at 09:00 UTC** (`0 9 31 1 *`), so the site is rebuilt early on
