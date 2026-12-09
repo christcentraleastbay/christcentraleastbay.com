@@ -63,6 +63,31 @@ site is built, so the list is as current as the last build. If the feed is
 unavailable, the build still succeeds and the section shows only a link to the
 archive.
 
+## Latest sermon
+
+The "Hear the Word" section of the home page shows the most recent sermon
+recording, in a card with the service date and a player. `src/data/sermons.ts`
+fetches the church's public YouTube channel feed
+(`https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q`,
+no API key) when the site is built, so the card is as current as the last
+build.
+
+- **Only sermon recordings count.** The feed holds the channel's 15 or so most
+  recent videos of every kind. A video is used only if its title starts with a
+  date and "Sunday Service", for example `2026-12-06 Sunday Service`. A
+  recording titled any other way is not picked up.
+- **The date comes from the title.** Recordings are uploaded days after the
+  service, so the card shows the date in the title, not the upload time, and
+  the newest of those dates is the latest sermon. The feed names no speaker or
+  series, so the card shows none.
+- **The player loads on request.** The page itself loads only the video's
+  thumbnail from YouTube. Pressing play swaps in the privacy-enhanced
+  (`youtube-nocookie.com`) player; the "Watch this sermon on YouTube" link
+  works without JavaScript.
+- **If the feed is unavailable,** or holds no sermon recording, the build still
+  succeeds and the section shows the preaching clip in place of the card, as
+  it did before this feature.
+
 ## Development
 
 ```bash
@@ -96,7 +121,8 @@ A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
 rebuilds the site through a Workers Builds deploy hook every Wednesday evening
 (Pacific time), on the 1st of each month, and on January 31 for the 2027
 service schedule change, so build-time content such as the latest
-announcements, upcoming Sunday dates, and service times stays current. The
+announcements, the latest sermon, upcoming Sunday dates, and service times
+stays current. The
 "monthly" in its name is historical. It is deployed on its own: merging to
 `main` does not redeploy it. See its README for setup.
 

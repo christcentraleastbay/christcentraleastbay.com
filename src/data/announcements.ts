@@ -3,6 +3,7 @@
 // getAnnouncements() returns an empty list and the page shows only the
 // archive link, so a Mailchimp outage never fails a build.
 import { service } from './site';
+import { text } from './xml';
 
 const FEED_URL = 'https://us10.campaign-archive.com/feed?u=047ff9e9e2b1f27e6c0fdcbfd&id=56bf90e0d1';
 export const ANNOUNCEMENTS_ARCHIVE_URL =
@@ -23,21 +24,6 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
 });
-
-const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-
-/** Text of the first <name> element, with CDATA unwrapped and basic entities decoded. */
-function text(xml: string, name: string) {
-  const raw = xml.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1] ?? '';
-  return raw
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
-      if (code[0] !== '#') return entities[code.toLowerCase()] ?? match;
-      const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1));
-      return point <= 0x10ffff ? String.fromCodePoint(point) : match;
-    })
-    .trim();
-}
 
 function parseFeed(xml: string) {
   const items: { title: string; href: string; date: Date }[] = [];

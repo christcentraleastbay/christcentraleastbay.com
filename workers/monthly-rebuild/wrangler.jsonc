@@ -25,8 +25,9 @@
     // removed once the 2027 change has gone out.
     // "0 4 * * THU": 04:00 UTC every Thursday, which is Wednesday evening in
     // the Bay Area (8 PM PST, 9 PM PDT). The newsletter goes out on
-    // Wednesdays, and the home page lists the latest announcements as of
-    // the last build. The day is written as THU rather than a number because
+    // Wednesdays, and the home page lists the latest announcements (and
+    // shows the latest sermon from the YouTube channel) as of the last
+    // build. The day is written as THU rather than a number because
     // Cloudflare numbers weekdays 1 = Sunday to 7 = Saturday, unlike
     // standard cron, so a 4 here would mean Wednesday.
     "crons": ["0 9 1 * *", "0 9 31 1 *", "0 4 * * THU"]

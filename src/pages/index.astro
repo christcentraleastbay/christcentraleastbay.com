@@ -8,13 +8,16 @@ import Split from '../components/Split.astro';
 import Card from '../components/Card.astro';
 import CTA from '../components/CTA.astro';
 import Video from '../components/Video.astro';
+import LatestSermon from '../components/LatestSermon.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import { site, service, schedule, ministries, contact, mission, story } from '../data/site';
 import { getAnnouncements, ANNOUNCEMENTS_ARCHIVE_URL } from '../data/announcements';
+import { getLatestSermon } from '../data/sermons';
 
 const featuredMinistries = ministries.slice(0, 3);
-const announcements = await getAnnouncements();
+// Neither feed read ever throws, so one being down cannot fail the other or the build.
+const [announcements, latestSermon] = await Promise.all([getAnnouncements(), getLatestSermon()]);
 const congregationLarge = await getImage({ src: congregation, width: 2800, format: 'webp', quality: 85 });
 ---
 
@@ -168,7 +171,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
     </p>
   </Section>
 
-  {/* Resources — folded from its own page */}
+  {/* Resources — folded from its own page. The latest sermon is read from the YouTube channel feed at build time; the preaching clip takes its place if the feed was unavailable */}
   <div id="resources" class="scroll-mt-20"></div>
   <Section eyebrow="Resources" heading="Hear the Word" center>
     <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
@@ -176,9 +179,15 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
       Our weekly Sunday worship services are recorded and posted to our YouTube channel.
     </p>
     <a href={contact.youtubeUrl} class="btn mt-8">Watch on YouTube</a>
-    <div class="media-frame mx-auto mt-10 aspect-video max-w-3xl">
-      <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
-    </div>
+    {
+      latestSermon ? (
+        <LatestSermon sermon={latestSermon} />
+      ) : (
+        <div class="media-frame mx-auto mt-10 aspect-video max-w-3xl">
+          <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
+        </div>
+      )
+    }
   </Section>
 
   {/* Contact — folded from its own page */}
