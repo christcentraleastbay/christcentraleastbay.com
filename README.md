@@ -104,14 +104,6 @@ npm run build
 npm run preview
 ```
 
-`npm run build` runs `astro build` and then `node scripts/check-dist.mjs`, a
-guard that reads the built `dist/` and fails the build, listing the file and a
-short excerpt, if it contains a name the site must never mention. The name and
-its matching rules are defined once, in `src/data/excluded-name.mjs`, which the
-announcement and sermon feed readers also use to skip items that mention it.
-Cloudflare and CI both build with `npm run build`, so a failing guard stops a
-deploy.
-
 ## Cloudflare Workers deployment
 
 Deployment is driven by [`wrangler.jsonc`](./wrangler.jsonc), which serves the

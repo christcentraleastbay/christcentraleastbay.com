@@ -1,9 +1,7 @@
 // One name must never appear on the site. This module is the only place it is
 // written: the feed readers (announcements.ts and sermons.ts) use it to skip
-// items that mention the name, and scripts/check-dist.mjs uses it to fail a
-// build whose output contains it. It is plain JavaScript so that script can
-// import it without a build step, and it is only run at build time, so the
-// pattern itself is never shipped.
+// items that mention the name. It is only run at build time, so the pattern
+// itself is never shipped.
 
 // Characters that take up no space and could hide inside the name: soft hyphen,
 // zero-width space and joiners, word joiner, byte order mark.
