@@ -1,6 +1,7 @@
-// A separate, script-only Worker that rebuilds the site once a week and once
-// a month, plus on the day the Sunday schedule changes. (The "monthly" in its
-// name is historical; renaming a deployed Worker is not worth the trouble.)
+// A separate, script-only Worker that rebuilds the site once a week, plus on
+// January 31, the day the Sunday schedule changes. (The "monthly" in its name
+// is historical: it began as a monthly rebuild, and renaming a deployed
+// Worker is not worth the trouble.)
 // It is deployed on its own from this folder (npx wrangler deploy) and is
 // not part of the site's Workers Builds build, which uses the root
 // wrangler.jsonc.
@@ -16,8 +17,6 @@
 
   "triggers": {
     // Cron times are UTC.
-    // "0 9 1 * *": 09:00 UTC on the 1st of every month (1 or 2 AM in the
-    // Bay Area).
     // "0 9 31 1 *": 09:00 UTC on January 31 (1 AM Pacific), so the site is
     // rebuilt early on Sunday, January 31, 2027, the day the church moves to
     // two services. Cron has no year field, so this also fires every later
@@ -27,10 +26,12 @@
     // the Bay Area (8 PM PST, 9 PM PDT). The newsletter goes out on
     // Wednesdays, and the home page lists the latest announcements (and
     // shows the latest sermon from the YouTube channel) as of the last
-    // build. The day is written as THU rather than a number because
-    // Cloudflare numbers weekdays 1 = Sunday to 7 = Saturday, unlike
-    // standard cron, so a 4 here would mean Wednesday.
-    "crons": ["0 9 1 * *", "0 9 31 1 *", "0 4 * * THU"]
+    // build. This weekly rebuild also keeps the upcoming Sunday dates on the
+    // I'm New page current, so no separate monthly rebuild is needed. The
+    // day is written as THU rather than a number because Cloudflare numbers
+    // weekdays 1 = Sunday to 7 = Saturday, unlike standard cron, so a 4 here
+    // would mean Wednesday.
+    "crons": ["0 9 31 1 *", "0 4 * * THU"]
   },
 
   "observability": {
