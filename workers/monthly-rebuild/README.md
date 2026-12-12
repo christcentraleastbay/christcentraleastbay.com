@@ -7,7 +7,7 @@ Sundays. If nobody pushes to `main` for a while, these go stale. This tiny
 Worker runs on Cron Triggers and calls the site's Workers Builds deploy hook,
 which rebuilds and deploys `main`.
 
-It began as a monthly rebuild and now also runs weekly. The folder and the
+It began as a monthly rebuild and now runs weekly instead. The folder and the
 Worker are still named `monthly-rebuild` because renaming a deployed Worker
 would break its setup.
 
@@ -17,9 +17,9 @@ Cron times are UTC. It runs:
   the Bay Area (8 PM PST, 9 PM PDT). The newsletter goes out on Wednesdays,
   so this picks up the new one for the home page's announcements. The same
   build picks up the latest sermon, if Sunday's recording has been uploaded by
-  then; otherwise it appears with the next build.
-- **The 1st of each month at 09:00 UTC** (`0 9 1 * *`, 1 or 2 AM in the Bay
-  Area), to keep the Sunday dates current.
+  then; otherwise it appears with the next build. This weekly rebuild also
+  keeps the Sunday dates (the next 12 Sundays on the I'm New page) current,
+  so no separate monthly rebuild is needed.
 - **January 31 at 09:00 UTC** (`0 9 31 1 *`), so the site is rebuilt early on
   Sunday, January 31, 2027, the day the church moves to two services. The
   build date decides which service times the site shows (see "Service schedule

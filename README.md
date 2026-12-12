@@ -121,10 +121,11 @@ Pages are pre-rendered at build time and served as static assets from Cloudflare
 
 A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
 rebuilds the site through a Workers Builds deploy hook every Wednesday evening
-(Pacific time), on the 1st of each month, and on January 31 for the 2027
+(Pacific time) and on January 31 for the 2027
 service schedule change, so build-time content such as the latest
 announcements, the latest sermon, upcoming Sunday dates, and service times
-stays current. The
+stays current. The weekly rebuild keeps the Sunday dates current, so there is
+no separate monthly rebuild; the
 "monthly" in its name is historical. It is deployed on its own: merging to
 `main` does not redeploy it. See its README for setup.
 
