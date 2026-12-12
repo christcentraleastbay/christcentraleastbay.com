@@ -2,6 +2,8 @@
 // public YouTube channel feed when the site is built. If the feed cannot be
 // read, or holds no sermon, getLatestSermon() returns null and the page shows
 // its preaching clip instead, so a YouTube outage never fails a build.
+import { mentionsExcludedName } from './excluded-name.mjs';
+import { fetchFeed } from './feed';
 import { service } from './site';
 import { text } from './xml';
 
@@ -9,12 +11,13 @@ const FEED_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC
 
 // Sermon recordings are titled like "2026-12-06 Sunday Service". The channel's
 // other videos (VBS, festivals, intros) do not follow this pattern and are left out.
-const SERMON_TITLE = /^(\d{4})-(\d{2})-(\d{2})\s+(Sunday Service[\s\S]*)$/i;
+const SERMON_TITLE = /^(\d{4})-(\d{2})-(\d{2})\s+Sunday Service/i;
 const VIDEO_ID = /^[\w-]{11}$/;
-const EXCLUDED = /thousand\s+oaks\s+baptist\s+church/i;
+// The card's title. Whatever follows "Sunday Service" in a video's title is not shown.
+const CARD_TITLE = 'Sunday Service';
 
 export interface Sermon {
-  /** The video title without its leading date, for example "Sunday Service". */
+  /** Always "Sunday Service": the card shows this fixed title, never text from the video's own title. */
   title: string;
   /** The service date from the title, as YYYY-MM-DD, for the <time datetime> attribute. */
   date: string;
@@ -70,12 +73,14 @@ function parseFeed(xml: string) {
     const fullTitle = text(head, 'title');
     const match = fullTitle.match(SERMON_TITLE);
     if (!match || !VIDEO_ID.test(videoId)) continue;
-    if (EXCLUDED.test(fullTitle) || EXCLUDED.test(text(entry, 'media:description'))) continue;
+    // Checked against the video's own title and description, although neither is shown,
+    // and the video ID, which is the one part of the entry that reaches the page.
+    if (mentionsExcludedName(fullTitle, text(entry, 'media:description'), videoId)) continue;
 
     // The date shown is the service date in the title, not the upload time,
     // because recordings are uploaded days later. It is a calendar date with
     // no time, so it is placed at noon UTC, which is the same day in Pacific time.
-    const [, year, month, day, title] = match;
+    const [, year, month, day] = match;
     const date = `${year}-${month}-${day}`;
     const noon = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
     // Skip dates that do not exist, such as 2026-02-30.
@@ -83,7 +88,7 @@ function parseFeed(xml: string) {
 
     found.push({
       sermon: {
-        title: title.replace(/\s+/g, ' ').trim(),
+        title: CARD_TITLE,
         date,
         dateLabel: dateFormatter.format(noon),
         shortDateLabel: shortDateFormatter.format(noon),
@@ -101,12 +106,10 @@ function parseFeed(xml: string) {
     .map(({ sermon }) => sermon);
 }
 
-/** The most recent sermon recording. Never throws; returns null if the feed is unavailable or has no sermon. */
+/** The most recent sermon recording. Never throws; returns null if the feed is still unavailable after one retry, or has no sermon. */
 export async function getLatestSermon(): Promise<Sermon | null> {
   try {
-    const res = await fetch(FEED_URL, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const [latest] = parseFeed(await res.text());
+    const [latest] = parseFeed(await fetchFeed(FEED_URL, 'sermons'));
     if (!latest) throw new Error('no usable entries');
     return latest;
   } catch (err) {

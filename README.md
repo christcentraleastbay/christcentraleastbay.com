@@ -59,9 +59,9 @@ so change times there and nowhere else.
 
 The home page lists the 4 latest emails from the church's public Mailchimp
 archive. `src/data/announcements.ts` fetches the archive's RSS feed when the
-site is built, so the list is as current as the last build. If the feed is
-unavailable, the build still succeeds and the section shows only a link to the
-archive.
+site is built, so the list is as current as the last build. A failed read is
+tried once more. If the feed is still unavailable, the build still succeeds and
+the section shows only a link to the archive.
 
 ## Latest sermon
 
@@ -79,14 +79,16 @@ build.
 - **The date comes from the title.** Recordings are uploaded days after the
   service, so the card shows the date in the title, not the upload time, and
   the newest of those dates is the latest sermon. The feed names no speaker or
-  series, so the card shows none.
+  series, so the card shows none: its title is always "Sunday Service", and
+  anything after those words in the video's title is not shown.
 - **The player loads on request.** The page itself loads only the video's
   thumbnail from YouTube. Pressing play swaps in the privacy-enhanced
-  (`youtube-nocookie.com`) player; the "Watch this sermon on YouTube" link
-  works without JavaScript.
-- **If the feed is unavailable,** or holds no sermon recording, the build still
-  succeeds and the section shows the preaching clip in place of the card, as
-  it did before this feature.
+  (`youtube-nocookie.com`) player. Without JavaScript the play control is a
+  plain link to the video on YouTube, like the "Watch this sermon on YouTube"
+  link under it.
+- **If the feed is unavailable** after one retry, or holds no sermon recording,
+  the build still succeeds and the section shows the preaching clip in place of
+  the card, as it did before this feature.
 
 ## Development
 

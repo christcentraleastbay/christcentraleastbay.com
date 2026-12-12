@@ -2,7 +2,8 @@
 import { site, service, schedule, contact, nav } from '../data/site';
 import SocialIcon from './SocialIcon.astro';
 
-const year = new Date().getFullYear();
+// The build date is in Pacific time, so the year does not roll over early on a UTC build machine.
+const year = schedule.buildDate.slice(0, 4);
 ---
 
 <footer class="bg-stone-900 text-stone-300">

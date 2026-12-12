@@ -201,6 +201,7 @@ export const contact = {
 export const links = {
   christCentralSF: 'https://www.christcentralsf.com/',
   churchCenter: 'https://christcentraleastbay.churchcenter.com/',
+  churchCenterGroups: 'https://christcentraleastbay.churchcenter.com/groups',
   westminsterStandards: 'https://westminsterstandards.org/',
 } as const;
 

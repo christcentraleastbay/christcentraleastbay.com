@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets';
+import logoMark from '../assets/cceb-logo-mark.png';
 import { site, nav } from '../data/site';
 
 // Pages are served at trailing-slash URLs (see trailingSlash in astro.config.mjs).
@@ -15,11 +17,19 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
   <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 md:flex-nowrap">
     <a href="/" class="flex shrink-0 items-center gap-3" aria-label={`${site.name} home`}>
       <span class="grid h-10 w-10 place-items-center rounded-full bg-white p-1 shadow-sm">
-        <img
-          src="/images/cceb-logo-mark.png"
+        {/*
+          The mark is 32 CSS px here, so it is resized from the 192px artwork to that
+          and to 64px for high-density screens. PNG keeps its thin lines exact. Eager,
+          because it is at the top of every page. public/images/cceb-logo-mark.png is
+          the same artwork at a stable URL, for the touch icon and structured data.
+        */}
+        <Image
+          src={logoMark}
           alt=""
-          width="192"
-          height="192"
+          width={32}
+          densities={[1, 2]}
+          format="png"
+          loading="eager"
           class="h-full w-full"
         />
       </span>
@@ -48,7 +58,9 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
         // No JS: full-width stacked list under the logo row.
         'w-full bg-stone-800 md:w-auto md:bg-transparent',
         // JS, below md: dropdown panel under the header, shown while the toggle is expanded.
-        'max-md:group-data-js:absolute max-md:group-data-js:inset-x-0 max-md:group-data-js:top-full max-md:group-data-js:hidden max-md:group-data-js:px-4 max-md:group-data-js:pb-4 max-md:group-data-js:peer-aria-expanded:block',
+        'max-md:group-data-js:absolute max-md:group-data-js:inset-x-0 max-md:group-data-js:top-full max-md:group-data-js:hidden max-md:group-data-js:px-4 max-md:group-data-js:pb-6 max-md:group-data-js:peer-aria-expanded:block',
+        // The panel is the colour of the hero it opens over, so a border (3.4:1 on stone-800) and a shadow mark where it ends.
+        'max-md:group-data-js:border-b-2 max-md:group-data-js:border-stone-500 max-md:group-data-js:shadow-xl max-md:group-data-js:shadow-stone-950/60',
       ]}
       aria-label="Main"
     >
@@ -102,6 +114,16 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
             setOpen(false);
             toggle.focus();
           }
+        });
+        // Close when keyboard focus moves on to something outside the header. With no new
+        // target (the window lost focus, or a press landed on plain text) this does nothing;
+        // presses are handled below. The toggle and the links are inside the header, so using them is unaffected.
+        header.addEventListener('focusout', (event) => {
+          if (isOpen() && event.relatedTarget && !header.contains(event.relatedTarget)) setOpen(false);
+        });
+        // Close on a tap or click anywhere outside the header.
+        document.addEventListener('pointerdown', (event) => {
+          if (isOpen() && !header.contains(event.target)) setOpen(false);
         });
         // Tailwind's md breakpoint: reset so the state isn't stale after resizing back down.
         window.matchMedia('(min-width: 48rem)').addEventListener('change', (event) => {

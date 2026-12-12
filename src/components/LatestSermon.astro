@@ -3,10 +3,11 @@
  * "Latest sermon" card for the home page: the service date, the title, and a
  * lite YouTube embed.
  *
- * The markup alone loads only YouTube's thumbnail image. Pressing the play
- * button swaps in the privacy-enhanced (youtube-nocookie.com) player, so
- * nothing else from YouTube loads until a visitor asks for it. The link under
- * the player works without JavaScript.
+ * The markup alone loads only YouTube's thumbnail image. The play control is
+ * a link to the video on YouTube, so it works without JavaScript; the script
+ * below upgrades it to swap in the privacy-enhanced (youtube-nocookie.com)
+ * player in place, so nothing else from YouTube loads until a visitor asks
+ * for it.
  */
 import { contact } from '../data/site';
 import type { Sermon } from '../data/sermons';
@@ -16,7 +17,7 @@ interface Props {
 }
 
 const { sermon } = Astro.props;
-/** Names the play button and the player, for example "Sunday Service, Dec 6". */
+/** Names the play link and the player, for example "Sunday Service, Dec 6". */
 const name = `${sermon.title}, ${sermon.shortDateLabel}`;
 ---
 
@@ -35,13 +36,13 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
     data-embed-url={sermon.embedUrl}
     data-title={name}
   >
-    {/* The frame is on the button itself, so its focus outline is not clipped. */}
-    <button
-      type="button"
+    {/* A link, so it still plays the video (on YouTube, in this tab, like the link below) without JavaScript. The frame is on the link itself, so its focus outline is not clipped. */}
+    <a
+      href={sermon.watchUrl}
       aria-label={`Play ${name}`}
-      class="media-frame group absolute inset-0 h-full w-full cursor-pointer bg-stone-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-600 dark:focus-visible:outline-accent-200"
+      class="media-frame group absolute inset-0 h-full w-full bg-stone-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-600 dark:focus-visible:outline-accent-200"
     >
-      {/* Decorative: the button carries the label. object-cover trims the letterbox bars YouTube adds to this 4:3 thumbnail. */}
+      {/* Decorative: the link carries the label. object-cover trims the letterbox bars YouTube adds to this 4:3 thumbnail. */}
       <img
         src={sermon.thumbnailUrl}
         alt=""
@@ -61,7 +62,7 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
           <svg viewBox="0 0 24 24" class="ml-1 h-8 w-8 fill-current"><path d="M8 5v14l11-7z"></path></svg>
         </span>
       </span>
-    </button>
+    </a>
   </div>
 
   <p class="mt-3 flex flex-wrap items-center justify-center gap-x-8">
@@ -73,9 +74,13 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
 {/* Inline and dependency-free: it runs right after the markup above and is only on the page when the card is. */}
 <script is:inline>
   document.querySelectorAll('[data-sermon-player]').forEach(function (player) {
-    var button = player.querySelector('button');
-    if (!button) return;
-    button.addEventListener('click', function () {
+    var link = player.querySelector('a');
+    if (!link) return;
+    link.addEventListener('click', function (event) {
+      // Only a plain click or Enter plays in place. A click with a modifier key or
+      // another mouse button is left to the browser, so "open in a new tab" still works.
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
       var iframe = document.createElement('iframe');
       // The visitor pressed play, so start right away. YouTube refuses to play without a referrer.
       iframe.src = player.getAttribute('data-embed-url') + '?autoplay=1&playsinline=1&rel=0';
@@ -85,7 +90,7 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
       iframe.referrerPolicy = 'strict-origin-when-cross-origin';
       iframe.className = 'media-frame absolute inset-0 h-full w-full border-0';
       player.replaceChildren(iframe);
-      // Keep keyboard focus on the player instead of losing it with the removed button.
+      // Keep keyboard focus on the player instead of losing it with the removed link.
       iframe.focus();
     });
   });
