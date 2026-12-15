@@ -20,7 +20,8 @@
 # third-party sources: frame-src https://www.youtube-nocookie.com (the latest
 # sermon player), https://open.spotify.com (the worship playlist) and
 # https://www.google.com (the map), and img-src https://i.ytimg.com (the
-# sermon thumbnail). The Referrer-Policy below must keep sending an origin to
+# sermon thumbnail). The announcement graphics need nothing: the site serves
+# its own copies of them. The Referrer-Policy below must keep sending an origin to
 # other sites: YouTube's player refuses to play without a referrer.
 
 # Site-wide security headers.
@@ -32,6 +33,12 @@
 
 # Astro/Vite build output: filenames are content-hashed, so cache forever.
 /_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The newest newsletter's graphics for the home page carousel, made when the
+# site is built (see "Announcements" in the README). Their filenames are
+# content-hashed too, so cache forever.
+/announcement-graphics/*
   Cache-Control: public, max-age=31536000, immutable
 
 # Stable, unhashed filenames: cache for 30 days but not immutable, so a

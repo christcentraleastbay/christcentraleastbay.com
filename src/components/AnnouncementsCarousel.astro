@@ -1,0 +1,286 @@
+---
+/**
+ * A carousel of the announcement graphics from the newest church email, for
+ * the home page (see LatestAnnouncements.astro).
+ *
+ * It is a strip that scrolls sideways and stops on each slide (CSS scroll
+ * snap), so it can be swiped, scrolled, or moved with the arrow keys as it
+ * is, without JavaScript. The script at the bottom adds the previous and next
+ * buttons and the "2 of 5" counter, and takes the slides that are not in view
+ * out of the tab order. Nothing moves by itself.
+ */
+import type { AnnouncementGraphic } from '../data/announcements';
+
+interface Props {
+  graphics: AnnouncementGraphic[];
+}
+
+const { graphics } = Astro.props;
+/**
+ * How wide a slide is shown, for the browser's choice of file. Mirrors --width in the
+ * styles below: at most 86% of the strip (which is as wide as the screen, up to 1152 px),
+ * 768 px, the file's own width, and the width that keeps it within 432 px of height.
+ */
+function sizes({ width, height }: AnnouncementGraphic) {
+  const widest = Math.min(768, width, Math.round((432 * width) / height));
+  return `(min-width: ${Math.ceil(widest / 0.86)}px) ${widest}px, 86vw`;
+}
+const frame = 'block overflow-hidden rounded-xl shadow-md ring-1 ring-stone-900/10 dark:ring-white/15';
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-600 dark:focus-visible:outline-accent-200';
+const controlButton = [
+  'grid h-11 w-11 cursor-pointer place-items-center rounded-full border-2 border-stone-600 text-stone-700 transition-colors',
+  'hover:border-accent-700 hover:text-accent-700 dark:border-stone-400 dark:text-stone-200 dark:hover:border-accent-200 dark:hover:text-accent-200',
+  'aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-stone-600 aria-disabled:hover:text-stone-700',
+  'dark:aria-disabled:hover:border-stone-400 dark:aria-disabled:hover:text-stone-200',
+  focusRing,
+];
+---
+
+<div
+  class="carousel mt-4"
+  role="region"
+  aria-roledescription="carousel"
+  aria-label="Announcement graphics from our latest newsletter"
+  data-carousel
+>
+  {/* Focusable, so the strip can be scrolled with the arrow keys. It runs to the screen's edges on small screens. */}
+  <div
+    class="carousel-viewport -mx-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 sm:-mx-6 dark:focus-visible:outline-accent-200"
+    role="group"
+    aria-label="Slides"
+    tabindex="0"
+    data-carousel-viewport
+  >
+    <div class="carousel-track">
+      {graphics.map((graphic, i) => {
+        const image = (
+          <img
+            src={graphic.src}
+            srcset={graphic.srcset}
+            sizes={sizes(graphic)}
+            alt={graphic.alt}
+            width={graphic.width}
+            height={graphic.height}
+            loading="lazy"
+            decoding="async"
+            class="block h-auto w-full"
+          />
+        );
+        return (
+          <div
+            class="carousel-slide"
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${graphics.length}`}
+            style={`--ratio:${(graphic.width / graphic.height).toFixed(4)};--natural:${graphic.width}px`}
+            data-carousel-slide
+          >
+            {graphic.href ? (
+              <a href={graphic.href} target="_blank" rel="noopener" class:list={[frame, focusRing]}>
+                {image}
+              </a>
+            ) : (
+              <div class={frame}>{image}</div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+  {/* Shown by the script below, which is what makes them work. */}
+  {graphics.length > 1 && (
+    <div class="mt-2 flex items-center justify-center gap-5" hidden data-carousel-controls>
+      <button type="button" class:list={controlButton} aria-label="Previous announcement" data-carousel-previous>
+        <svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current stroke-[2.5]" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <p
+        class="min-w-16 text-sm font-semibold tabular-nums text-stone-600 dark:text-stone-400"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <span class="sr-only">Announcement </span>
+        <span data-carousel-current>1</span> of {graphics.length}
+      </p>
+      <button type="button" class:list={controlButton} aria-label="Next announcement" data-carousel-next>
+        <svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current stroke-[2.5]" aria-hidden="true">
+          <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  )}
+</div>
+
+<style>
+  .carousel-viewport {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    /* The slides are sized from this box's width (the cqw unit below). */
+    container-type: inline-size;
+  }
+
+  /* Moving to a slide glides only for visitors who have not asked for less motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .carousel-viewport {
+      scroll-behavior: smooth;
+    }
+    .carousel-slide {
+      transition: opacity 0.3s;
+    }
+  }
+
+  .carousel-track {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    /* As wide as the slides and their margins, so the last slide's margin is part of what scrolls. */
+    width: max-content;
+  }
+
+  .carousel-slide {
+    flex: none;
+    scroll-snap-align: center;
+    /* For browsers without container query units (before 2023). */
+    width: min(86vw, 48rem);
+  }
+
+  @supports (width: 1cqw) {
+    .carousel-slide {
+      /* 16:9 at the full 48rem. A taller graphic is narrower instead of taller than this. */
+      --max-height: min(27rem, 70vh);
+      /*
+        Each slide keeps its graphic's own shape (--ratio) and is never wider than the
+        graphic's file (--natural); both are set on the slide. Next to it, a sliver of
+        the neighbouring slides shows that there is more.
+      */
+      --width: min(86cqw, 48rem, var(--natural), calc(var(--max-height) * var(--ratio)));
+      width: var(--width);
+    }
+    /* Room at both ends, so the first and last slides can sit in the middle like the others. */
+    .carousel-slide:first-child {
+      margin-inline-start: calc((100cqw - var(--width)) / 2);
+    }
+    .carousel-slide:last-child {
+      margin-inline-end: calc((100cqw - var(--width)) / 2);
+    }
+  }
+
+  /*
+    Once the script is running: the buttons and the counter do the scrollbar's job, and
+    the slides beside the current one (which the script makes inert) step back.
+  */
+  .carousel[data-enhanced] .carousel-viewport {
+    scrollbar-width: none;
+  }
+  .carousel[data-enhanced] .carousel-viewport::-webkit-scrollbar {
+    display: none;
+  }
+  .carousel[data-enhanced] .carousel-slide[inert] {
+    opacity: 0.45;
+  }
+</style>
+
+{/* Inline and dependency-free: it runs right after the markup above and is only on the page when the carousel is. */}
+<script is:inline>
+  document.querySelectorAll('[data-carousel]').forEach(function (carousel) {
+    var viewport = carousel.querySelector('[data-carousel-viewport]');
+    var controls = carousel.querySelector('[data-carousel-controls]');
+    var slides = Array.prototype.slice.call(carousel.querySelectorAll('[data-carousel-slide]'));
+    if (!viewport || !controls || slides.length < 2) return;
+    var previous = controls.querySelector('[data-carousel-previous]');
+    var next = controls.querySelector('[data-carousel-next]');
+    var counter = controls.querySelector('[data-carousel-current]');
+    var last = slides.length - 1;
+    // The slide in view, and the slide a button or key is on its way to (null when at rest).
+    var current = -1;
+    var target = null;
+    var scheduled = false;
+
+    // Where the strip must be scrolled to for a slide to sit in the middle.
+    function restingPlace(slide) {
+      return slide.offsetLeft - (viewport.clientWidth - slide.offsetWidth) / 2;
+    }
+
+    function nearest() {
+      var best = 0;
+      slides.forEach(function (slide, i) {
+        var distance = Math.abs(restingPlace(slide) - viewport.scrollLeft);
+        if (distance < Math.abs(restingPlace(slides[best]) - viewport.scrollLeft)) best = i;
+      });
+      return best;
+    }
+
+    function show(index) {
+      if (index === current) return;
+      current = index;
+      // Only the current slide can be tabbed to or read; the others are a swipe or a button away.
+      slides.forEach(function (slide, i) { slide.inert = i !== index; });
+      counter.textContent = String(index + 1);
+      previous.setAttribute('aria-disabled', String(index === 0));
+      next.setAttribute('aria-disabled', String(index === last));
+    }
+
+    function goTo(index) {
+      index = Math.max(0, Math.min(last, index));
+      if (index === current && target === null) return;
+      // A link in the slide being left is about to become inert. Keep the focus in the carousel.
+      if (current !== -1 && slides[current].contains(document.activeElement)) viewport.focus({ preventScroll: true });
+      target = index;
+      show(index);
+      // Smooth or instant is the stylesheet's choice (scroll-behavior), which follows prefers-reduced-motion.
+      viewport.scrollTo({ left: restingPlace(slides[index]) });
+    }
+
+    function step(by) {
+      goTo((target === null ? current : target) + by);
+    }
+
+    // While a button or key is moving the strip, the slides passed on the way are not announced as current.
+    function update() {
+      scheduled = false;
+      var index = nearest();
+      if (target !== null) {
+        if (index !== target) return;
+        target = null;
+      }
+      show(index);
+    }
+
+    function atRest() {
+      target = null;
+      update();
+    }
+
+    viewport.addEventListener('scroll', function () {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    viewport.addEventListener('scrollend', atRest);
+    window.addEventListener('resize', atRest);
+    // A visitor who takes over mid-glide is followed from where they are.
+    ['pointerdown', 'touchstart', 'wheel'].forEach(function (type) {
+      viewport.addEventListener(type, function () { target = null; }, { passive: true });
+    });
+
+    previous.addEventListener('click', function () { step(-1); });
+    next.addEventListener('click', function () { step(1); });
+    carousel.addEventListener('keydown', function (event) {
+      // Left alone with a modifier key: Alt+Left is the browser's Back.
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === 'ArrowLeft') step(-1);
+      else if (event.key === 'ArrowRight') step(1);
+      else if (event.key === 'Home') goTo(0);
+      else if (event.key === 'End') goTo(last);
+      else return;
+      event.preventDefault();
+    });
+
+    carousel.setAttribute('data-enhanced', '');
+    controls.hidden = false;
+    update();
+  });
+</script>
