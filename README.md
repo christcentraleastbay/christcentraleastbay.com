@@ -120,14 +120,23 @@ Pushes to `main` build and deploy automatically; pull requests get preview URLs.
 Pages are pre-rendered at build time and served as static assets from Cloudflare's edge.
 
 A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
-rebuilds the site through a Workers Builds deploy hook every Wednesday evening
-(Pacific time) and on January 31 for the 2027
-service schedule change, so build-time content such as the latest
-announcements, the latest sermon, upcoming Sunday dates, and service times
-stays current. The weekly rebuild keeps the Sunday dates current, so there is
-no separate monthly rebuild; the
-"monthly" in its name is historical. It is deployed on its own: merging to
-`main` does not redeploy it. See its README for setup.
+rebuilds the site through a Workers Builds deploy hook, so build-time content
+such as the latest announcements, the latest sermon, upcoming Sunday dates,
+and service times stays current. It runs on three schedules:
+
+- **Every hour** it checks the YouTube and Mailchimp feeds against the live
+  home page, and rebuilds only if the newest sermon recording or the newest
+  announcement is not on the page yet. A new one normally appears within
+  about an hour of being published.
+- **Every Wednesday evening** (Pacific time) it rebuilds whatever has
+  happened. This is the safety net for anything the hourly check missed, and
+  it keeps the Sunday dates current, so there is no separate monthly rebuild.
+- **On January 31** it rebuilds for the 2027 service schedule change.
+
+The "monthly" in its name is historical. It is deployed on its own: merging to
+`main` does not redeploy it, so a change to its code or schedule takes effect
+only after `npx wrangler deploy` is run in its folder. See its README for
+setup and for how the hourly check works.
 
 The apex-to-`www` and HTTP-to-HTTPS redirects are configured as Cloudflare zone
 rules. Site path redirects, such as `/give`, are version-controlled in
