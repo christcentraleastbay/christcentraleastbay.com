@@ -18,10 +18,10 @@
 #
 # If a Content-Security-Policy is ever added, the home page needs these
 # third-party sources: frame-src https://www.youtube-nocookie.com (the latest
-# sermon player) and https://www.google.com (the map), and img-src
-# https://i.ytimg.com (the sermon thumbnail). The Referrer-Policy below must
-# keep sending an origin to other sites: YouTube's player refuses to play
-# without a referrer.
+# sermon player), https://open.spotify.com (the worship playlist) and
+# https://www.google.com (the map), and img-src https://i.ytimg.com (the
+# sermon thumbnail). The Referrer-Policy below must keep sending an origin to
+# other sites: YouTube's player refuses to play without a referrer.
 
 # Site-wide security headers.
 /*

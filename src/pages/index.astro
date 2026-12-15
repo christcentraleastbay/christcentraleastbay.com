@@ -9,6 +9,7 @@ import Card from '../components/Card.astro';
 import CTA from '../components/CTA.astro';
 import Video from '../components/Video.astro';
 import LatestSermon from '../components/LatestSermon.astro';
+import WorshipPlaylist from '../components/WorshipPlaylist.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import { site, service, schedule, ministries, contact, mission, story } from '../data/site';
@@ -183,9 +184,19 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
     </p>
   </Section>
 
+  {/* This Sunday's songs — the church's Spotify playlist; the worship team keeps the coming Sunday's four songs at the top */}
+  <div id="worship" class="scroll-mt-20"></div>
+  <Section eyebrow="Sunday Worship" heading="Sing with us this Sunday" center>
+    <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+      Get to know the songs before you arrive. The top four songs in our playlist are this coming
+      Sunday’s set; the songs after them are from earlier weeks.
+    </p>
+    <WorshipPlaylist />
+  </Section>
+
   {/* Resources — folded from its own page. The latest sermon is read from the YouTube channel feed at build time; the preaching clip takes its place if the feed was unavailable */}
   <div id="resources" class="scroll-mt-20"></div>
-  <Section eyebrow="Resources" heading="Hear the Word" center>
+  <Section tinted eyebrow="Resources" heading="Hear the Word" center>
     <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
       Missed a Sunday or want to revisit a message? Watch or listen to our latest sermons anytime.
       Our weekly Sunday worship services are recorded and posted to our YouTube channel.
@@ -204,7 +215,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
 
   {/* Contact — folded from its own page */}
   <div id="contact" class="scroll-mt-20"></div>
-  <Section tinted eyebrow="Contact" heading="We’d love to hear from you!" center>
+  <Section eyebrow="Contact" heading="We’d love to hear from you!" center>
     <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
       Have a question or prayer request? Send us a message and we’ll get back to you.
     </p>

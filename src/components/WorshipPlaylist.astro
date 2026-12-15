@@ -1,0 +1,36 @@
+---
+/**
+ * The church's Spotify playlist of worship songs, as Spotify's embedded
+ * player, with a plain link to the playlist for anyone who would rather open
+ * it in Spotify.
+ *
+ * The worship team keeps the coming Sunday's four songs at the top of the
+ * playlist and the player lists tracks in playlist order, so nothing here
+ * needs updating week to week.
+ */
+const PLAYLIST_ID = '29hwiALPo7e3K1BqrwpDZh';
+const playlistUrl = `https://open.spotify.com/playlist/${PLAYLIST_ID}`;
+// theme=0 is Spotify's neutral dark player. The default takes its colour from the
+// playlist's cover art, which changes as songs are added; the dark one suits the
+// site's light and dark modes alike.
+const embedUrl = `https://open.spotify.com/embed/playlist/${PLAYLIST_ID}?theme=0`;
+---
+
+{/*
+  Spotify rounds its player's corners by 12px, the same as .media-frame's rounded-xl, so
+  the frame clips exactly along them. The height shows the player's header and the top
+  four songs in full at any width; the rest of the list scrolls inside the player.
+  scheme-light matches the player's own colour scheme: without it, a visitor in dark mode
+  gets a white backdrop behind the frame, which shows as a pale fringe at the corners.
+*/}
+<iframe
+  src={embedUrl}
+  title="Spotify playlist: Christ Central Worship: East Bay"
+  class="media-frame mx-auto mt-10 block w-full max-w-3xl border-0 scheme-light"
+  height="432"
+  loading="lazy"
+  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+  allowfullscreen></iframe>
+<p class="mt-6">
+  <a href={playlistUrl} class="link-inline inline-block py-2">Open in Spotify</a>
+</p>

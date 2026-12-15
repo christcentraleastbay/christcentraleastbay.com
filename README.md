@@ -90,6 +90,26 @@ build.
   the build still succeeds and the section shows the preaching clip in place of
   the card, as it did before this feature.
 
+## Sunday worship playlist
+
+The "Sing with us this Sunday" section of the home page (`/#worship`) embeds
+the church's Spotify playlist of worship songs, so people can listen to the
+coming Sunday's songs before the service. The I'm New page links to it.
+
+- **Nothing to update on the site.** The worship team keeps the coming
+  Sunday's four songs at the top of the playlist, ahead of the songs from
+  earlier weeks. Spotify's player reads the playlist live and lists it in
+  order, so a change made in Spotify shows without a rebuild. The page text
+  says the top four songs are this Sunday's set; change it in
+  `src/pages/index.astro` if that number ever changes.
+- **The playlist is set in one place.** Its id is in
+  `src/components/WorshipPlaylist.astro`, which builds both the player and the
+  "Open in Spotify" link from it.
+- **The player loads as it nears the screen.** It is a lazy-loaded iframe from
+  `open.spotify.com`, so Spotify is not contacted until a visitor scrolls close
+  to the section. Visitors who are not signed in to Spotify hear previews of
+  each song; the link opens the full playlist in Spotify.
+
 ## Development
 
 ```bash
