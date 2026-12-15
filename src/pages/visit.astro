@@ -36,7 +36,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
           {/* Each icon sits inside its <dt>, placed in the row's left gutter, so every group holds only its dt and dd. */}
           <dl class="space-y-6">
             <div class="relative min-h-11 pl-15">
-              <dt class="font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">
+              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
                 <span class="icon-badge absolute top-0 left-0"><Icon name="clock" class="h-5 w-5" /></span>
                 Service Times
               </dt>
@@ -73,7 +73,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
               </dd>
             </div>
             <div class="relative min-h-11 pl-15">
-              <dt class="font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">
+              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
                 <span class="icon-badge absolute top-0 left-0"><Icon name="pin" class="h-5 w-5" /></span>
                 Location
               </dt>
@@ -84,7 +84,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
               </dd>
             </div>
             <div class="relative min-h-11 pl-15">
-              <dt class="font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">
+              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
                 <span class="icon-badge absolute top-0 left-0"><Icon name="compass" class="h-5 w-5" /></span>
                 Parking
               </dt>
@@ -100,7 +100,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
           {
             schedule.variants.map((v) =>
               v.services.length === 1 ? (
-                <p class:list={['mt-1 font-serif text-4xl font-semibold text-white', v.toggleClass]}>
+                <p class:list={['mt-1 font-display text-4xl font-semibold text-white', v.toggleClass]}>
                   {v.services[0].arrival}
                 </p>
               ) : (
@@ -108,7 +108,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
                   {v.services.map((s) => (
                     <div>
                       <dt class="text-sm text-stone-300">{s.label}</dt>
-                      <dd class="font-serif text-4xl font-semibold text-white">{s.arrival}</dd>
+                      <dd class="font-display text-4xl font-semibold text-white">{s.arrival}</dd>
                     </div>
                   ))}
                 </dl>

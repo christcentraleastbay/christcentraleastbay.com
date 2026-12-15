@@ -15,16 +15,18 @@ interface Props {
   sermon: Sermon;
   /** Where "More sermons" leads. Leave it out on a page that lists them itself. */
   moreHref?: string;
+  /** Tag of the "Latest sermon" label. Use 'h2' where the card sits directly under the page h1. */
+  headingLevel?: 'h2' | 'h3';
 }
 
-const { sermon, moreHref } = Astro.props;
+const { sermon, moreHref, headingLevel: Heading = 'h3' } = Astro.props;
 /** Names the play link and the player, for example "Sunday Service, Dec 6". */
 const name = `${sermon.title}, ${sermon.shortDateLabel}`;
 ---
 
 <div class="card p-4 sm:p-6">
-  <h3 class="eyebrow">Latest sermon</h3>
-  <p class="mt-2 font-serif text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">{sermon.title}</p>
+  <Heading class="eyebrow">Latest sermon</Heading>
+  <p class="mt-2 font-display text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">{sermon.title}</p>
   <p class="mt-0.5 text-sm font-semibold text-stone-600 dark:text-stone-400">
     <time datetime={sermon.date}>{sermon.dateLabel}</time>
   </p>

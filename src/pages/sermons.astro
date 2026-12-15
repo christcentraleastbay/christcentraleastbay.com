@@ -32,7 +32,7 @@ const [latest, ...earlier] = await getRecentSermons();
     <div class="mx-auto max-w-4xl">
       {
         latest ? (
-          <LatestSermon sermon={latest} />
+          <LatestSermon sermon={latest} headingLevel="h2" />
         ) : (
           <div class="media-frame aspect-video">
             <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
@@ -65,7 +65,7 @@ const [latest, ...earlier] = await getRecentSermons();
                 />
                 <span class="flex flex-1 items-center justify-between gap-3 p-4 sm:gap-4 sm:p-5">
                   <span>
-                    <span class="block font-serif text-lg font-semibold text-stone-900 sm:text-xl dark:text-stone-50">
+                    <span class="block font-display text-lg font-semibold text-stone-900 sm:text-xl dark:text-stone-50">
                       <time datetime={sermon.date}>{sermon.dateLabel}</time>
                     </span>
                     <span class="mt-0.5 block text-sm font-semibold text-stone-600 dark:text-stone-400">{sermon.title}</span>

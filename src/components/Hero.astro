@@ -27,9 +27,9 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
       </p>
       {/* The tagline (site.tagline) set as a sentence, with its three verbs picked out. */}
       <h1 class="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight text-balance text-stone-900 sm:text-6xl lg:text-7xl dark:text-stone-50">
-        A place to <em class="text-accent-600 dark:text-accent-300">belong</em>,
-        <em class="text-accent-600 dark:text-accent-300">believe</em>, and
-        <em class="text-accent-600 dark:text-accent-300">become</em>.
+        A place to <em class="text-accent-600 not-italic dark:text-accent-300">belong</em>,
+        <em class="text-accent-600 not-italic dark:text-accent-300">believe</em>, and
+        <em class="text-accent-600 not-italic dark:text-accent-300">become</em>.
       </h1>
       <p class="mt-6 max-w-xl text-lg leading-relaxed text-stone-600 sm:text-xl dark:text-stone-300">
         {site.subtext}
@@ -54,7 +54,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
             </dt>
             {
               schedule.variants.map((v) => (
-                <dd class:list={['font-serif text-2xl font-semibold text-balance text-stone-900 dark:text-stone-50', v.toggleClass]}>
+                <dd class:list={['font-display text-2xl font-semibold text-balance text-stone-900 dark:text-stone-50', v.toggleClass]}>
                   {service.day}s · {v.times}
                 </dd>
               ))

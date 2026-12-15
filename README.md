@@ -32,7 +32,7 @@ redirect (see `public/_redirects`).
 Styling uses [Tailwind CSS v4](https://tailwindcss.com/) (via `@tailwindcss/vite`);
 theme tokens live in `src/styles/global.css`. The palette comes from the church
 logo: its amber-to-coral gradient and yellow arc, on warm cream, with deep navy
-as the dark anchor. The two typefaces (Fraunces for headings, Figtree for text)
+as the dark anchor. The two typefaces, both sans-serif (Outfit for headings, Figtree for text),
 are self-hosted through their Fontsource packages, imported in
 `src/layouts/BaseLayout.astro`. Site-wide content — service times,
 address, contact info, staff, and ministries — lives in `src/data/site.ts`; page

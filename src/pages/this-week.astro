@@ -68,7 +68,7 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
         <a href="/sermons/" class="card group flex h-full items-center gap-4 p-5 transition-shadow hover:shadow-lg">
           <span class="icon-badge"><Icon name="book" class="h-5 w-5" /></span>
           <span>
-            <span class="block font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">Latest sermon</span>
+            <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Latest sermon</span>
             <span class="block text-sm text-stone-600 dark:text-stone-400">
               {latestSermon ? <time datetime={latestSermon.date}>{latestSermon.dateLabel}</time> : 'Watch or listen anytime'}
             </span>
@@ -79,7 +79,7 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
         <a href="/give" class="card group flex h-full items-center gap-4 p-5 transition-shadow hover:shadow-lg">
           <span class="icon-badge"><Icon name="heart" class="h-5 w-5" /></span>
           <span>
-            <span class="block font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">Give</span>
+            <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Give</span>
             <span class="block text-sm text-stone-600 dark:text-stone-400">Opens Church Center</span>
           </span>
         </a>
@@ -93,7 +93,7 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
         >
           <span class="icon-badge"><Icon name="users" class="h-5 w-5" /></span>
           <span>
-            <span class="block font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">Join a Group</span>
+            <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Join a Group</span>
             <span class="block text-sm text-stone-600 dark:text-stone-400">Opens Church Center in a new tab</span>
           </span>
         </a>

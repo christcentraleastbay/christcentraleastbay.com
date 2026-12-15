@@ -12,11 +12,16 @@
  * text is stone-950, which holds 4.5:1 or better across its whole length.
  */
 @theme {
-  /* Both faces are self-hosted variable fonts, loaded in BaseLayout.astro. */
+  /* Both faces are sans-serif, self-hosted variable fonts, loaded in BaseLayout.astro. */
   --font-sans: "Figtree Variable", "Segoe UI", Roboto, ui-sans-serif, system-ui,
     "Helvetica Neue", Arial, sans-serif;
-  /* Display face: a soft, friendly serif for headings and pull quotes */
-  --font-serif: "Fraunces Variable", Georgia, "Times New Roman", ui-serif, serif;
+  /*
+   * Display face, for headings and pull quotes: a geometric sans whose round
+   * letters echo the logo's rings. It has no italic, so display text is never
+   * set in italics.
+   */
+  --font-display: "Outfit Variable", "Figtree Variable", "Segoe UI", Roboto, ui-sans-serif,
+    system-ui, "Helvetica Neue", Arial, sans-serif;
 
   /* stone → warm cream at the light end, deep navy at the dark end */
   --color-stone-50: #fffaf3;
@@ -48,11 +53,6 @@
 }
 
 @layer base {
-  :root {
-    /* Fraunces' softness axis, fully rounded. Figtree has no such axis and ignores it. */
-    font-variation-settings: "SOFT" 100;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
@@ -73,7 +73,7 @@
   h2,
   h3,
   blockquote {
-    font-family: var(--font-serif);
+    font-family: var(--font-display);
   }
 
   ::selection {
