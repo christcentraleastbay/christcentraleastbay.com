@@ -1,18 +1,15 @@
 ---
 import { contact, site } from '../data/site';
 import HeroTitle from './HeroTitle.astro';
+import Video from './Video.astro';
 ---
 
 <section aria-labelledby="home-title" class="relative isolate grid items-end overflow-hidden bg-stone-100 dark:bg-stone-900">
-  <!-- Existing exterior still is a face-free placeholder. Replace only with
-       an approved wide worship photograph. No ambient video in the hero. -->
-  <picture class="hero-image lg:col-start-1 lg:row-start-1">
-    <source media="(min-width: 64rem)" srcset="/images/church-exterior-wide.webp" width="960" height="388" />
-    <img src="/media/hero-poster.webp" alt="" width="960" height="540"
-      fetchpriority="high" class="block h-auto w-full" />
-  </picture>
-  <div class="relative mx-auto w-full max-w-6xl lg:col-start-1 lg:row-start-1 lg:px-6 lg:pb-9">
-    <div class="bg-stone-50 px-5 py-7 sm:px-8 sm:py-9 lg:max-w-[31rem] lg:border-t-4 lg:border-ochre dark:bg-stone-950">
+  <div class="hero-media aspect-video lg:col-start-1 lg:row-start-1 lg:aspect-[960/388]">
+    <Video base="/media/hero-congregation" label="The congregation gathered for Sunday worship" />
+  </div>
+  <div class="pointer-events-none relative mx-auto w-full max-w-6xl lg:col-start-1 lg:row-start-1 lg:px-6 lg:pb-9">
+    <div class="pointer-events-auto bg-stone-50 px-5 py-7 sm:px-8 sm:py-9 lg:max-w-[31rem] lg:border-t-4 lg:border-ochre dark:bg-stone-950">
       <HeroTitle location="Berkeley, California" />
       <p class="mt-4 max-w-[38ch] text-pretty text-lg leading-snug text-stone-700 dark:text-stone-200">{site.subtext}</p>
       <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -24,8 +21,7 @@ import HeroTitle from './HeroTitle.astro';
 </section>
 
 <style>
-  /* Display the existing prepared image at its native aspect ratio. */
-  .hero-image { max-width: 105rem; width: 100%; margin-inline: auto; }
+  .hero-media { max-width: 105rem; width: 100%; margin-inline: auto; }
   @media (max-width: 63.99rem) {
     section { display: flex; flex-direction: column-reverse; align-items: stretch; }
   }
