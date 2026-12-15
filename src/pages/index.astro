@@ -10,6 +10,7 @@ import CTA from '../components/CTA.astro';
 import Video from '../components/Video.astro';
 import LatestSermon from '../components/LatestSermon.astro';
 import WorshipPlaylist from '../components/WorshipPlaylist.astro';
+import SisterChurchNote from '../components/SisterChurchNote.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import { site, service, schedule, ministries, contact, mission, story } from '../data/site';
@@ -71,6 +72,13 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
       }
     </div>
   </section>
+
+  {/* Sister church note, right under our own service facts. It shares the Welcome section's tint, so it reads as that section's top edge. */}
+  <div class="bg-stone-100 dark:bg-stone-900">
+    <div class="mx-auto max-w-5xl px-4 pt-8 sm:px-6">
+      <SisterChurchNote />
+    </div>
+  </div>
 
   {/* Welcome */}
   <Section tinted center>

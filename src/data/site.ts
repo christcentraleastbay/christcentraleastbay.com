@@ -207,6 +207,21 @@ export const links = {
   reimbursementForm: 'https://forms.gle/KmUXBP2hquVchToo7',
 } as const;
 
+/**
+ * Our sister church across the Bay, for the small note that points guests in
+ * San Francisco or on the Peninsula to it (SisterChurchNote.astro). These
+ * facts are copied from christcentralsf.com. Its service times are its own:
+ * they are not part of our Sunday schedule above and do not change with it.
+ */
+export const sisterChurch = {
+  name: 'Christ Central SF',
+  url: links.christCentralSF,
+  city: 'Millbrae',
+  serviceTimes: 'Sundays at 9:30 & 11:30 AM',
+  venue: 'Millbrae Recreation Center',
+  address: '477 Lincoln Cir, Millbrae, CA 94030',
+} as const;
+
 export const mission =
   'In humble reliance upon the grace of our Lord, we are committed to worshiping God, making disciples, and serving the body of Christ.';
 
