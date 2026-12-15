@@ -1,0 +1,91 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Section from '../components/Section.astro';
+import CTA from '../components/CTA.astro';
+import Icon from '../components/Icon.astro';
+import Video from '../components/Video.astro';
+import LatestSermon from '../components/LatestSermon.astro';
+import { contact } from '../data/site';
+import { getRecentSermons } from '../data/sermons';
+
+// Read from the YouTube channel feed at build time; empty if the feed was unavailable.
+const [latest, ...earlier] = await getRecentSermons();
+---
+
+<BaseLayout
+  title="Sermons"
+  description="Watch or listen to the latest sermons from Christ Central East Bay. Our weekly Sunday worship services are recorded and posted to our YouTube channel."
+>
+  <PageHeader eyebrow="Sermons" heading="Hear the Word">
+    <p>
+      Missed a Sunday or want to revisit a message? Watch or listen to our latest sermons anytime.
+      Our weekly Sunday worship services are recorded and posted to our YouTube channel.
+    </p>
+    <p class="mt-8">
+      <a href={contact.youtubeUrl} class="btn px-8 py-3.5 text-base">Watch on YouTube</a>
+    </p>
+  </PageHeader>
+
+  {/* The preaching clip takes the sermon card's place if the feed was unavailable. */}
+  <Section tinted>
+    <div class="mx-auto max-w-4xl">
+      {
+        latest ? (
+          <LatestSermon sermon={latest} />
+        ) : (
+          <div class="media-frame aspect-video">
+            <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
+          </div>
+        )
+      }
+    </div>
+  </Section>
+
+  {/* The other sermon recordings still in the channel feed, newest first. Each opens on YouTube. */}
+  {
+    earlier.length > 0 && (
+      <Section eyebrow="Catch up" heading="Recent sermons">
+        <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {earlier.map((sermon) => (
+            <li>
+              <a
+                href={sermon.watchUrl}
+                class="card group flex items-center overflow-hidden transition-shadow hover:shadow-lg focus-visible:outline-2 sm:block focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
+              >
+                {/* Decorative: the text beside it names the link. object-cover trims the letterbox bars YouTube adds to this 4:3 thumbnail. A small thumbnail beside the text on small screens, a full-width one above it from sm up. */}
+                <img
+                  src={sermon.thumbnailUrl}
+                  alt=""
+                  width="480"
+                  height="360"
+                  loading="lazy"
+                  decoding="async"
+                  class="aspect-video w-2/5 shrink-0 bg-stone-900 object-cover sm:w-full"
+                />
+                <span class="flex flex-1 items-center justify-between gap-3 p-4 sm:gap-4 sm:p-5">
+                  <span>
+                    <span class="block font-serif text-lg font-semibold text-stone-900 sm:text-xl dark:text-stone-50">
+                      <time datetime={sermon.date}>{sermon.dateLabel}</time>
+                    </span>
+                    <span class="mt-0.5 block text-sm font-semibold text-stone-600 dark:text-stone-400">{sermon.title}</span>
+                  </span>
+                  <span class="icon-badge transition-colors group-hover:bg-accent-200 max-sm:hidden dark:group-hover:bg-stone-600">
+                    <Icon name="arrow" class="h-5 w-5" />
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-8">
+          <a href={`${contact.youtubeUrl}/videos`} class="link-inline inline-flex items-center gap-1.5 py-2">
+            More sermons on YouTube <Icon name="arrow" class="h-4 w-4" />
+          </a>
+        </p>
+      </Section>
+    )
+  }
+
+  <CTA />
+</BaseLayout>

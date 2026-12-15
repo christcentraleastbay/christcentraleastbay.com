@@ -1,11 +1,11 @@
 ---
-import { site, service, schedule, contact, nav, memberNav } from '../data/site';
+import { site, service, schedule, contact, nav, memberNav, visitHref } from '../data/site';
 import Rings from './Rings.astro';
 import SocialIcon from './SocialIcon.astro';
 
 // The build date is in Pacific time, so the year does not roll over early on a UTC build machine.
 const year = schedule.buildDate.slice(0, 4);
-const explore = [{ label: 'Plan Your Visit', href: '/im-new/' }, ...nav, ...memberNav];
+const explore = [{ label: 'Plan Your Visit', href: visitHref }, ...nav, ...memberNav];
 const heading = 'font-sans text-sm font-bold text-accent-200';
 const link = 'underline decoration-white/30 underline-offset-4 hover:text-accent-200 hover:decoration-accent-200';
 ---

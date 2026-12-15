@@ -4,7 +4,18 @@
  * Rendered in currentColor and always decorative: the text beside an icon
  * says what it means, so the icon stays aria-hidden.
  */
-export type IconName = 'clock' | 'pin' | 'smile' | 'compass' | 'book' | 'users' | 'heart' | 'music' | 'arrow';
+export type IconName =
+  | 'clock'
+  | 'pin'
+  | 'smile'
+  | 'compass'
+  | 'book'
+  | 'users'
+  | 'heart'
+  | 'music'
+  | 'send'
+  | 'mail'
+  | 'arrow';
 
 interface Props {
   name: IconName;
@@ -72,6 +83,18 @@ const { name, class: className } = Astro.props;
       <path d="M9 18V5l12-2v13" />
       <circle cx="6" cy="18" r="3" />
       <circle cx="18" cy="16" r="3" />
+    </Fragment>
+  )}
+  {name === 'send' && (
+    <Fragment>
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </Fragment>
+  )}
+  {name === 'mail' && (
+    <Fragment>
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+      <polyline points="22 6 12 13 2 6" />
     </Fragment>
   )}
   {name === 'arrow' && (

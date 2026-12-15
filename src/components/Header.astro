@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import logoMark from '../assets/cceb-logo-mark.png';
-import { site, nav } from '../data/site';
+import { site, nav, visitHref } from '../data/site';
 
 // Pages are served at trailing-slash URLs (see trailingSlash in astro.config.mjs).
 const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
@@ -86,7 +86,7 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
           ))
         }
         <li class="mt-2 md:mt-0 md:pl-2">
-          <a href="/im-new/" aria-current={current === '/im-new/' ? 'page' : undefined} class="btn px-5 py-2.5">
+          <a href={visitHref} aria-current={current === visitHref ? 'page' : undefined} class="btn px-5 py-2.5">
             Plan Your Visit
           </a>
         </li>

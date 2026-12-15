@@ -1,7 +1,7 @@
 ---
 /**
- * "Latest sermon" card for the home page: the service date, the title, and a
- * lite YouTube embed. The parent places and sizes it.
+ * "Latest sermon" card for the home page and the Sermons page: the service
+ * date, the title, and a lite YouTube embed. The parent places and sizes it.
  *
  * The markup alone loads only YouTube's thumbnail image. The play control is
  * a link to the video on YouTube, so it works without JavaScript; the script
@@ -9,14 +9,15 @@
  * player in place, so nothing else from YouTube loads until a visitor asks
  * for it.
  */
-import { contact } from '../data/site';
 import type { Sermon } from '../data/sermons';
 
 interface Props {
   sermon: Sermon;
+  /** Where "More sermons" leads. Leave it out on a page that lists them itself. */
+  moreHref?: string;
 }
 
-const { sermon } = Astro.props;
+const { sermon, moreHref } = Astro.props;
 /** Names the play link and the player, for example "Sunday Service, Dec 6". */
 const name = `${sermon.title}, ${sermon.shortDateLabel}`;
 ---
@@ -65,7 +66,7 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
 
   <p class="mt-3 flex flex-wrap items-center gap-x-8">
     <a href={sermon.watchUrl} class="link-inline inline-block py-2">Watch this sermon on YouTube</a>
-    <a href={`${contact.youtubeUrl}/videos`} class="link-inline inline-block py-2">More sermons →</a>
+    {moreHref && <a href={moreHref} class="link-inline inline-block py-2">More sermons →</a>}
   </p>
 </div>
 

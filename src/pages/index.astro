@@ -9,9 +9,8 @@ import Rings from '../components/Rings.astro';
 import Video from '../components/Video.astro';
 import LatestAnnouncements from '../components/LatestAnnouncements.astro';
 import LatestSermon from '../components/LatestSermon.astro';
-import WorshipPlaylist from '../components/WorshipPlaylist.astro';
 import SisterChurchNote from '../components/SisterChurchNote.astro';
-import { site, service, ministries, contact, mission, story } from '../data/site';
+import { site, service, ministries, mission, story, visitHref } from '../data/site';
 import { getAnnouncements } from '../data/announcements';
 import { getLatestSermon } from '../data/sermons';
 
@@ -81,7 +80,7 @@ const sundayMoments = [
       }
     </ol>
     <div class="mt-10 flex flex-col items-center gap-x-8 gap-y-4 sm:flex-row sm:justify-center">
-      <a href="/im-new/" class="btn px-8 py-3.5 text-base">Plan your visit</a>
+      <a href={visitHref} class="btn px-8 py-3.5 text-base">Plan your visit</a>
       <p class="text-stone-600 dark:text-stone-300">Plenty of street parking · Secure kids check-in</p>
     </div>
     <div class="mt-12">
@@ -131,7 +130,7 @@ const sundayMoments = [
         ))
       }
       <a
-        href="/connect/"
+        href="/ministries/"
         class="group flex flex-col justify-between gap-6 rounded-3xl bg-stone-900 p-6 text-stone-50 transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-700 sm:p-7 dark:bg-stone-800 dark:hover:bg-stone-700 dark:focus-visible:outline-accent-200"
       >
         <span class="font-serif text-2xl leading-snug font-semibold">Not sure where to start?</span>
@@ -144,60 +143,67 @@ const sundayMoments = [
   </Section>
 
   {/*
-    This week — for the church family. The latest sermon is read from the YouTube channel
-    feed and the announcements from the Mailchimp archive feed, both at build time; the
-    rebuild Worker looks for the newest of each on this page.
+    This week — a short look at church life; the This Week page has the rest. The latest
+    sermon is read from the YouTube channel feed and the announcements from the Mailchimp
+    archive feed, both at build time. The rebuild Worker looks for the newest of each on
+    this page, so both stay here.
   */}
-  <Section id="this-week" eyebrow="This week" heading="Catch up, and get ready for Sunday">
+  <Section eyebrow="This week" heading="Catch up, and get ready for Sunday">
     <div class="mt-10 grid gap-6 lg:grid-cols-12">
-      {/* min-w-0 lets the column be narrower than the carousel's strip of slides. */}
-      <div class="flex min-w-0 flex-col gap-6 lg:col-span-7">
-        {/* The preaching clip takes the sermon card's place if the feed was unavailable. */}
-        <div id="sermons" class="scroll-mt-24">
-          {
-            latestSermon ? (
-              <LatestSermon sermon={latestSermon} />
-            ) : (
-              <div class="card p-4 sm:p-6">
-                <h3 class="eyebrow">Sermons</h3>
-                <p class="mt-2 text-stone-600 dark:text-stone-300">
-                  Our weekly Sunday worship services are recorded and posted to our YouTube channel.
-                </p>
-                <div class="media-frame mt-5 aspect-video rounded-2xl">
-                  <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
-                </div>
-                <p class="mt-3">
-                  <a href={contact.youtubeUrl} class="link-inline inline-block py-2">Watch on YouTube</a>
-                </p>
+      {/* The preaching clip takes the sermon card's place if the feed was unavailable. */}
+      <div class="lg:col-span-7">
+        {
+          latestSermon ? (
+            <LatestSermon sermon={latestSermon} moreHref="/sermons/" />
+          ) : (
+            <div class="card p-4 sm:p-6">
+              <h3 class="eyebrow">Sermons</h3>
+              <p class="mt-2 text-stone-600 dark:text-stone-300">
+                Our weekly Sunday worship services are recorded and posted to our YouTube channel.
+              </p>
+              <div class="media-frame mt-5 aspect-video rounded-2xl">
+                <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
               </div>
-            )
-          }
-        </div>
+              <p class="mt-3">
+                <a href="/sermons/" class="link-inline inline-block py-2">More sermons</a>
+              </p>
+            </div>
+          )
+        }
+      </div>
 
+      {/* min-w-0 lets the column be narrower than the carousel's strip of slides. */}
+      <div class="flex min-w-0 flex-col gap-6 lg:col-span-5">
         {/*
           The newest church email's graphics as a carousel; a list of the recent emails if it
           has none, and only the archive link if the feed was unavailable. The carousel's strip
-          runs to this card's edges, so its side margins match the card's padding.
+          runs to this card's edges, so its side margins match the card's padding. The card is
+          five of the page's twelve columns from lg up, which is never more than 446 px.
         */}
-        <div id="announcements" class="card scroll-mt-24 p-4 sm:p-6">
+        <div class="card flex-1 p-4 sm:p-6">
           <h3 class="eyebrow">Latest announcements</h3>
-          <LatestAnnouncements announcements={announcements} />
+          <LatestAnnouncements announcements={announcements} columnWidth={446} />
         </div>
-      </div>
 
-      {/* This Sunday's songs — the church's Spotify playlist; the worship team keeps the coming Sunday's four songs at the top. The player grows to match the column beside it. */}
-      <div id="worship" class="card flex scroll-mt-24 flex-col p-4 sm:p-6 lg:col-span-5">
-        <h3 class="eyebrow">Sunday’s songs</h3>
-        <p class="mt-2 font-serif text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">
-          Sing with us this Sunday
-        </p>
-        <p class="mt-2 mb-5 leading-relaxed text-stone-600 dark:text-stone-300">
-          Get to know the songs before you arrive. The top four songs in our playlist are this coming
-          Sunday’s set; the songs after them are from earlier weeks.
-        </p>
-        <WorshipPlaylist class="min-h-108 flex-1" />
+        {/* This Sunday's songs — the playlist itself is on the This Week page. */}
+        <a
+          href="/this-week/#songs"
+          class="card group flex items-center gap-4 p-5 transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-700 sm:p-6 dark:focus-visible:outline-accent-200"
+        >
+          <span class="icon-badge"><Icon name="music" class="h-5 w-5" /></span>
+          <span class="flex-1">
+            <span class="block font-serif text-xl font-semibold text-stone-900 dark:text-stone-50">Sing with us this Sunday</span>
+            <span class="block text-stone-600 dark:text-stone-300">Get to know the songs before you arrive.</span>
+          </span>
+          <Icon name="arrow" class="h-5 w-5 text-accent-700 transition-transform group-hover:translate-x-1 motion-reduce:transform-none dark:text-accent-200" />
+        </a>
       </div>
     </div>
+    <p class="mt-8">
+      <a href="/this-week/" class="link-inline inline-flex items-center gap-1.5 py-1 text-lg">
+        Everything for this week <Icon name="arrow" class="h-5 w-5" />
+      </a>
+    </p>
   </Section>
 
   <CTA />

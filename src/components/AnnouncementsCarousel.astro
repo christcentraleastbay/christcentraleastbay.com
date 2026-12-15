@@ -1,7 +1,7 @@
 ---
 /**
  * A carousel of the announcement graphics from the newest church email, for
- * the home page (see LatestAnnouncements.astro).
+ * the home page and the This Week page (see LatestAnnouncements.astro).
  *
  * It is a strip that scrolls sideways and stops on each slide (CSS scroll
  * snap), so it can be swiped, scrolled, or moved with the arrow keys as it
@@ -13,22 +13,26 @@ import type { AnnouncementGraphic } from '../data/announcements';
 
 interface Props {
   graphics: AnnouncementGraphic[];
+  /**
+   * The most the strip is ever wide from the lg breakpoint up, in CSS px. The strip is as
+   * wide as the "Latest announcements" card around it: nearly the whole screen below lg,
+   * and some of the page's twelve columns from there up. Each page that has the card
+   * gives its own number, and has to change it with its layout.
+   */
+  columnWidth: number;
+  /** The negative side margins that take the strip to the edges of the card around it. They must match that card's padding. */
+  bleed?: string;
 }
 
-const { graphics } = Astro.props;
+const { graphics, columnWidth, bleed = '-mx-4 sm:-mx-6' } = Astro.props;
 /**
  * How wide a slide is shown, for the browser's choice of file. Mirrors --width in the
  * styles below: at most 86% of the strip, 768 px, the file's own width, and the width
  * that keeps it within 432 px of height.
- *
- * The strip is as wide as the home page's "Latest announcements" card (index.astro):
- * nearly the whole screen below the lg breakpoint, and seven of the page's twelve
- * columns from there up, which is never more than 634 px. Change this with that layout.
  */
-const COLUMN_STRIP = 634;
 function sizes({ width, height }: AnnouncementGraphic) {
   const widest = Math.min(768, width, Math.round((432 * width) / height));
-  const inColumn = Math.min(widest, Math.round(COLUMN_STRIP * 0.86));
+  const inColumn = Math.min(widest, Math.round(columnWidth * 0.86));
   return `(min-width: 1024px) ${inColumn}px, (min-width: ${Math.ceil(widest / 0.86)}px) ${widest}px, 86vw`;
 }
 const frame = 'block overflow-hidden rounded-2xl shadow-md ring-1 shadow-stone-900/10 ring-stone-900/10 dark:ring-white/15';
@@ -50,9 +54,12 @@ const controlButton = [
   aria-label="Announcement graphics from our latest newsletter"
   data-carousel
 >
-  {/* Focusable, so the strip can be scrolled with the arrow keys. The negative margins take it to the edges of the card around it, whose padding they match. */}
+  {/* Focusable, so the strip can be scrolled with the arrow keys. The negative margins (bleed) take it to the edges of the card around it. */}
   <div
-    class="carousel-viewport -mx-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-700 sm:-mx-6 dark:focus-visible:outline-accent-200"
+    class:list={[
+      'carousel-viewport py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200',
+      bleed,
+    ]}
     role="group"
     aria-label="Slides"
     tabindex="0"

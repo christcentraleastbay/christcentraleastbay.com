@@ -1,7 +1,8 @@
-// The latest Sunday sermon recording for the home page, read from the church's
-// public YouTube channel feed when the site is built. If the feed cannot be
-// read, or holds no sermon, getLatestSermon() returns null and the page shows
-// its preaching clip instead, so a YouTube outage never fails a build.
+// The Sunday sermon recordings for the home page and the Sermons page, read
+// from the church's public YouTube channel feed when the site is built. If the
+// feed cannot be read, or holds no sermon, getRecentSermons() returns an empty
+// list and getLatestSermon() null, and the pages show the preaching clip
+// instead, so a YouTube outage never fails a build.
 import { mentionsExcludedName } from './excluded-name.mjs';
 import { fetchFeed } from './feed';
 import { service } from './site';
@@ -106,14 +107,30 @@ function parseFeed(xml: string) {
     .map(({ sermon }) => sermon);
 }
 
-/** The most recent sermon recording. Never throws; returns null if the feed is still unavailable after one retry, or has no sermon. */
-export async function getLatestSermon(): Promise<Sermon | null> {
+async function readSermons(): Promise<Sermon[]> {
   try {
-    const [latest] = parseFeed(await fetchFeed(FEED_URL, 'sermons'));
-    if (!latest) throw new Error('no usable entries');
-    return latest;
+    const sermons = parseFeed(await fetchFeed(FEED_URL, 'sermons'));
+    if (sermons.length === 0) throw new Error('no usable entries');
+    return sermons;
   } catch (err) {
     console.warn(`[sermons] Feed unavailable; showing the preaching video instead (${err}).`);
-    return null;
+    return [];
   }
+}
+
+// The feed is read once per build, however many pages ask, so every page shows the same sermons.
+let sermons: Promise<Sermon[]> | undefined;
+
+/**
+ * The sermon recordings in the feed (the channel's 15 or so most recent videos
+ * of every kind), newest first. Never throws; returns [] if the feed is still
+ * unavailable after one retry, or has no sermon.
+ */
+export function getRecentSermons(): Promise<Sermon[]> {
+  return (sermons ??= readSermons());
+}
+
+/** The most recent sermon recording, or null if there is none to show. Never throws. */
+export async function getLatestSermon(): Promise<Sermon | null> {
+  return (await getRecentSermons())[0] ?? null;
 }
