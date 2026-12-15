@@ -164,7 +164,63 @@ Sunday schedule and are not affected by its changes.
 ```bash
 npm ci
 npm run dev
+npm test
 ```
+
+`npm run dev` and a local `npm run build` read the latest sermon and the
+announcements from a snapshot in the repository, not from YouTube and
+Mailchimp; see the next section. `npm test` runs the tests in `test/` with
+Node's own test runner.
+
+## Feed snapshot
+
+`src/data/snapshots/` holds a copy of everything the home page reads from
+other services when the site is built: the YouTube channel feed, the Mailchimp
+archive feed (with the newest email in it), and that email's announcement
+graphics. Local work is built from it, so the dev server and a local build
+need no network, are not slowed or broken by an outage, and always show the
+same sermon and carousel. `manifest.json` in that folder maps each address the
+site reads to its file.
+
+- **Two modes.** `live` reads the services, as every build did before.
+  `snapshot` answers the same reads from the folder and never uses the
+  network. `src/data/feed-mode.ts` chooses, `src/data/feed.ts` is the one
+  place that reads either way, and the dev server and the build say which
+  mode they are in when they start ("Reading the live feeds" or "Reading the
+  feed snapshot").
+- **The `FEEDS` flag.** `FEEDS=live npm run dev` (or `npm run build`) reads
+  the live services from your own machine. `FEEDS=snapshot` asks for the
+  snapshot. Any other value stops the build with an error.
+- **Production is always live.** With no flag, the snapshot is used only when
+  nothing marks the build as a CI build. It is live if `CI`,
+  `CONTINUOUS_INTEGRATION` or `GITHUB_ACTIONS` is set, or any variable whose
+  name starts with `WORKERS_CI` or `CF_PAGES`. Cloudflare Workers Builds sets
+  `CI=true`, `WORKERS_CI=1`, `WORKERS_CI_BRANCH`, `WORKERS_CI_COMMIT_SHA` and
+  `WORKERS_CI_BUILD_UUID` for every build, and GitHub Actions sets `CI` and
+  `GITHUB_ACTIONS`, so neither needs any setting, and `FEEDS` should not be
+  added to the Workers Builds build variables. `FEEDS=snapshot` in such a
+  build is an error that fails it, so the live site cannot be built from the
+  snapshot unnoticed. The one build this cannot recognize is one made on your
+  own machine to deploy by hand: make that one with
+  `FEEDS=live npm run build`.
+- **Refreshing it.** `npm run snapshot:refresh`
+  (`scripts/refresh-feed-snapshots.mjs`) reads everything live, through the
+  site's own code, and rewrites the folder. It keeps only what the site uses:
+  the newest email's HTML and not the nine before it, and each carousel
+  graphic as one WebP no wider than the carousel shows it (about 1.2 MB in
+  all, against about 8 MB as downloaded). Counters and times that change on
+  every read are left out, so running it again with nothing new upstream
+  changes no file. Each read is tried six times, because YouTube's feed
+  answers 503 now and then. If a read still fails, or the result is not
+  usable (no "Sunday Service" recording, or a newest email with no
+  announcement graphics), it exits with an error and leaves the folder as it
+  was; run it again later. Commit the folder after a successful run.
+- **When to refresh.** When local work should show a newer sermon or
+  newsletter, and after changing what the site reads or how
+  (`src/data/sermons.ts`, `announcements.ts`, `newsletter.ts`,
+  `announcement-images.ts`, `feed.ts`). The live site never reads the
+  snapshot, so there is no need to keep it current week by week, and every
+  refresh with new graphics adds about 1 MB to the repository's history.
 
 ## Build
 
@@ -172,6 +228,8 @@ npm run dev
 npm run build
 npm run preview
 ```
+
+A build on your own machine is made from the feed snapshot (see above).
 
 ## Cloudflare Workers deployment
 

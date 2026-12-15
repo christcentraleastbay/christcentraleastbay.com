@@ -1,5 +1,18 @@
 // Reads over the network at build time: the feeds (announcements.ts and
 // sermons.ts) and the newest newsletter's graphics (announcement-images.ts).
+//
+// In snapshot mode (see feed-mode.ts) nothing is read over the network: each
+// address is answered from the copy in src/data/snapshots/, which
+// `npm run snapshot:refresh` (scripts/refresh-feed-snapshots.mjs) makes.
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { resolveFeedMode } from './feed-mode';
+
+// Decided as this module loads, outside the readers' try/catch, so that a
+// FEEDS setting that is not allowed fails the build and is not taken for an outage.
+const SNAPSHOT = resolveFeedMode(process.env).mode === 'snapshot';
+/** Astro and the npm scripts all run from the repository root. */
+const SNAPSHOT_DIRECTORY = path.resolve('src/data/snapshots');
 
 const ATTEMPTS = 2;
 const FEED_TIMEOUT_MS = 10000;
@@ -27,13 +40,28 @@ async function read<T>(url: string, label: string, timeoutMs: number, body: (res
   }
 }
 
+/**
+ * The snapshot's copy of what an address returns. manifest.json maps each
+ * address to a file. Throws for an address the snapshot does not have, as a
+ * failed read does, so the callers fall back in the same way.
+ */
+async function readSnapshot(url: string): Promise<Buffer> {
+  const manifest: Record<string, string> = JSON.parse(
+    await readFile(path.join(SNAPSHOT_DIRECTORY, 'manifest.json'), 'utf8'),
+  );
+  if (!Object.hasOwn(manifest, url)) throw new Error('not in the feed snapshot; run "npm run snapshot:refresh"');
+  return readFile(path.join(SNAPSHOT_DIRECTORY, manifest[url]));
+}
+
 /** The body as text: a feed, or a web page. */
 export function fetchFeed(url: string, label: string): Promise<string> {
+  if (SNAPSHOT) return readSnapshot(url).then((data) => data.toString('utf8'));
   return read(url, label, FEED_TIMEOUT_MS, (res) => res.text());
 }
 
 /** The body as bytes, for a file of at most 20 MiB. */
 export function fetchFile(url: string, label: string): Promise<Buffer> {
+  if (SNAPSHOT) return readSnapshot(url);
   return read(url, label, FILE_TIMEOUT_MS, async (res) => {
     // Checked twice: the header lets an oversized file be refused before it is downloaded, but it can be absent or wrong.
     if (Number(res.headers.get('content-length')) > MAX_FILE_BYTES) throw new Error('file too large');
