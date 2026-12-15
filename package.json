@@ -8,7 +8,6 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "snapshot:refresh": "node scripts/refresh-feed-snapshots.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {

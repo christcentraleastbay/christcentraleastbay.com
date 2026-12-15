@@ -1,18 +1,11 @@
 // Reads over the network at build time: the feeds (announcements.ts and
 // sermons.ts) and the newest newsletter's graphics (announcement-images.ts).
 //
-// In snapshot mode (see feed-mode.ts) nothing is read over the network: each
-// address is answered from the copy in src/data/snapshots/, which
-// `npm run snapshot:refresh` (scripts/refresh-feed-snapshots.mjs) makes.
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { resolveFeedMode } from './feed-mode';
-
-// Decided as this module loads, outside the readers' try/catch, so that a
-// FEEDS setting that is not allowed fails the build and is not taken for an outage.
-const SNAPSHOT = resolveFeedMode(process.env).mode === 'snapshot';
-/** Astro and the npm scripts all run from the repository root. */
-const SNAPSHOT_DIRECTORY = path.resolve('src/data/snapshots');
+// On a developer's machine the reads also go through a local cache (see
+// feed-cache.ts): a graphic is downloaded once, and a feed that cannot be read
+// is answered from the last copy that could. A CI or production build has no
+// cache, and reads everything live.
+import { CACHE_DIRECTORY, cacheDirectory, readCached, writeCached } from './feed-cache.ts';
 
 const ATTEMPTS = 2;
 const FEED_TIMEOUT_MS = 10000;
@@ -40,33 +33,68 @@ async function read<T>(url: string, label: string, timeoutMs: number, body: (res
   }
 }
 
+let announced = false;
+
+/** The local cache's folder, or null in a build that has none. Says once that the cache is in use. */
+function localCache() {
+  const directory = cacheDirectory();
+  if (directory && !announced) {
+    announced = true;
+    console.info(`[feeds] Using the local download cache in ${CACHE_DIRECTORY}/ (FEED_CACHE=off reads everything live).`);
+  }
+  return directory;
+}
+
+/** For example "less than a minute", "3 hours" or "12 days". */
+function age(since: Date) {
+  const minutes = Math.round((Date.now() - since.getTime()) / 60000);
+  const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  if (minutes < 1) return 'less than a minute';
+  if (minutes < 90) return count(minutes, 'minute');
+  if (minutes < 36 * 60) return count(Math.round(minutes / 60), 'hour');
+  return count(Math.round(minutes / (24 * 60)), 'day');
+}
+
 /**
- * The snapshot's copy of what an address returns. manifest.json maps each
- * address to a file. Throws for an address the snapshot does not have, as a
- * failed read does, so the callers fall back in the same way.
+ * The body as text: a feed, or a web page. Always read live. Locally, a read
+ * that worked is saved, and a read that failed is answered from the last one
+ * saved for that address, with a warning that says how old it is.
  */
-async function readSnapshot(url: string): Promise<Buffer> {
-  const manifest: Record<string, string> = JSON.parse(
-    await readFile(path.join(SNAPSHOT_DIRECTORY, 'manifest.json'), 'utf8'),
-  );
-  if (!Object.hasOwn(manifest, url)) throw new Error('not in the feed snapshot; run "npm run snapshot:refresh"');
-  return readFile(path.join(SNAPSHOT_DIRECTORY, manifest[url]));
+export async function fetchFeed(url: string, label: string): Promise<string> {
+  const cache = localCache();
+  let body: string;
+  try {
+    body = await read(url, label, FEED_TIMEOUT_MS, (res) => res.text());
+  } catch (err) {
+    const cached = cache && (await readCached(cache, url));
+    if (!cached) throw err;
+    console.warn(
+      `[${label}] Read of ${url} failed (${err}); using the copy read ${age(cached.savedAt)} ago, from ${CACHE_DIRECTORY}/.`,
+    );
+    return cached.data.toString('utf8');
+  }
+  if (cache && body) await writeCached(cache, url, Buffer.from(body));
+  return body;
 }
 
-/** The body as text: a feed, or a web page. */
-export function fetchFeed(url: string, label: string): Promise<string> {
-  if (SNAPSHOT) return readSnapshot(url).then((data) => data.toString('utf8'));
-  return read(url, label, FEED_TIMEOUT_MS, (res) => res.text());
-}
+/**
+ * The body as bytes, for a file of at most 20 MiB. Locally, an image is
+ * downloaded once and read from the cache after that: its address is taken to
+ * always return the same file, as Mailchimp's do.
+ */
+export async function fetchFile(url: string, label: string): Promise<Buffer> {
+  const cache = localCache();
+  const cached = cache && (await readCached(cache, url));
+  if (cached) return cached.data;
 
-/** The body as bytes, for a file of at most 20 MiB. */
-export function fetchFile(url: string, label: string): Promise<Buffer> {
-  if (SNAPSHOT) return readSnapshot(url);
-  return read(url, label, FILE_TIMEOUT_MS, async (res) => {
+  const { data, type } = await read(url, label, FILE_TIMEOUT_MS, async (res) => {
     // Checked twice: the header lets an oversized file be refused before it is downloaded, but it can be absent or wrong.
     if (Number(res.headers.get('content-length')) > MAX_FILE_BYTES) throw new Error('file too large');
     const data = Buffer.from(await res.arrayBuffer());
     if (data.length > MAX_FILE_BYTES) throw new Error('file too large');
-    return data;
+    return { data, type: res.headers.get('content-type') ?? '' };
   });
+  // Only what the server calls an image is kept, so an error page sent with status 200 is not.
+  if (cache && data.length > 0 && /^image\//i.test(type)) await writeCached(cache, url, data);
+  return data;
 }

@@ -5,13 +5,14 @@
 - Keep the Directors, Elder/Elders, Deacons, and Ordained Deacons `people` arrays in `src/data/site.ts` alphabetized by displayed name (first name, then last name for ties), using English alphabetical order.
 - Preserve this order when adding or changing names, and check each affected group before submitting. Keep the existing role order and pastor order unless explicitly asked to change them.
 
-## Feed snapshots
+## Local feed cache
 
-- The home page's sermon and announcements come from YouTube and Mailchimp. `src/data/feed-mode.ts` decides where they are read from: `live`, or the `snapshot` committed in `src/data/snapshots/`. `npm run dev` and a local `npm run build` use the snapshot and need no network. `FEEDS=live` or `FEEDS=snapshot` before the command overrides the choice.
-- Production must stay live. A build is live whenever a CI variable is set (`CI`, `CONTINUOUS_INTEGRATION`, `GITHUB_ACTIONS`, or any name starting with `WORKERS_CI` or `CF_PAGES`; Cloudflare Workers Builds sets `CI` and `WORKERS_CI*`), and `FEEDS=snapshot` in such a build fails it on purpose. Do not weaken either rule, and do not set `FEEDS` in CI or in the Workers Builds settings.
-- Read external data only through `fetchFeed` and `fetchFile` in `src/data/feed.ts`, never with `fetch` directly, so that both modes cover it.
-- Do not edit the files in `src/data/snapshots/` by hand. `npm run snapshot:refresh` rewrites them from the live sources, and leaves them alone if a read or a check fails. Run it when local work needs newer content, and after changing what the feed code reads or how; not routinely, because each run with new graphics adds about 1 MB to the repository. Commit the whole folder together.
-- Use `FEEDS=live npm run build` to check a change against the real feeds, and `npm test` for the mode rules and the snapshot.
+- The home page's sermon and announcements come from YouTube and Mailchimp when the site is built. On a developer's machine, `src/data/feed.ts` keeps what it reads in `node_modules/.cache/cceb-feeds/` (`src/data/feed-cache.ts`): a newsletter graphic is downloaded once, and a feed that cannot be read is answered from the last copy that could.
+- Never commit downloaded feed data or graphics, as snapshots, fixtures or otherwise. The cache must stay in a folder that Git ignores.
+- Production must stay live. The cache is off whenever `CI`, `WORKERS_CI` or `GITHUB_ACTIONS` is set (Cloudflare Workers Builds sets `CI` and `WORKERS_CI`). Do not weaken that rule, and do not move the cache into `node_modules/.astro`, which Workers Builds can keep between builds.
+- A feed is always read live first. The cached copy is only for a read that failed, and says so with a warning.
+- Read external data only through `fetchFeed` and `fetchFile` in `src/data/feed.ts`, never with `fetch` directly.
+- `FEED_CACHE=off npm run build` builds without the cache, `rm -rf node_modules/.cache/cceb-feeds` clears it, and `npm test` covers its rules.
 
 ## Image assets
 
