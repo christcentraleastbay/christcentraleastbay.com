@@ -268,41 +268,51 @@ export const staff = [
   },
 ] as const;
 
+/** `icon` is a name from src/components/Icon.astro. */
 export const ministries = [
   {
     name: 'Kids Ministry',
+    icon: 'smile',
     blurb:
       'A fun and safe environment where children learn about God in an engaging way.',
   },
   {
     name: 'Youth Ministry',
+    icon: 'compass',
     blurb:
       'A place for students to connect, grow, and discover their identity in Christ.',
   },
   {
     name: 'FiCB',
+    icon: 'book',
     fullName: 'Fellowship in Christ Berkeley',
     blurb:
       'Our college ministry exists to help students deepen their faith in Christ.',
   },
   {
     name: 'Community Groups',
+    icon: 'users',
     blurb:
       'Build friendships and grow spiritually in a smaller, more personal setting.',
   },
   {
     name: 'Outreach',
+    icon: 'heart',
     blurb: 'Serving our community and beyond with compassion and purpose.',
   },
 ] as const;
 
+/**
+ * Header links. The "Plan Your Visit" button beside them leads to the I'm New
+ * page, so that page has no link of its own here. Sermons and This Week point
+ * at sections of the home page until they have pages of their own.
+ */
 export const nav = [
   { label: 'About', href: '/about/' },
-  { label: "I'm New", href: '/im-new/' },
-  { label: 'Connect', href: '/connect/' },
-  { label: 'Resources', href: '/#resources' },
+  { label: 'Ministries', href: '/connect/' },
+  { label: 'Sermons', href: '/#sermons' },
+  { label: 'This Week', href: '/#this-week' },
   { label: 'Give', href: '/give' },
-  { label: 'Contact', href: '/#contact' },
 ] as const;
 
 /** Links for members, shown in the footer only; the header stays newcomer-facing. */

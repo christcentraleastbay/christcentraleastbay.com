@@ -1,44 +1,58 @@
 @import "tailwindcss";
 
 /*
- * Design variant D — "Cornerstone" (inspired by cornerstoneweb.org/livermore).
- * Dark modern aqua: alternating white and charcoal-slate sections, electric
- * aqua signature accent (#70f9f4 on dark, #0692b2 on light — both lifted from
- * the source site's CSS), neutral humanist sans, confident sentence-case
- * headings. The `stone`/`accent` scales plus `--font-serif` are the site-wide
- * semantic tokens — pages reference only these.
+ * "Sunrise" — the palette comes from the church logo: its amber → orange →
+ * coral gradient (#f9b143 → #f07c3f → #eb503b) and its yellow arc (#fce450),
+ * on warm cream, with deep navy as the dark anchor. The `stone`/`accent`
+ * scales plus the two font families are the site-wide semantic tokens — pages
+ * reference only these.
+ *
+ * Contrast notes (WCAG AA): the raw logo colours are too light for text on
+ * cream, so links and small accent text use accent-700. On the gradient,
+ * text is stone-950, which holds 4.5:1 or better across its whole length.
  */
 @theme {
-  --font-sans: "Open Sans", "Segoe UI", Roboto, ui-sans-serif, system-ui,
+  /* Both faces are self-hosted variable fonts, loaded in BaseLayout.astro. */
+  --font-sans: "Figtree Variable", "Segoe UI", Roboto, ui-sans-serif, system-ui,
     "Helvetica Neue", Arial, sans-serif;
-  /* Display face: same humanist sans, weight does the talking */
-  --font-serif: "Open Sans", "Segoe UI", Roboto, ui-sans-serif, system-ui,
-    "Helvetica Neue", Arial, sans-serif;
+  /* Display face: a soft, friendly serif for headings and pull quotes */
+  --font-serif: "Fraunces Variable", Georgia, "Times New Roman", ui-serif, serif;
 
-  /* stone → charcoal slate (from #2f2f2f / #4a5464 / #728197) */
-  --color-stone-50: #ffffff;
-  --color-stone-100: #f4f6f8;
-  --color-stone-200: #e3e7ec;
-  --color-stone-300: #c6ccd5;
-  --color-stone-400: #9aa5b3;
-  --color-stone-500: #728197;
-  --color-stone-600: #4a5464;
-  --color-stone-700: #3c4450;
-  --color-stone-800: #2f2f2f;
-  --color-stone-900: #242424;
-  --color-stone-950: #181818;
+  /* stone → warm cream at the light end, deep navy at the dark end */
+  --color-stone-50: #fffaf3;
+  --color-stone-100: #fbf0e1;
+  --color-stone-200: #f1e1cc;
+  --color-stone-300: #dcc9b2;
+  --color-stone-400: #a99c93;
+  --color-stone-500: #7b7480;
+  --color-stone-600: #565a72;
+  --color-stone-700: #3d4562;
+  --color-stone-800: #27304f;
+  --color-stone-900: #1b2340;
+  --color-stone-950: #121830;
 
-  /* accent → electric aqua family */
-  --color-accent-50: #ecfeff;
-  --color-accent-100: #d3fdfb;
-  --color-accent-200: #70f9f4;
-  --color-accent-600: #0692b2;
-  --color-accent-700: #067a95;
-  --color-accent-800: #05637a;
-  --color-accent-900: #044d5f;
+  /* accent → the logo's gradient (300–500), with tints above and text-safe shades below */
+  --color-accent-50: #fff5ea;
+  --color-accent-100: #ffe6cf;
+  --color-accent-200: #ffc98f;
+  --color-accent-300: #f9b143;
+  --color-accent-400: #f07c3f;
+  --color-accent-500: #eb503b;
+  --color-accent-600: #d2451f;
+  --color-accent-700: #b53a1a;
+  --color-accent-800: #952f16;
+  --color-accent-900: #742512;
+
+  /* The yellow arc in the logo. Decorative only. */
+  --color-sun: #fce450;
 }
 
 @layer base {
+  :root {
+    /* Fraunces' softness axis, fully rounded. Figtree has no such axis and ignores it. */
+    font-variation-settings: "SOFT" 100;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
@@ -55,45 +69,75 @@
     }
   }
 
+  h1,
+  h2,
+  h3,
+  blockquote {
+    font-family: var(--font-serif);
+  }
+
   ::selection {
     @apply bg-accent-200 text-stone-900;
   }
 }
 
 @layer components {
-  /* Variant-defined buttons: Cornerstone = confident rounded rectangles */
+  /* Primary button: a pill filled with the logo gradient */
   .btn {
-    @apply inline-block rounded-md bg-accent-700 px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-800;
-  }
-  @media (prefers-color-scheme: dark) {
-    .btn {
-      @apply bg-accent-200 text-stone-900 hover:bg-accent-100;
-    }
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-linear-to-r from-accent-300 via-accent-400 to-accent-500 px-7 py-3 text-sm font-bold text-stone-950 shadow-md shadow-accent-500/25 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent-500/30 motion-reduce:transform-none;
   }
 
   .btn-outline {
-    @apply inline-block rounded-md border-2 border-stone-600 px-7 py-3 text-sm font-bold text-stone-700 transition-colors hover:border-accent-700 hover:text-accent-700;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-stone-800 px-7 py-3 text-sm font-bold text-stone-800 transition-colors hover:bg-stone-800 hover:text-stone-50;
   }
   @media (prefers-color-scheme: dark) {
     .btn-outline {
-      @apply border-stone-400 text-stone-200 hover:border-accent-200 hover:text-accent-200;
+      @apply border-stone-300 text-stone-100 hover:bg-stone-100 hover:text-stone-900;
     }
   }
 
   .link-inline {
-    @apply font-semibold text-accent-700 underline underline-offset-4 transition-colors hover:text-accent-900;
+    @apply font-semibold text-accent-700 underline decoration-accent-400/60 decoration-2 underline-offset-4 transition-colors hover:text-accent-900 hover:decoration-accent-500;
   }
   @media (prefers-color-scheme: dark) {
     .link-inline {
       @apply text-accent-200 hover:text-accent-100;
     }
   }
-}
 
-@layer components {
-  /* Variant framing for site media — Cornerstone: modern rounded, deep shadow */
+  /* Small label above a section heading, led by a short stroke of the logo gradient */
+  .eyebrow {
+    @apply flex items-center gap-2.5 font-sans text-sm font-bold text-accent-700 before:h-1 before:w-7 before:rounded-full before:bg-linear-to-r before:from-accent-300 before:to-accent-500;
+  }
+  @media (prefers-color-scheme: dark) {
+    .eyebrow {
+      @apply text-accent-200;
+    }
+  }
+
+  /* White card on a cream or sand background */
+  .card {
+    @apply rounded-3xl bg-white shadow-sm ring-1 shadow-stone-900/5 ring-stone-200;
+  }
+  @media (prefers-color-scheme: dark) {
+    .card {
+      @apply bg-stone-800 ring-stone-700;
+    }
+  }
+
+  /* Round badge that holds a line icon */
+  .icon-badge {
+    @apply grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-100 text-accent-700;
+  }
+  @media (prefers-color-scheme: dark) {
+    .icon-badge {
+      @apply bg-stone-700 text-accent-200;
+    }
+  }
+
+  /* Framing for site media: generously rounded, soft warm shadow */
   .media-frame {
-    @apply overflow-hidden rounded-xl shadow-lg;
+    @apply overflow-hidden rounded-3xl shadow-xl shadow-stone-900/10;
   }
 }
 

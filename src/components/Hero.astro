@@ -1,47 +1,128 @@
 ---
-import { site } from '../data/site';
-import Video from './Video.astro';
+/**
+ * Home page hero: the welcome and the Sunday facts side by side, then the
+ * congregation photo at full width and its natural 2:1 shape.
+ */
+import { Image, getImage } from 'astro:assets';
+import congregation from '../assets/congregation.webp';
+import { site, service, schedule } from '../data/site';
+import Icon from './Icon.astro';
+import Rings from './Rings.astro';
 
-const ctas = [
-  { label: 'Plan Your Visit', href: '/im-new/', primary: true },
-  { label: 'Hear the Word', href: '/#resources', primary: false },
-  { label: 'Get Connected', href: '/connect/', primary: false },
-];
+const congregationLarge = await getImage({ src: congregation, width: 2800, format: 'webp', quality: 85 });
 ---
 
-<section class="bg-stone-800 text-white">
-  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.1fr_1fr]">
+<section class="relative isolate overflow-hidden">
+  {/* A soft sunrise glow behind the first screen. Decorative. */}
+  <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[46rem] overflow-hidden">
+    <div class="absolute -top-40 right-[-10rem] h-[34rem] w-[34rem] rounded-full bg-accent-300/25 blur-3xl dark:bg-accent-400/10"></div>
+    <div class="absolute top-40 -left-40 h-96 w-96 rounded-full bg-sun/20 blur-3xl dark:bg-accent-300/5"></div>
+  </div>
+
+  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-16 lg:pt-20">
     <div>
-      <p class="text-sm font-bold uppercase tracking-[0.25em] text-accent-200">
+      <p class="inline-flex items-center gap-2 rounded-full bg-accent-100 px-4 py-1.5 text-sm font-bold text-accent-800 dark:bg-stone-800 dark:text-accent-200">
+        <span aria-hidden="true" class="h-2 w-2 rounded-full bg-accent-500"></span>
         Welcome to {site.name}
       </p>
-      <h1 class="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
-        {site.tagline}
+      {/* The tagline (site.tagline) set as a sentence, with its three verbs picked out. */}
+      <h1 class="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight text-balance text-stone-900 sm:text-6xl lg:text-7xl dark:text-stone-50">
+        A place to <em class="text-accent-600 dark:text-accent-300">belong</em>,
+        <em class="text-accent-600 dark:text-accent-300">believe</em>, and
+        <em class="text-accent-600 dark:text-accent-300">become</em>.
       </h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed text-stone-300">
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-stone-600 sm:text-xl dark:text-stone-300">
         {site.subtext}
       </p>
       <div class="mt-9 flex flex-wrap gap-3">
-        {
-          ctas.map((cta) => (
-            <a
-              href={cta.href}
-              class:list={[
-                'inline-block rounded-md px-7 py-3 text-sm font-bold transition-colors',
-                cta.primary
-                  ? 'bg-accent-200 text-stone-900 hover:bg-accent-100'
-                  : 'border-2 border-stone-500 text-stone-200 hover:border-accent-200 hover:text-accent-200',
-              ]}
-            >
-              {cta.label}
-            </a>
-          ))
-        }
+        <a href="/im-new/" class="btn px-8 py-3.5 text-base">Plan your visit</a>
+        <a href="#sermons" class="btn-outline px-8 py-3.5 text-base">Watch a sermon</a>
       </div>
     </div>
-    <div class="aspect-video overflow-hidden rounded-xl ring-1 ring-stone-600">
-      {/* The home page preloads this clip's poster (see index.astro); update that URL if the base changes. */}
-      <Video base="/media/hero" label="Sunday worship at Christ Central East Bay" />
+
+    {/* The Sunday facts, in a card that sits inside the logo's rings */}
+    <div class="relative mx-auto w-full max-w-md lg:max-w-none">
+      <Rings class="absolute -top-14 -right-14 -z-10 h-64 w-64 opacity-80 sm:-right-20 sm:h-80 sm:w-80 dark:opacity-60" />
+      <aside aria-labelledby="sunday-card-heading" class="card p-6 shadow-xl shadow-accent-500/10 sm:p-8">
+        <h2 id="sunday-card-heading" class="eyebrow">Join us this {service.day}</h2>
+        {/* Each icon sits inside its <dt>, placed in the row's left gutter, so every group holds only its dt and dd. */}
+        <dl class="mt-6 space-y-5">
+          <div class="relative min-h-11 pl-15">
+            <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">
+              <span class="icon-badge absolute top-0 left-0"><Icon name="clock" class="h-5 w-5" /></span>
+              Gather
+            </dt>
+            {
+              schedule.variants.map((v) => (
+                <dd class:list={['font-serif text-2xl font-semibold text-balance text-stone-900 dark:text-stone-50', v.toggleClass]}>
+                  {service.day}s · {v.times}
+                </dd>
+              ))
+            }
+          </div>
+          <div class="relative min-h-11 pl-15">
+            <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">
+              <span class="icon-badge absolute top-0 left-0"><Icon name="pin" class="h-5 w-5" /></span>
+              Location
+            </dt>
+            <dd class="text-lg font-semibold text-balance">
+              <a href={service.mapsUrl} class="link-inline">{service.address}</a>
+            </dd>
+          </div>
+          <div class="relative min-h-11 pl-15">
+            <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">
+              <span class="icon-badge absolute top-0 left-0"><Icon name="smile" class="h-5 w-5" /></span>
+              Kids
+            </dt>
+            {
+              schedule.variants.map((v) => (
+                <dd class:list={['text-lg font-semibold text-balance text-stone-800 dark:text-stone-100', v.toggleClass]}>
+                  {v.kidsNote}
+                </dd>
+              ))
+            }
+          </div>
+        </dl>
+        {/* Announces the schedule change; hidden in the browser once it has happened. */}
+        {
+          schedule.upcoming && (
+            <p class="schedule-before mt-6 rounded-2xl bg-accent-50 px-4 py-3 text-sm font-medium text-pretty text-stone-800 dark:bg-stone-900 dark:text-stone-200">
+              {schedule.upcoming.announcement}
+            </p>
+          )
+        }
+      </aside>
     </div>
+  </div>
+
+  {/* The whole church family, on a backing sheet of the logo gradient */}
+  <div class="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
+    <figure class="relative">
+      <div aria-hidden="true" class="absolute inset-0 -rotate-2 rounded-[2rem] bg-linear-to-r from-accent-300 via-accent-400 to-accent-500"></div>
+      <a
+        href={congregationLarge.src}
+        class="relative block overflow-hidden rounded-[2rem] shadow-xl shadow-stone-900/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
+      >
+        {/*
+          Shown at most 1104 CSS px wide (the max-w-6xl column less its padding), so the
+          widest file is twice that for high-density screens; `width` is the 1x fallback.
+          It is near the top of the page, so it loads eagerly. The link's name is the alt
+          text followed by the hidden "(view larger)".
+        */}
+        <Image
+          src={congregation}
+          alt="The Christ Central East Bay congregation gathered together in the sanctuary, with children seated in front."
+          width={1104}
+          widths={[480, 640, 960, 1104, 1440, 1920, 2208]}
+          sizes="(min-width: 1152px) 1104px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+          format="webp"
+          quality={85}
+          loading="eager"
+          decoding="async"
+          class="block h-auto w-full"
+        />{' '}
+        <span class="sr-only">(view larger)</span>
+      </a>
+    </figure>
   </div>
 </section>

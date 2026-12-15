@@ -1,5 +1,10 @@
 ---
 import '../styles/global.css';
+// Self-hosted variable fonts (see --font-serif and --font-sans in global.css).
+// Fraunces with its softness axis, upright and italic; Figtree upright only.
+import '@fontsource-variable/fraunces/soft.css';
+import '@fontsource-variable/fraunces/soft-italic.css';
+import '@fontsource-variable/figtree/wght.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import JsonLd from '../components/JsonLd.astro';
@@ -74,20 +79,21 @@ const scheduleSwitchScript =
     <meta name="twitter:image" content={shareImage} />
     <meta name="twitter:image:alt" content={imageAlt} />
     <meta name="color-scheme" content="light dark" />
-    {/* The header is stone-800 in both light and dark mode, so one value covers both. */}
-    <meta name="theme-color" content="#2f2f2f" />
+    {/* The header's colour in each scheme: stone-50 and stone-950. */}
+    <meta name="theme-color" content="#fffaf3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121830" media="(prefers-color-scheme: dark)" />
     {/* Multi-size .ico for clients that only fetch /favicon.ico; browsers prefer the PNG after it. */}
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/images/cceb-logo-mark.png" />
-    {/* Page-specific <head> tags, such as the home page's preload of its hero poster. */}
+    {/* Page-specific <head> tags. */}
     <slot name="head" />
     <JsonLd />
   </head>
   <body class="flex min-h-screen flex-col">
     <a
       href="#main"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-accent-700 focus:px-4 focus:py-2 focus:text-white"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent-700 focus:px-4 focus:py-2 focus:text-white"
     >
       Skip to content
     </a>

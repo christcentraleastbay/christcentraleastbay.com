@@ -4,17 +4,18 @@ import { sisterChurch } from '../data/site';
 /*
  * A small aside for guests who are across the Bay: it points them to our
  * sister church. Colors assume a tinted section behind it (stone-100, or
- * stone-900 in dark mode), like the cards on those sections.
+ * stone-900 in dark mode), like the cards on those sections. It is quieter
+ * than a card: an outline only, so it does not compete with our own details.
  */
 ---
 
 {/* The inline-block spans keep the times and the address whole when a narrow screen wraps the line. */}
 <aside
   aria-label="Our sister church"
-  class="rounded-xl border border-dashed border-stone-400 bg-white px-5 py-4 text-left sm:flex sm:items-center sm:justify-between sm:gap-8 dark:border-stone-500 dark:bg-stone-800"
+  class="rounded-3xl border-2 border-dashed border-stone-300 px-6 py-5 text-left sm:flex sm:items-center sm:justify-between sm:gap-8 dark:border-stone-600"
 >
   <div>
-    <p class="text-xs font-bold uppercase tracking-widest text-accent-700 dark:text-accent-200">
+    <p class="text-sm font-bold text-accent-700 dark:text-accent-200">
       In San Francisco or on the Peninsula?
     </p>
     <p class="mt-1 text-pretty text-stone-700 dark:text-stone-200">

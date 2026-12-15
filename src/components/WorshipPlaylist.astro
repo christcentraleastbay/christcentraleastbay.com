@@ -8,6 +8,12 @@
  * playlist and the player lists tracks in playlist order, so nothing here
  * needs updating week to week.
  */
+interface Props {
+  /** Extra classes for the player, for a parent that sizes it. */
+  class?: string;
+}
+
+const { class: className } = Astro.props;
 const PLAYLIST_ID = '29hwiALPo7e3K1BqrwpDZh';
 const playlistUrl = `https://open.spotify.com/playlist/${PLAYLIST_ID}`;
 // theme=0 is Spotify's neutral dark player. The default takes its colour from the
@@ -17,20 +23,21 @@ const embedUrl = `https://open.spotify.com/embed/playlist/${PLAYLIST_ID}?theme=0
 ---
 
 {/*
-  Spotify rounds its player's corners by 12px, the same as .media-frame's rounded-xl, so
-  the frame clips exactly along them. The height shows the player's header and the top
-  four songs in full at any width; the rest of the list scrolls inside the player.
+  Spotify rounds its player's corners by 12px, so rounded-xl (in place of .media-frame's
+  larger radius) clips exactly along them. The height shows the player's header and the top
+  four songs in full at any width; the rest of the list scrolls inside the player. The
+  parent places and sizes the player.
   scheme-light matches the player's own colour scheme: without it, a visitor in dark mode
   gets a white backdrop behind the frame, which shows as a pale fringe at the corners.
 */}
 <iframe
   src={embedUrl}
   title="Spotify playlist: Christ Central Worship: East Bay"
-  class="media-frame mx-auto mt-10 block w-full max-w-3xl border-0 scheme-light"
+  class:list={['media-frame block w-full rounded-xl border-0 scheme-light', className]}
   height="432"
   loading="lazy"
   allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
   allowfullscreen></iframe>
-<p class="mt-6">
+<p class="mt-3">
   <a href={playlistUrl} class="link-inline inline-block py-2">Open in Spotify</a>
 </p>

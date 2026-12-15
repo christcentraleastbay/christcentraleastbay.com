@@ -1,0 +1,25 @@
+---
+/**
+ * The logo's concentric rings and yellow arc, as a decorative motif: behind
+ * cards and photos, and in the call-to-action band. Size and position it with
+ * `class`. `tone="light"` is for use on the gradient, where the brand colours
+ * would disappear.
+ */
+interface Props {
+  tone?: 'brand' | 'light';
+  class?: string;
+}
+
+const { tone = 'brand', class: className } = Astro.props;
+const stroke =
+  tone === 'brand'
+    ? { outer: 'stroke-accent-400', inner: 'stroke-accent-300', arc: 'stroke-sun' }
+    : { outer: 'stroke-white/45', inner: 'stroke-white/45', arc: 'stroke-sun' };
+---
+
+<svg viewBox="0 0 200 200" fill="none" aria-hidden="true" class:list={['pointer-events-none', className]}>
+  <circle cx="100" cy="100" r="95" stroke-width="8" class={stroke.outer}></circle>
+  <circle cx="100" cy="100" r="74" stroke-width="8" class={stroke.inner}></circle>
+  {/* The arc covers the inner ring's right-hand side, from about 1 to 5 o'clock, as in the logo. */}
+  <path d="M147.6 43.3A74 74 0 0 1 147.6 156.7" stroke-width="8" class={stroke.arc}></path>
+</svg>

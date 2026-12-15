@@ -11,7 +11,11 @@ An [Astro 7](https://astro.build/) static site deployed on
 ## Editing the site
 
 Styling uses [Tailwind CSS v4](https://tailwindcss.com/) (via `@tailwindcss/vite`);
-theme tokens live in `src/styles/global.css`. Site-wide content — service times,
+theme tokens live in `src/styles/global.css`. The palette comes from the church
+logo: its amber-to-coral gradient and yellow arc, on warm cream, with deep navy
+as the dark anchor. The two typefaces (Fraunces for headings, Figtree for text)
+are self-hosted through their Fontsource packages, imported in
+`src/layouts/BaseLayout.astro`. Site-wide content — service times,
 address, contact info, staff, and ministries — lives in `src/data/site.ts`; page
 prose lives in `src/pages/*.astro`. Shared layout is in `src/layouts/BaseLayout.astro`
 and `src/components/`.
@@ -57,11 +61,11 @@ so change times there and nowhere else.
 
 ## Announcements
 
-The "Latest announcements" section of the home page (`/#announcements`) is a
-carousel of the announcement graphics from the church's newest email, with
-links to that email and to the archive of all of them. Everything is read from
-the church's public Mailchimp archive feed when the site is built, so the
-section is as current as the last build.
+The "Latest announcements" card in the home page's "This week" section
+(`/#announcements`) is a carousel of the announcement graphics from the
+church's newest email, with links to that email and to the archive of all of
+them. Everything is read from the church's public Mailchimp archive feed when
+the site is built, so the card is as current as the last build.
 
 - **Which pictures are shown.** Only the graphics under the email's
   "ANNOUNCEMENTS" heading, in the email's order. The logo above it and the
@@ -91,8 +95,8 @@ section is as current as the last build.
 - **If something is unavailable, the build still succeeds.** A failed read is
   tried once more. A graphic that cannot be downloaded is left out. If the
   newest email has no announcement graphics (a one-off notice, for example),
-  or none could be downloaded, the section lists the 4 latest emails instead.
-  If the feed itself cannot be read, the section shows only a link to the
+  or none could be downloaded, the card lists the 4 latest emails instead.
+  If the feed itself cannot be read, the card shows only a link to the
   archive.
 - **The link to the newest email must stay.** The rebuild Worker (see below)
   looks for that link in the live home page to decide whether the site needs
@@ -103,8 +107,8 @@ section is as current as the last build.
 
 ## Latest sermon
 
-The "Hear the Word" section of the home page shows the most recent sermon
-recording, in a card with the service date and a player. `src/data/sermons.ts`
+The "This week" section of the home page (`/#sermons`) shows the most recent
+sermon recording, in a card with the service date and a player. `src/data/sermons.ts`
 fetches the church's public YouTube channel feed
 (`https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q`,
 no API key) when the site is built, so the card is as current as the last
@@ -130,8 +134,8 @@ build.
 
 ## Sunday worship playlist
 
-The "Sing with us this Sunday" section of the home page (`/#worship`) embeds
-the church's Spotify playlist of worship songs, so people can listen to the
+The "Sing with us this Sunday" card in the home page's "This week" section
+(`/#worship`) embeds the church's Spotify playlist of worship songs, so people can listen to the
 coming Sunday's songs before the service. The I'm New page links to it.
 
 - **Nothing to update on the site.** The worship team keeps the coming
@@ -150,8 +154,8 @@ coming Sunday's songs before the service. The I'm New page links to it.
 
 ## Sister church note
 
-The home page (just under the service band) and the I'm New page (under the
-map) carry a small note for guests in San Francisco or on the Peninsula,
+The home page (at the end of its "Here's what a Sunday looks like" section) and
+the I'm New page (under the map) carry a small note for guests in San Francisco or on the Peninsula,
 pointing them to our sister church, Christ Central SF. The note is
 `src/components/SisterChurchNote.astro`; the church's name, link, service
 times, venue, and address are `sisterChurch` in `src/data/site.ts`. They were
