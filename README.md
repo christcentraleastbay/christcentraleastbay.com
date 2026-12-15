@@ -164,7 +164,49 @@ Sunday schedule and are not affected by its changes.
 ```bash
 npm ci
 npm run dev
+npm test
 ```
+
+`npm test` runs the tests in `test/` with Node's own test runner. They use no
+network.
+
+## Local feed cache
+
+Building the home page reads the YouTube channel feed and the Mailchimp
+archive feed, and downloads the newest newsletter's graphics (about 8 MB). On
+your own machine, `npm run dev` and `npm run build` keep what they read in
+`node_modules/.cache/cceb-feeds/`. Git ignores that folder with the rest of
+`node_modules/`, so nothing in it is ever committed.
+
+- **Graphics are downloaded once.** Each graphic is saved exactly as it was
+  downloaded, under a hash of its address. Later builds and dev server starts
+  read it from the folder and re-encode it as before, so the built site is the
+  same, byte for byte. A new newsletter has new graphic addresses, so its
+  graphics are downloaded the first time they are needed. Nothing needs
+  refreshing.
+- **Feeds are always read live.** A feed that was read is also saved. If a
+  later read fails (YouTube's feed answers 503 now and then), the saved copy
+  is used, and a warning in the output says how old it is. With no saved copy
+  the page falls back as it always has: to the preaching clip for the sermon,
+  and to the archive link for the announcements.
+- **Production never uses it.** The cache is neither read nor written when
+  `CI`, `WORKERS_CI` or `GITHUB_ACTIONS` is set to anything. Cloudflare
+  Workers Builds sets `CI=true` and `WORKERS_CI=1` for every build, and GitHub
+  Actions sets `CI` and `GITHUB_ACTIONS`, so neither needs any setting. A
+  deployed build reads everything live, and during an outage it shows the
+  fallbacks, not an old feed. The one build this cannot recognize is one made
+  on your own machine to deploy by hand: make that one with
+  `FEED_CACHE=off npm run build`.
+- **Bypassing and clearing it.** `FEED_CACHE=off` before a command reads
+  everything live and leaves the folder alone. `rm -rf
+  node_modules/.cache/cceb-feeds` clears it, as does `npm ci`, and either is
+  always safe. A file not written for 30 days is deleted, so old newsletters'
+  graphics do not pile up. A file that is damaged or cut short no longer
+  matches the checksum saved beside it, and is downloaded again.
+
+The cache is `src/data/feed-cache.ts`. `fetchFeed` and `fetchFile` in
+`src/data/feed.ts` are the only code that reads over the network, and the only
+code that uses it.
 
 ## Build
 
