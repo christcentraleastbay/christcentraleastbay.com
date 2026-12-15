@@ -110,6 +110,17 @@ coming Sunday's songs before the service. The I'm New page links to it.
   to the section. Visitors who are not signed in to Spotify hear previews of
   each song; the link opens the full playlist in Spotify.
 
+## Sister church note
+
+The home page (just under the service band) and the I'm New page (under the
+map) carry a small note for guests in San Francisco or on the Peninsula,
+pointing them to our sister church, Christ Central SF. The note is
+`src/components/SisterChurchNote.astro`; the church's name, link, service
+times, venue, and address are `sisterChurch` in `src/data/site.ts`. They were
+copied from christcentralsf.com and are not read from it, so update them by
+hand if that church's times or location change. They are separate from our own
+Sunday schedule and are not affected by its changes.
+
 ## Development
 
 ```bash

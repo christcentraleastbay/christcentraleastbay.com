@@ -4,6 +4,7 @@ import Section from '../components/Section.astro';
 import CTA from '../components/CTA.astro';
 import Video from '../components/Video.astro';
 import GoogleMap from '../components/GoogleMap.astro';
+import SisterChurchNote from '../components/SisterChurchNote.astro';
 import { service, schedule, contact } from '../data/site';
 ---
 
@@ -111,6 +112,9 @@ import { service, schedule, contact } from '../data/site';
           Get Directions
         </a>
       </aside>
+    </div>
+    <div class="mt-6">
+      <SisterChurchNote />
     </div>
     <div class="media-frame mt-10 aspect-video max-w-3xl">
       <Video base="/media/refreshments" label="Refreshments before and after service" />
