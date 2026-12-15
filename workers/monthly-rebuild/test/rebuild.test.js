@@ -179,6 +179,25 @@ describe("hourly content check", () => {
     assert.match(logged(), new RegExp(`${NEW_LINK}.*NOT on the live site`));
   });
 
+  test("a current Upcoming Events link ignores sermons and one-off mailings", async () => {
+    stubFetch({
+      page: homePage({ videoId: null }).replace('<a href=', '<a data-upcoming-newsletter href='),
+      announcements: announcementFeed(OLD_ITEM, { link: NEW_LINK, title: "Holiday reminder", published: NOW - MINUTE }),
+    });
+    await run(HOURLY);
+    assert.equal(rebuilds(), 0);
+  });
+
+  test("a newer weekly issue triggers a rebuild even if the issue is linked elsewhere", async () => {
+    stubFetch({
+      page: homePage({ videoId: null, links: [OLD_LINK, NEW_LINK] }).replace('<a href=', '<a data-upcoming-newsletter href='),
+      announcements: announcementFeed({ link: NEW_LINK, published: NOW - MINUTE }, OLD_ITEM),
+    });
+    await run(HOURLY);
+    assert.equal(rebuilds(), 1);
+    assert.match(logged(), /newsletter-2.*NOT on the live site/);
+  });
+
   test("both already on the live site: no rebuild", async () => {
     // Both are new, and the link has an "&", which the page writes as an entity.
     const link = "https://mailchi.mp/abc123/newsletter?e=1&id=2";

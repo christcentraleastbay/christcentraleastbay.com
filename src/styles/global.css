@@ -1,41 +1,41 @@
 @import "tailwindcss";
 
-/*
- * Design variant D — "Cornerstone" (inspired by cornerstoneweb.org/livermore).
- * Dark modern aqua: alternating white and charcoal-slate sections, electric
- * aqua signature accent (#70f9f4 on dark, #0692b2 on light — both lifted from
- * the source site's CSS), neutral humanist sans, confident sentence-case
- * headings. The `stone`/`accent` scales plus `--font-serif` are the site-wide
- * semantic tokens — pages reference only these.
- */
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("/fonts/source-sans-3-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 750;
+  font-display: swap;
+}
+
+/* Warm paper, evergreen and weathered neutrals. Keep the existing semantic
+   utility names so shared components and dark mode use the same system. */
 @theme {
-  --font-sans: "Open Sans", "Segoe UI", Roboto, ui-sans-serif, system-ui,
-    "Helvetica Neue", Arial, sans-serif;
-  /* Display face: same humanist sans, weight does the talking */
-  --font-serif: "Open Sans", "Segoe UI", Roboto, ui-sans-serif, system-ui,
-    "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
 
-  /* stone → charcoal slate (from #2f2f2f / #4a5464 / #728197) */
-  --color-stone-50: #ffffff;
-  --color-stone-100: #f4f6f8;
-  --color-stone-200: #e3e7ec;
-  --color-stone-300: #c6ccd5;
-  --color-stone-400: #9aa5b3;
-  --color-stone-500: #728197;
-  --color-stone-600: #4a5464;
-  --color-stone-700: #3c4450;
-  --color-stone-800: #2f2f2f;
-  --color-stone-900: #242424;
-  --color-stone-950: #181818;
+  --color-stone-50: #f6f3ec;
+  --color-stone-100: #ede8dd;
+  --color-stone-200: #ded8cc;
+  --color-stone-300: #cbc5b9;
+  --color-stone-400: #b7b0a4;
+  --color-stone-500: #827a6d;
+  --color-stone-600: #625b50;
+  --color-stone-700: #4c483f;
+  --color-stone-800: #36372f;
+  --color-stone-900: #292d29;
+  --color-stone-950: #20241f;
 
-  /* accent → electric aqua family */
-  --color-accent-50: #ecfeff;
-  --color-accent-100: #d3fdfb;
-  --color-accent-200: #70f9f4;
-  --color-accent-600: #0692b2;
-  --color-accent-700: #067a95;
-  --color-accent-800: #05637a;
-  --color-accent-900: #044d5f;
+  --color-accent-50: #f1f4ee;
+  --color-accent-100: #e6ece2;
+  --color-accent-200: #d7ded2;
+  --color-accent-600: #466259;
+  --color-accent-700: #39564d;
+  --color-accent-800: #304a42;
+  --color-accent-900: #263d36;
+  --color-ochre: #d69b58;
+  /* Deeper and lighter variants of the logo’s orange for readable text. */
+  --color-logo-clay: #93482f;
+  --color-logo-peach: #f1ac82;
 }
 
 @layer base {
@@ -55,15 +55,20 @@
     }
   }
 
+  :where(a, button, summary):focus-visible {
+    outline: 2px solid light-dark(#39564d, #d7ded2);
+    outline-offset: 4px;
+  }
+
   ::selection {
     @apply bg-accent-200 text-stone-900;
   }
 }
 
 @layer components {
-  /* Variant-defined buttons: Cornerstone = confident rounded rectangles */
+  /* Shared button and inline link hierarchy */
   .btn {
-    @apply inline-block rounded-md bg-accent-700 px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-800;
+    @apply inline-block rounded-sm bg-accent-700 px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-800;
   }
   @media (prefers-color-scheme: dark) {
     .btn {
@@ -72,7 +77,7 @@
   }
 
   .btn-outline {
-    @apply inline-block rounded-md border-2 border-stone-600 px-7 py-3 text-sm font-bold text-stone-700 transition-colors hover:border-accent-700 hover:text-accent-700;
+    @apply inline-block rounded-sm border border-stone-600 px-7 py-3 text-sm font-bold text-stone-700 transition-colors hover:border-accent-700 hover:text-accent-700;
   }
   @media (prefers-color-scheme: dark) {
     .btn-outline {
@@ -91,9 +96,9 @@
 }
 
 @layer components {
-  /* Variant framing for site media — Cornerstone: modern rounded, deep shadow */
+  /* Preserve a common, quiet media frame without decorative shadows. */
   .media-frame {
-    @apply overflow-hidden rounded-xl shadow-lg;
+    @apply overflow-hidden rounded-sm;
   }
 }
 

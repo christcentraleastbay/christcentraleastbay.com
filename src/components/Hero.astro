@@ -1,47 +1,28 @@
 ---
-import { site } from '../data/site';
+import { contact, site } from '../data/site';
+import HeroTitle from './HeroTitle.astro';
 import Video from './Video.astro';
-
-const ctas = [
-  { label: 'Plan Your Visit', href: '/im-new/', primary: true },
-  { label: 'Hear the Word', href: '/#resources', primary: false },
-  { label: 'Get Connected', href: '/connect/', primary: false },
-];
 ---
 
-<section class="bg-stone-800 text-white">
-  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.1fr_1fr]">
-    <div>
-      <p class="text-sm font-bold uppercase tracking-[0.25em] text-accent-200">
-        Welcome to {site.name}
-      </p>
-      <h1 class="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
-        {site.tagline}
-      </h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed text-stone-300">
-        {site.subtext}
-      </p>
-      <div class="mt-9 flex flex-wrap gap-3">
-        {
-          ctas.map((cta) => (
-            <a
-              href={cta.href}
-              class:list={[
-                'inline-block rounded-md px-7 py-3 text-sm font-bold transition-colors',
-                cta.primary
-                  ? 'bg-accent-200 text-stone-900 hover:bg-accent-100'
-                  : 'border-2 border-stone-500 text-stone-200 hover:border-accent-200 hover:text-accent-200',
-              ]}
-            >
-              {cta.label}
-            </a>
-          ))
-        }
+<section aria-labelledby="home-title" class="relative isolate grid items-end overflow-hidden bg-stone-100 dark:bg-stone-900">
+  <div class="hero-media aspect-video lg:col-start-1 lg:row-start-1 lg:aspect-[960/388]">
+    <Video base="/media/hero-congregation" label="The congregation gathered for Sunday worship" />
+  </div>
+  <div class="pointer-events-none relative mx-auto w-full max-w-6xl lg:col-start-1 lg:row-start-1 lg:px-6 lg:pb-9">
+    <div class="pointer-events-auto bg-stone-50 px-5 py-7 sm:px-8 sm:py-9 lg:max-w-[31rem] lg:border-t-4 lg:border-ochre dark:bg-stone-950">
+      <HeroTitle location="Berkeley, California" />
+      <p class="mt-4 max-w-[38ch] text-pretty text-lg leading-snug text-stone-700 dark:text-stone-200">{site.subtext}</p>
+      <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <a href="/visit/" class="btn">Plan Your Visit <span aria-hidden="true">→</span></a>
+        <a href={contact.youtubeUrl} class="link-inline">Hear the Word</a>
       </div>
-    </div>
-    <div class="aspect-video overflow-hidden rounded-xl ring-1 ring-stone-600">
-      {/* The home page preloads this clip's poster (see index.astro); update that URL if the base changes. */}
-      <Video base="/media/hero" label="Sunday worship at Christ Central East Bay" />
     </div>
   </div>
 </section>
+
+<style>
+  .hero-media { max-width: 105rem; width: 100%; margin-inline: auto; }
+  @media (max-width: 63.99rem) {
+    section { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  }
+</style>

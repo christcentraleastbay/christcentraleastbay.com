@@ -1,0 +1,132 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Section from '../components/Section.astro';
+import CTA from '../components/CTA.astro';
+import Video from '../components/Video.astro';
+import GoogleMap from '../components/GoogleMap.astro';
+import SisterChurchNote from '../components/SisterChurchNote.astro';
+import { service, schedule, contact } from '../data/site';
+
+const upcoming = schedule.upcoming;
+const serviceTimes = (services: (typeof schedule.variants)[number]['services']) =>
+  services.map(({ time }) => time).join(' and ');
+---
+
+<BaseLayout
+  title="Plan your visit"
+  description="Planning your first visit to Christ Central East Bay? Here's everything you need to know — service times, location, parking, and kids check-in."
+>
+  <section aria-labelledby="visit-welcome" class="relative isolate grid min-h-[22rem] items-end overflow-hidden bg-stone-900 sm:min-h-[25rem] lg:min-h-[30rem] lg:items-center">
+    <div class="absolute inset-0">
+      <Video base="/media/refreshments" label="Bagels and refreshments at Christ Central East Bay" />
+    </div>
+    <div class="pointer-events-none relative mx-auto flex w-full max-w-6xl justify-end px-4 pt-16 pb-12 sm:px-6">
+      <div class="w-full max-w-[31rem] border-t-2 border-ochre bg-stone-950/90 px-5 py-5 text-white sm:px-8 sm:py-7">
+        <p class="text-sm font-semibold text-[#f1ac82]">Plan your visit</p>
+        <h1 id="visit-welcome" class="mt-1 text-balance text-4xl leading-tight font-bold tracking-tight sm:text-5xl">We’d love to welcome you</h1>
+        <p class="mt-3 max-w-md text-pretty text-lg text-stone-50">Here are some things you may want to know about for your visit.</p>
+      </div>
+    </div>
+  </section>
+
+  <Section paper heading="The details">
+    <div class="max-w-3xl space-y-4 text-lg text-stone-700 dark:text-stone-200">
+      {schedule.variants.map((variant) => (
+        <p class={variant.toggleClass}>
+          We meet on {service.day}s at {serviceTimes(variant.services)} at{' '}
+          <a href={service.mapsUrl} class="link-inline">{service.address}</a>.
+        </p>
+      ))}
+      {upcoming && (
+        <p class="schedule-before border-l-4 border-accent-600 pl-4 font-medium text-stone-700 dark:border-accent-200 dark:text-stone-200">
+          Starting {upcoming.displayDate}, we’ll be having two services: {serviceTimes(upcoming.services)}.
+          Nursery and children’s ministry services will be offered at {upcoming.services[0].time}.
+        </p>
+      )}
+      <p>There is plenty of street parking around the church.</p>
+    </div>
+    <a href="#kids-check-in" class="btn-outline mt-5">Kids’ check-in</a>
+    <div class="mt-10 grid gap-6 lg:grid-cols-5">
+      <div class="media-frame aspect-video overflow-hidden lg:col-span-3">
+        <GoogleMap address={service.address} label={`Christ Central East Bay at ${service.address}`} />
+      </div>
+      <aside class="border border-stone-300 bg-stone-50 p-6 lg:col-span-2 dark:border-stone-700 dark:bg-stone-950">
+        <h3 class="text-xl font-semibold tracking-tight text-stone-800 dark:text-white">
+          We recommend you arrive at
+        </h3>
+        {
+          schedule.variants.map((v) =>
+            v.services.length === 1 ? (
+              <p class:list={['mt-1 text-3xl font-semibold text-stone-900 dark:text-stone-100', v.toggleClass]}>
+                {v.services[0].arrival}
+              </p>
+            ) : (
+              <dl class:list={['mt-2 flex flex-wrap gap-x-8 gap-y-3', v.toggleClass]}>
+                {v.services.map((s) => (
+                  <div>
+                    <dt class="text-sm text-stone-600 dark:text-stone-400">{s.label}</dt>
+                    <dd class="text-3xl font-semibold text-stone-900 dark:text-stone-100">{s.arrival}</dd>
+                  </div>
+                ))}
+              </dl>
+            ),
+          )
+        }
+        <p class="mt-4 text-stone-600 dark:text-stone-300">
+          {schedule.variants.map((v) => (
+            <span class={v.toggleClass}>
+              {v.services.length === 1 ? 'Service starts at' : 'Services start at'} {serviceTimes(v.services)}.
+            </span>
+          ))}
+          {' '}Arriving early may give you ample time to find street parking and grab refreshments before entering service.
+        </p>
+        <a
+          href={service.mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn mt-6"
+        >
+          Get Directions
+        </a>
+      </aside>
+    </div>
+    <div class="mt-6">
+      <SisterChurchNote />
+    </div>
+  </Section>
+
+  <Section tinted heading="What to expect">
+    <p class="max-w-3xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+      From the moment you arrive, our team will be there to welcome you and help you feel at home.
+    </p>
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
+      <div class="media-frame aspect-4/3">
+        <Video base="/media/welcome" label="Welcome team greeting visitors" />
+      </div>
+      <div class="media-frame aspect-4/3">
+        <Video base="/media/worship" label="Sunday service" />
+      </div>
+    </div>
+    <p class="mt-8 max-w-3xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+      Want to know the songs before you come?{' '}
+      <a href="/#worship" class="link-inline">Listen to this Sunday’s worship songs</a>.
+    </p>
+  </Section>
+
+  <div id="kids-check-in" class="scroll-mt-20"></div>
+  <Section tinted heading="Kids’ check-in">
+    <p class="max-w-3xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+      Our secure check-in system ensures your child’s safety while they enjoy a fun, engaging
+      experience.
+      {
+        schedule.variants.map((v) => v.kidsCheckInNote && (
+          <span class={v.toggleClass}> {v.kidsCheckInNote}</span>
+        ))
+      }
+    </p>
+  </Section>
+
+  <CTA heading="Have a question before you visit?" buttonLabel="Contact Us" buttonHref="/#contact">
+    Email us at {contact.email} — we’d love to help.
+  </CTA>
+</BaseLayout>

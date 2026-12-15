@@ -2,7 +2,7 @@
 /**
  * schema.org structured data for the church, emitted on every page so search
  * engines can tie the site to the Google Business Profile (same name, address
- * and hours) and list the upcoming Sunday services as events on the I'm New page.
+ * and hours) and list the upcoming Sunday services as events on the Plan your visit page.
  * All values come from src/data/site.ts; nothing is hardcoded here.
  */
 import { site, service, contact, links, schedule, servicesOn } from '../data/site';
@@ -75,18 +75,18 @@ const church = {
       },
     },
     // Google needs a startDate on every Event and doesn't read eventSchedule,
-    // so the I'm New page lists the next few Sundays, counted from the build.
+    // so the Plan your visit page lists the next few Sundays, counted from the build.
     // Times have no UTC offset, so Google reads them in the location's time
     // zone (Pacific, daylight saving included).
     // A Sunday with more than one service gets one Event per service.
-    ...(Astro.url.pathname === '/im-new/'
+    ...(Astro.url.pathname === '/visit/'
       ? upcomingSundays(12).flatMap((date) =>
           servicesOn(date).map((s, _, all) => ({ date, ...s, multi: all.length > 1 })),
         )
       : []
     ).map(({ date, label, start, end, kids, multi }) => ({
       '@type': 'Event',
-      '@id': absolute(`/im-new/#service-${date}${multi ? `-${start.replace(':', '')}` : ''}`),
+      '@id': absolute(`/visit/#service-${date}${multi ? `-${start.replace(':', '')}` : ''}`),
       name: `${service.day} Worship Service${multi ? ` (${label})` : ''}`,
       description: `Weekly worship service at ${site.name}.${kids ? ` ${service.kidsNote}` : ''}`,
       startDate: `${date}T${start}`,
@@ -110,9 +110,9 @@ const church = {
         priceCurrency: 'USD',
         availability: 'https://schema.org/InStock',
         validFrom: schedule.buildDate,
-        url: absolute('/im-new/'),
+        url: absolute('/visit/'),
       },
-      url: absolute('/im-new/'),
+      url: absolute('/visit/'),
     })),
   ],
 };

@@ -22,11 +22,11 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
 ---
 
 <div
-  class="mx-auto mt-10 max-w-3xl rounded-xl border-t-4 border-accent-600 bg-white p-4 shadow-lg sm:p-6 dark:border-accent-200 dark:bg-stone-800"
+  class="mx-auto mt-10 max-w-3xl border border-stone-300 bg-stone-50 p-4 sm:p-6 dark:border-stone-700 dark:bg-stone-950"
 >
-  <h3 class="text-sm font-bold uppercase tracking-[0.25em] text-accent-700 dark:text-accent-200">Latest sermon</h3>
-  <p class="mt-2 text-xl font-extrabold tracking-tight text-stone-800 dark:text-white">{sermon.title}</p>
-  <p class="mt-1 text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-400">
+  <h3 class="text-sm font-semibold text-accent-700 dark:text-accent-200">Latest sermon</h3>
+  <p class="mt-2 text-xl font-semibold tracking-tight text-stone-800 dark:text-white">{sermon.title}</p>
+  <p class="mt-1 text-sm font-semibold text-stone-600 dark:text-stone-400">
     <time datetime={sermon.date}>{sermon.dateLabel}</time>
   </p>
 
