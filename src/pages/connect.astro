@@ -62,6 +62,23 @@ import { ministries, links } from '../data/site';
     </div>
   </Section>
 
+  {/* For members, not newcomers: linked from the footer, not the header nav */}
+  <div id="reimbursements" class="scroll-mt-20"></div>
+  <Section tinted eyebrow="For Members" heading="Reimbursements" center>
+    <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+      Paid for a ministry expense out of pocket? Thank you for serving! Send us the details and
+      we’ll take care of the rest.
+    </p>
+    <p class="mt-8">
+      <a href={links.reimbursementForm} target="_blank" rel="noopener noreferrer" class="btn-outline">
+        Submit a Reimbursement Request
+      </a>
+    </p>
+    <p class="mt-4 text-sm text-stone-600 dark:text-stone-400">
+      Opens a Google Form in a new tab. You’ll need to sign in with a Google account.
+    </p>
+  </Section>
+
   <CTA heading="Not sure where to start?" buttonLabel="Reach Out" buttonHref="/#contact">
     Tell us a little about yourself and we’ll help you find your place.
   </CTA>

@@ -1,5 +1,5 @@
 ---
-import { site, service, schedule, contact, nav } from '../data/site';
+import { site, service, schedule, contact, nav, memberNav } from '../data/site';
 import SocialIcon from './SocialIcon.astro';
 
 // The build date is in Pacific time, so the year does not roll over early on a UTC build machine.
@@ -53,7 +53,7 @@ const year = schedule.buildDate.slice(0, 4);
       <nav class="mt-5" aria-label="Footer">
         <ul class="flex flex-wrap gap-x-4 gap-y-1">
           {
-            nav.map((item) => (
+            [...nav, ...memberNav].map((item) => (
               <li>
                 <a href={item.href} class="text-stone-400 hover:text-white hover:underline">
                   {item.label}

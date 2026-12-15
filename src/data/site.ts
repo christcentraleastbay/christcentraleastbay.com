@@ -203,6 +203,8 @@ export const links = {
   churchCenter: 'https://christcentraleastbay.churchcenter.com/',
   churchCenterGroups: 'https://christcentraleastbay.churchcenter.com/groups',
   westminsterStandards: 'https://westminsterstandards.org/',
+  /** Google Form where members request reimbursement for church expenses. */
+  reimbursementForm: 'https://forms.gle/KmUXBP2hquVchToo7',
 } as const;
 
 export const mission =
@@ -287,3 +289,6 @@ export const nav = [
   { label: 'Give', href: '/give' },
   { label: 'Contact', href: '/#contact' },
 ] as const;
+
+/** Links for members, shown in the footer only; the header stays newcomer-facing. */
+export const memberNav = [{ label: 'Member Reimbursements', href: '/connect/#reimbursements' }] as const;
