@@ -8,13 +8,14 @@ import Split from '../components/Split.astro';
 import Card from '../components/Card.astro';
 import CTA from '../components/CTA.astro';
 import Video from '../components/Video.astro';
+import LatestAnnouncements from '../components/LatestAnnouncements.astro';
 import LatestSermon from '../components/LatestSermon.astro';
 import WorshipPlaylist from '../components/WorshipPlaylist.astro';
 import SisterChurchNote from '../components/SisterChurchNote.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import { site, service, schedule, ministries, contact, mission, story } from '../data/site';
-import { getAnnouncements, ANNOUNCEMENTS_ARCHIVE_URL } from '../data/announcements';
+import { getAnnouncements } from '../data/announcements';
 import { getLatestSermon } from '../data/sermons';
 
 const featuredMinistries = ministries.slice(0, 3);
@@ -153,43 +154,10 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
     </Fragment>
   </Split>
 
-  {/* Latest announcements — read from the Mailchimp archive feed at build time; only the archive link if it was unavailable */}
+  {/* Latest announcements — the newest church email's graphics, read from the Mailchimp archive feed at build time; a list of recent emails if it has none */}
   <div id="announcements" class="scroll-mt-20"></div>
   <Section tinted eyebrow="Announcements" heading="Latest announcements" center>
-    {
-      announcements.length > 0 ? (
-        <ul class="mx-auto max-w-3xl divide-y divide-stone-200 rounded-xl border-t-4 border-accent-600 bg-white text-left shadow-lg dark:divide-stone-700 dark:border-accent-200 dark:bg-stone-800">
-          {announcements.map((a) => (
-            <li class="px-6 py-4">
-              {/* The date is inside the link so each link has its own name ("Wednesday, Dec 2 Weekly Newsletter"); only the title is styled as a link */}
-              <a
-                href={a.href}
-                target="_blank"
-                rel="noopener"
-                class="group flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6"
-              >
-                <time
-                  datetime={a.datetime}
-                  class="text-sm font-semibold uppercase tracking-wide text-stone-600 sm:w-48 sm:shrink-0 dark:text-stone-400"
-                >
-                  {a.dateLabel}
-                </time>{' '}
-                <span class="link-inline group-hover:text-accent-900 dark:group-hover:text-accent-100">{a.title}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
-          Read our latest announcements in the archive.
-        </p>
-      )
-    }
-    <p class="mt-8">
-      <a href={ANNOUNCEMENTS_ARCHIVE_URL} target="_blank" rel="noopener" class="link-inline font-semibold">
-        See all announcements →
-      </a>
-    </p>
+    <LatestAnnouncements announcements={announcements} />
   </Section>
 
   {/* This Sunday's songs — the church's Spotify playlist; the worship team keeps the coming Sunday's four songs at the top */}

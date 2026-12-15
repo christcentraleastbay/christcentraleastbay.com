@@ -57,11 +57,49 @@ so change times there and nowhere else.
 
 ## Announcements
 
-The home page lists the 4 latest emails from the church's public Mailchimp
-archive. `src/data/announcements.ts` fetches the archive's RSS feed when the
-site is built, so the list is as current as the last build. A failed read is
-tried once more. If the feed is still unavailable, the build still succeeds and
-the section shows only a link to the archive.
+The "Latest announcements" section of the home page (`/#announcements`) is a
+carousel of the announcement graphics from the church's newest email, with
+links to that email and to the archive of all of them. Everything is read from
+the church's public Mailchimp archive feed when the site is built, so the
+section is as current as the last build.
+
+- **Which pictures are shown.** Only the graphics under the email's
+  "ANNOUNCEMENTS" heading, in the email's order. The logo above it and the
+  photos under "MINISTRY SPOTLIGHT" are left out, and so are Mailchimp's own
+  badge, icons, and anything not uploaded to the church's Mailchimp account.
+  The rules are at the top of `src/data/newsletter.ts`. If that heading is
+  ever renamed so that it no longer contains the word "Announcements", no
+  graphics are found; change `SECTION_HEADING` there to match.
+- **Links and alt text come from the email.** A graphic that is a link in the
+  email (to a sign-up form, say) is the same link on the site. Its alt text is
+  the email's own if it has any. The church's emails leave it empty, so the
+  site uses the opening of the paragraph under the graphic instead. Writing
+  alt text for a graphic in Mailchimp is the way to choose its wording here.
+- **The site serves its own copies.** The graphics are 0.4 to 2.3 MB each as
+  uploaded to Mailchimp. The build downloads them and re-encodes them with
+  Sharp as WebP at up to four widths (`src/data/announcement-images.ts`),
+  about a tenth of the size, and publishes them under
+  `/announcement-graphics/` with content-hashed names
+  (`src/pages/announcement-graphics/[file].webp.ts`). Nothing is cropped.
+  These files are not in the repository; each build makes them again.
+- **The carousel works without JavaScript.** It is a strip that scrolls
+  sideways and stops on each slide, so it can be swiped, scrolled, or moved
+  with the arrow keys as it is. A small inline script
+  (`src/components/AnnouncementsCarousel.astro`) adds the previous and next
+  buttons and the "2 of 5" counter, and keeps the slides that are out of view
+  out of the tab order. It never moves by itself.
+- **If something is unavailable, the build still succeeds.** A failed read is
+  tried once more. A graphic that cannot be downloaded is left out. If the
+  newest email has no announcement graphics (a one-off notice, for example),
+  or none could be downloaded, the section lists the 4 latest emails instead.
+  If the feed itself cannot be read, the section shows only a link to the
+  archive.
+- **The link to the newest email must stay.** The rebuild Worker (see below)
+  looks for that link in the live home page to decide whether the site needs
+  rebuilding. `src/components/LatestAnnouncements.astro` writes it in every
+  case in which the feed was read. The Worker picks the newest email by the
+  same rules as `parseFeed()` in `src/data/announcements.ts`, so a change to
+  those rules has to be made in both places.
 
 ## Latest sermon
 
@@ -152,7 +190,7 @@ Pages are pre-rendered at build time and served as static assets from Cloudflare
 
 A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
 rebuilds the site through a Workers Builds deploy hook, so build-time content
-such as the latest announcements, the latest sermon, upcoming Sunday dates,
+such as the newest announcement graphics, the latest sermon, upcoming Sunday dates,
 and service times stays current. It runs on three schedules:
 
 - **Every hour** it checks the YouTube and Mailchimp feeds against the live
@@ -175,7 +213,7 @@ rules. Site path redirects, such as `/give`, are version-controlled in
 
 Response headers are version-controlled in [`public/_headers`](./public/_headers):
 site-wide security headers, a one-year immutable cache for the content-hashed
-`/_astro/` build assets, and a 30-day cache for the unhashed files in
+`/_astro/` build assets and `/announcement-graphics/` files, and a 30-day cache for the unhashed files in
 `/images/`, `/media/`, and the root favicons. HTML keeps Cloudflare's default
 revalidate-on-every-visit caching. Because those unhashed files are cached for
 30 days, rename a replaced image or video if returning visitors need to see it
