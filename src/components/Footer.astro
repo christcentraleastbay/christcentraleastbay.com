@@ -6,10 +6,10 @@ import SocialIcon from './SocialIcon.astro';
 const year = schedule.buildDate.slice(0, 4);
 ---
 
-<footer class="bg-stone-900 text-stone-300">
-  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+<footer class="border-t border-stone-200 bg-stone-100 text-stone-800 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200">
+  <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
     <div>
-      <div class="max-w-xs rounded-xl bg-white p-3">
+      <div class="max-w-36">
         <img
           src="/images/cceb-wordmark.png"
           alt={site.name}
@@ -19,33 +19,33 @@ const year = schedule.buildDate.slice(0, 4);
           loading="lazy"
         />
       </div>
-      <p class="mt-4 text-sm text-stone-400">{site.tagline}</p>
+      <p class="mt-4 text-sm text-stone-700 dark:text-stone-300">{site.tagline}</p>
     </div>
 
     <div class="text-sm">
-      <p class="text-xs font-bold uppercase tracking-[0.25em] text-accent-200">
+      <p class="text-sm font-semibold text-accent-700 dark:text-accent-200">
         Join us {service.day}s
       </p>
       {schedule.variants.map((v) => (<p class:list={['mt-3', v.toggleClass]}>{v.times}</p>))}
       <p>
-        <a href={service.mapsUrl} class="underline underline-offset-4 hover:text-accent-200">{service.address}</a>
+        <a href={service.mapsUrl} class="underline underline-offset-4 hover:text-accent-900 dark:hover:text-accent-100">{service.address}</a>
       </p>
-      {schedule.variants.map((v) => (<p class:list={['mt-1 text-stone-400', v.toggleClass]}>{v.kidsNote}</p>))}
+      {schedule.variants.map((v) => (<p class:list={['mt-1 text-stone-700 dark:text-stone-300', v.toggleClass]}>{v.kidsNote}</p>))}
     </div>
 
     <div class="text-sm">
-      <p class="text-xs font-bold uppercase tracking-[0.25em] text-accent-200">Get in touch</p>
+      <p class="text-sm font-semibold text-accent-700 dark:text-accent-200">Get in touch</p>
       <p class="mt-3">
-        <a href={`mailto:${contact.email}`} class="underline underline-offset-4 hover:text-accent-200">{contact.email}</a>
+        <a href={`mailto:${contact.email}`} class="underline underline-offset-4 hover:text-accent-900 dark:hover:text-accent-100">{contact.email}</a>
       </p>
       <p class="mt-1">
-        <a href={contact.instagramUrl} class="inline-flex items-center gap-1.5 hover:text-accent-200">
+        <a href={contact.instagramUrl} class="inline-flex items-center gap-1.5 hover:text-accent-900 dark:hover:text-accent-100">
           <SocialIcon name="instagram" class="h-4 w-4" />
           <span class="underline underline-offset-4">Instagram</span>
         </a>
       </p>
       <p class="mt-1">
-        <a href={contact.youtubeUrl} class="inline-flex items-center gap-1.5 hover:text-accent-200">
+        <a href={contact.youtubeUrl} class="inline-flex items-center gap-1.5 hover:text-accent-900 dark:hover:text-accent-100">
           <SocialIcon name="youtube" class="h-4 w-4" />
           <span class="underline underline-offset-4">YouTube</span>
         </a>
@@ -55,7 +55,7 @@ const year = schedule.buildDate.slice(0, 4);
           {
             [...nav, ...memberNav].map((item) => (
               <li>
-                <a href={item.href} class="text-stone-400 hover:text-white hover:underline">
+                <a href={item.href} class="text-stone-700 dark:text-stone-300 hover:underline">
                   {item.label}
                 </a>
               </li>
@@ -65,7 +65,7 @@ const year = schedule.buildDate.slice(0, 4);
       </nav>
     </div>
   </div>
-  <div class="border-t border-white/10 py-4 text-center text-xs text-stone-400">
+  <div class="border-t border-stone-200 dark:border-stone-700 py-4 text-center text-xs text-stone-700 dark:text-stone-300">
     © {year} {site.name}
   </div>
 </footer>

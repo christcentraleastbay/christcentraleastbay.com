@@ -1,8 +1,8 @@
 # Scheduled rebuild Worker
 
 Some of the site's content is worked out when the site is built: the home page
-lists the 4 latest announcements from the Mailchimp archive and shows the
-latest sermon from the YouTube channel, and the I'm New page lists the next 12
+links to the latest weekly issue in the Mailchimp archive, and the Plan your
+visit page lists the next 12
 Sundays. If nobody pushes to `main` for a while, these go stale. This small
 Worker runs on Cron Triggers and calls the site's Workers Builds deploy hook,
 which rebuilds and deploys `main`.
@@ -15,10 +15,10 @@ its setup.
 Cron times are UTC. It runs:
 
 - **Every hour at 37 minutes past** (`37 * * * *`): the content check. It
-  rebuilds the site only if the newest sermon recording or the newest
-  announcement is not on the live home page yet, so a new one normally
-  appears within about an hour of being published. Most hours it finds
-  nothing new and does nothing. See "How the hourly check works" below.
+  checks the Upcoming Events link against the latest weekly Mailchimp issue.
+  While the previous homepage is live, it instead uses the legacy check for
+  the newest announcement and latest sermon. Most hours it finds nothing
+  new and does nothing.
 - **Every Thursday at 04:00 UTC** (`0 4 * * THU`), which is Wednesday evening in
   the Bay Area (8 PM PST, 9 PM PDT): always rebuilds. This is the safety net.
   It picks up anything the hourly check missed or cannot see, and it keeps

@@ -1,9 +1,16 @@
 ---
 import { Image } from 'astro:assets';
 import logoMark from '../assets/cceb-logo-mark.png';
-import { site, nav } from '../data/site';
+import { contact, site } from '../data/site';
 
 // Pages are served at trailing-slash URLs (see trailingSlash in astro.config.mjs).
+const nav = [
+  { label: 'About Us', href: '/about/' },
+  { label: 'Community', href: '/connect/' },
+  { label: 'Sermons', href: contact.youtubeUrl },
+  { label: 'Events', href: '/#announcements' },
+  { label: 'Give', href: '/give' },
+];
 const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 ---
 
@@ -13,10 +20,10 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
   sticky, so the list doesn't cover the page). The script below sets `data-js`
   on the header, which turns the list into the collapsed dropdown panel.
 -->
-<header class="group top-0 z-40 bg-stone-800 text-white data-js:sticky md:sticky">
+<header class="group top-0 z-40 border-b border-stone-200 bg-stone-50 text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 data-js:sticky md:sticky">
   <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 md:flex-nowrap">
     <a href="/" class="flex shrink-0 items-center gap-3" aria-label={`${site.name} home`}>
-      <span class="grid h-10 w-10 place-items-center rounded-full bg-white p-1 shadow-sm">
+      <span class="grid h-10 w-10 place-items-center rounded-full bg-white p-1">
         {/*
           The mark is 32 CSS px here, so it is resized from the 192px artwork to that
           and to 64px for high-density screens. PNG keeps its thin lines exact. Eager,
@@ -33,14 +40,14 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
           class="h-full w-full"
         />
       </span>
-      <span class="hidden text-lg font-extrabold tracking-tight lg:inline">{site.name}</span>
+      <span class="text-lg leading-tight font-semibold md:hidden lg:inline lg:text-xl">{site.name}</span>
     </a>
 
     <!-- Hidden until the script enables it; aria-expanded drives the panel via peer-aria-expanded -->
     <button
       type="button"
       id="nav-toggle"
-      class="peer cursor-pointer rounded p-2 hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-200 md:hidden"
+      class="peer cursor-pointer rounded p-2 hover:bg-stone-200 dark:hover:bg-stone-800 md:hidden"
       aria-label="Menu"
       aria-expanded="false"
       aria-controls="site-nav"
@@ -56,11 +63,10 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
       id="site-nav"
       class:list={[
         // No JS: full-width stacked list under the logo row.
-        'w-full bg-stone-800 md:w-auto md:bg-transparent',
+        'w-full bg-stone-50 dark:bg-stone-950 md:w-auto md:bg-transparent md:dark:bg-transparent',
         // JS, below md: dropdown panel under the header, shown while the toggle is expanded.
         'max-md:group-data-js:absolute max-md:group-data-js:inset-x-0 max-md:group-data-js:top-full max-md:group-data-js:hidden max-md:group-data-js:px-4 max-md:group-data-js:pb-6 max-md:group-data-js:peer-aria-expanded:block',
-        // The panel is the colour of the hero it opens over, so a border (3.4:1 on stone-800) and a shadow mark where it ends.
-        'max-md:group-data-js:border-b-2 max-md:group-data-js:border-stone-500 max-md:group-data-js:shadow-xl max-md:group-data-js:shadow-stone-950/60',
+        'max-md:group-data-js:border-b max-md:group-data-js:border-stone-500 max-md:group-data-js:shadow-md',
       ]}
       aria-label="Main"
     >
@@ -74,8 +80,8 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
                 class:list={[
                   'block rounded px-3 py-2 text-sm font-semibold transition-colors md:px-1 md:py-1',
                   current === item.href
-                    ? 'text-accent-200'
-                    : 'text-stone-300 hover:text-white',
+                    ? 'text-accent-700 underline underline-offset-4 dark:text-accent-200'
+                    : 'text-stone-700 hover:underline dark:text-stone-200',
                 ]}
               >
                 {item.label}
@@ -84,8 +90,8 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
           ))
         }
         <li class="mt-2 md:mt-0 md:pl-2">
-          <a href="/im-new/" class="inline-block rounded-md bg-accent-200 px-5 py-2 text-sm font-bold text-stone-900 transition-colors hover:bg-accent-100">
-            Plan Your Visit
+          <a href="/visit/" class="btn px-4 py-2" aria-current={current === '/visit/' ? 'page' : undefined}>
+            Plan your visit
           </a>
         </li>
       </ul>

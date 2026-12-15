@@ -55,40 +55,12 @@ so change times there and nowhere else.
   entry), rewrite that before and after text for it, and add a cron trigger
   for its date to the rebuild Worker and redeploy it.
 
-## Announcements
+## Upcoming Events and sermons
 
-The home page lists the 4 latest emails from the church's public Mailchimp
-archive. `src/data/announcements.ts` fetches the archive's RSS feed when the
-site is built, so the list is as current as the last build. A failed read is
-tried once more. If the feed is still unavailable, the build still succeeds and
-the section shows only a link to the archive.
-
-## Latest sermon
-
-The "Hear the Word" section of the home page shows the most recent sermon
-recording, in a card with the service date and a player. `src/data/sermons.ts`
-fetches the church's public YouTube channel feed
-(`https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q`,
-no API key) when the site is built, so the card is as current as the last
-build.
-
-- **Only sermon recordings count.** The feed holds the channel's 15 or so most
-  recent videos of every kind. A video is used only if its title starts with a
-  date and "Sunday Service", for example `2026-12-06 Sunday Service`. A
-  recording titled any other way is not picked up.
-- **The date comes from the title.** Recordings are uploaded days after the
-  service, so the card shows the date in the title, not the upload time, and
-  the newest of those dates is the latest sermon. The feed names no speaker or
-  series, so the card shows none: its title is always "Sunday Service", and
-  anything after those words in the video's title is not shown.
-- **The player loads on request.** The page itself loads only the video's
-  thumbnail from YouTube. Pressing play swaps in the privacy-enhanced
-  (`youtube-nocookie.com`) player. Without JavaScript the play control is a
-  plain link to the video on YouTube, like the "Watch this sermon on YouTube"
-  link under it.
-- **If the feed is unavailable** after one retry, or holds no sermon recording,
-  the build still succeeds and the section shows the preaching clip in place of
-  the card, as it did before this feature.
+The home page links to the latest weekly newsletter in the church’s public
+Mailchimp archive. The build uses the most recent dated weekly issue, not
+one-off notices, and links to the archive if the feed cannot be read. The
+Sermons link opens the church’s YouTube channel directly.
 
 ## Sunday worship playlist
 
@@ -152,13 +124,12 @@ Pages are pre-rendered at build time and served as static assets from Cloudflare
 
 A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
 rebuilds the site through a Workers Builds deploy hook, so build-time content
-such as the latest announcements, the latest sermon, upcoming Sunday dates,
+such as the latest weekly newsletter, upcoming Sunday dates,
 and service times stays current. It runs on three schedules:
 
-- **Every hour** it checks the YouTube and Mailchimp feeds against the live
-  home page, and rebuilds only if the newest sermon recording or the newest
-  announcement is not on the page yet. A new one normally appears within
-  about an hour of being published.
+- **Every hour** it checks that the home page’s Upcoming Events link points
+  to the latest weekly issue in the Mailchimp archive. It rebuilds when that
+  link is stale and retains the old checks if the previous homepage is live.
 - **Every Wednesday evening** (Pacific time) it rebuilds whatever has
   happened. This is the safety net for anything the hourly check missed, and
   it keeps the Sunday dates current, so there is no separate monthly rebuild.

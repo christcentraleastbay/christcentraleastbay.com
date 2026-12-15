@@ -1,91 +1,52 @@
 ---
 import { Image, getImage } from 'astro:assets';
 import congregation from '../assets/congregation.webp';
+import SisterChurchNote from '../components/SisterChurchNote.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
 import Section from '../components/Section.astro';
-import Split from '../components/Split.astro';
-import Card from '../components/Card.astro';
 import CTA from '../components/CTA.astro';
-import Video from '../components/Video.astro';
-import LatestSermon from '../components/LatestSermon.astro';
 import WorshipPlaylist from '../components/WorshipPlaylist.astro';
-import SisterChurchNote from '../components/SisterChurchNote.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SocialIcon from '../components/SocialIcon.astro';
-import { site, service, schedule, ministries, contact, mission, story } from '../data/site';
-import { getAnnouncements, ANNOUNCEMENTS_ARCHIVE_URL } from '../data/announcements';
-import { getLatestSermon } from '../data/sermons';
+import { site, service, schedule, contact } from '../data/site';
+import { getLatestWeeklyNewsletter, ANNOUNCEMENTS_ARCHIVE_URL } from '../data/announcements';
 
-const featuredMinistries = ministries.slice(0, 3);
-// Neither feed read ever throws, so one being down cannot fail the other or the build.
-const [announcements, latestSermon] = await Promise.all([getAnnouncements(), getLatestSermon()]);
+const latestWeeklyNewsletter = await getLatestWeeklyNewsletter();
 const congregationLarge = await getImage({ src: congregation, width: 2800, format: 'webp', quality: 85 });
 ---
 
 <BaseLayout>
-  {/*
-    The hero clip's poster (see Hero.astro) is the largest image in the first screen. It is a
-    `poster` attribute on a <video>, which cannot take `fetchpriority`, so it is preloaded at
-    high priority here instead; the video then takes it from the preload. Keep the URL in
-    step with the `base` that Hero.astro gives its Video.
-  */}
-  <link slot="head" rel="preload" as="image" href="/media/hero-poster.webp" type="image/webp" fetchpriority="high" />
   <Hero />
 
-  {/* Elevated service band — the single most important practical fact, unmissable */}
-  <section class="bg-accent-700 text-white dark:bg-accent-800">
-    <div class="mx-auto grid max-w-5xl gap-6 px-4 py-8 text-center sm:grid-cols-3 sm:px-6 sm:text-left">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-white/95 dark:text-white/80">Gather</p>
-        {
-          schedule.variants.map((v) => (
-            <p class:list={['mt-1 text-xl font-bold text-balance', v.toggleClass]}>
-              {service.day}s · {v.times}
-            </p>
-          ))
-        }
-      </div>
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-white/95 dark:text-white/80">Location</p>
-        <p class="mt-1 text-xl font-bold text-balance">
-          <a href={service.mapsUrl} class="underline decoration-white/40 underline-offset-4 hover:decoration-white">
-            {service.address}
-          </a>
+  {/* Sunday information uses the shared schedule and updates with the footer and visit page. */}
+  <section aria-label="Sunday worship information" class="border-y border-stone-200 bg-accent-100 text-stone-900 dark:border-stone-700 dark:bg-accent-900 dark:text-stone-50">
+    <div class="mx-auto max-w-6xl space-y-4 px-5 py-7 sm:px-6">
+      {schedule.variants.map((variant) => (
+        <p class:list={['text-lg font-semibold text-pretty sm:text-xl', variant.toggleClass]}>
+          Join us for worship on {service.day}s at {variant.services.map(({ time }) => time).join(' and ')} at{' '}
+          <a href={service.mapsUrl} class="link-inline">{service.address}</a>.{' '}
+          {variant.services.length === 1
+            ? "Children's Programs are provided."
+            : `Nursery and Children’s ministry will be available at ${variant.services[0].time}.`}
         </p>
-      </div>
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-white/95 dark:text-white/80">Kids</p>
-        {
-          schedule.variants.map((v) => (
-            <p class:list={['mt-1 text-xl font-bold text-balance', v.toggleClass]}>{v.kidsNote}</p>
-          ))
-        }
-      </div>
-      {/* Announces the schedule change; hidden in the browser once it has happened. */}
-      {
-        schedule.upcoming && (
-          <p class="schedule-before border-t border-white/30 pt-5 font-medium text-pretty sm:col-span-3">
-            {schedule.upcoming.announcement}
-          </p>
-        )
-      }
+      ))}
+      <p><a href="/visit/" class="link-inline">What to expect on a Sunday →</a></p>
+      {schedule.upcoming && (
+        <p class="schedule-before border-t border-accent-600/40 pt-4 font-medium dark:border-accent-200/40">
+          Starting {schedule.upcoming.displayDate}, we’re moving to two services: {schedule.upcoming.services.map(({ time }) => time).join(' and ')}.
+          Nursery and Children’s ministry will be available at {schedule.upcoming.services[0].time}.
+        </p>
+      )}
     </div>
   </section>
 
-  {/* Sister church note, right under our own service facts. It shares the Welcome section's tint, so it reads as that section's top edge. */}
-  <div class="bg-stone-100 dark:bg-stone-900">
-    <div class="mx-auto max-w-5xl px-4 pt-8 sm:px-6">
-      <SisterChurchNote />
-    </div>
-  </div>
-
   {/* Welcome */}
-  <Section tinted center>
-    <p class="mx-auto max-w-3xl text-lg leading-relaxed text-stone-700 dark:text-stone-300">
+  <Section>
+    <p class="max-w-2xl text-lg leading-relaxed text-stone-700 dark:text-stone-300">
       {site.welcome}
     </p>
-    <figure class="mt-10">
+    <figure class="mt-7">
       <a
         href={congregationLarge.src}
         class="media-frame block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-600"
@@ -110,91 +71,24 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
         <span class="sr-only">(view larger)</span>
       </a>
     </figure>
-  </Section>
-
-  {/* About teaser */}
-  <Split eyebrow="About Us" heading="A community to belong to" linkHref="/about/" linkLabel="Learn our story">
-    <p>{story}</p>
-    <p class="font-medium text-stone-800 dark:text-stone-100">“{mission}”</p>
-    <Fragment slot="media">
-      <div class="media-frame aspect-video">
-        <Video base="/media/welcome" label="Welcome at Christ Central East Bay" />
-      </div>
-    </Fragment>
-  </Split>
-
-  {/* Ministries preview */}
-  <Section tinted eyebrow="Get connected" heading="Ministries" center>
-    <div class="grid gap-6 md:grid-cols-3">
-      {
-        featuredMinistries.map((m) => (
-          <Card title={m.name} subtitle={'fullName' in m ? m.fullName : undefined}>
-            <p>{m.blurb}</p>
-          </Card>
-        ))
-      }
+    <div class="mt-6">
+      <SisterChurchNote />
     </div>
-    <p class="mt-8">
-      <a href="/connect/" class="link-inline font-semibold">See all ministries →</a>
-    </p>
   </Section>
 
-  {/* I'm New teaser */}
-  <Split eyebrow="I'm New" heading="We can’t wait to meet you" linkHref="/im-new/" linkLabel="Plan your visit" reverse>
-    <p>
-      Here’s everything you need to know before your first visit. From the moment you arrive, our
-      team will be there to welcome you and help you feel at home — with light refreshments before
-      and after service, plenty of street parking, and a secure kids check-in.
-    </p>
-    <Fragment slot="media">
-      <div class="media-frame aspect-video">
-        <Video base="/media/worship" label="Sunday worship" />
-      </div>
-    </Fragment>
-  </Split>
-
-  {/* Latest announcements — read from the Mailchimp archive feed at build time; only the archive link if it was unavailable */}
+  {/* Keep the existing Events deep link, now pointing to the newsletter link. */}
   <div id="announcements" class="scroll-mt-20"></div>
-  <Section tinted eyebrow="Announcements" heading="Latest announcements" center>
-    {
-      announcements.length > 0 ? (
-        <ul class="mx-auto max-w-3xl divide-y divide-stone-200 rounded-xl border-t-4 border-accent-600 bg-white text-left shadow-lg dark:divide-stone-700 dark:border-accent-200 dark:bg-stone-800">
-          {announcements.map((a) => (
-            <li class="px-6 py-4">
-              {/* The date is inside the link so each link has its own name ("Wednesday, Dec 2 Weekly Newsletter"); only the title is styled as a link */}
-              <a
-                href={a.href}
-                target="_blank"
-                rel="noopener"
-                class="group flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6"
-              >
-                <time
-                  datetime={a.datetime}
-                  class="text-sm font-semibold uppercase tracking-wide text-stone-600 sm:w-48 sm:shrink-0 dark:text-stone-400"
-                >
-                  {a.dateLabel}
-                </time>{' '}
-                <span class="link-inline group-hover:text-accent-900 dark:group-hover:text-accent-100">{a.title}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
-          Read our latest announcements in the archive.
-        </p>
-      )
-    }
-    <p class="mt-8">
-      <a href={ANNOUNCEMENTS_ARCHIVE_URL} target="_blank" rel="noopener" class="link-inline font-semibold">
-        See all announcements →
+  <Section paper>
+    <h2 class="text-3xl font-bold tracking-tight text-stone-800 sm:text-4xl dark:text-stone-100">
+      <a data-upcoming-newsletter href={latestWeeklyNewsletter?.href ?? ANNOUNCEMENTS_ARCHIVE_URL} class="link-inline inline-flex items-baseline gap-3">
+        Upcoming Events <span aria-hidden="true">→</span>
       </a>
-    </p>
+    </h2>
   </Section>
 
   {/* This Sunday's songs — the church's Spotify playlist; the worship team keeps the coming Sunday's four songs at the top */}
   <div id="worship" class="scroll-mt-20"></div>
-  <Section eyebrow="Sunday Worship" heading="Sing with us this Sunday" center>
+  <Section heading="Sing with us this Sunday" center>
     <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
       Get to know the songs before you arrive. The top four songs in our playlist are this coming
       Sunday’s set; the songs after them are from earlier weeks.
@@ -202,41 +96,22 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
     <WorshipPlaylist />
   </Section>
 
-  {/* Resources — folded from its own page. The latest sermon is read from the YouTube channel feed at build time; the preaching clip takes its place if the feed was unavailable */}
-  <div id="resources" class="scroll-mt-20"></div>
-  <Section tinted eyebrow="Resources" heading="Hear the Word" center>
-    <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
-      Missed a Sunday or want to revisit a message? Watch or listen to our latest sermons anytime.
-      Our weekly Sunday worship services are recorded and posted to our YouTube channel.
-    </p>
-    <a href={contact.youtubeUrl} class="btn mt-8">Watch on YouTube</a>
-    {
-      latestSermon ? (
-        <LatestSermon sermon={latestSermon} />
-      ) : (
-        <div class="media-frame mx-auto mt-10 aspect-video max-w-3xl">
-          <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
-        </div>
-      )
-    }
-  </Section>
-
   {/* Contact — folded from its own page */}
   <div id="contact" class="scroll-mt-20"></div>
-  <Section eyebrow="Contact" heading="We’d love to hear from you!" center>
+  <Section heading="Get in touch" center>
     <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
       Have a question or prayer request? Send us a message and we’ll get back to you.
     </p>
-    <a href={`mailto:${contact.email}`} class="btn mt-8">Email {contact.email}</a>
+    <a href={`mailto:${contact.email}`} class="btn mt-8">Send us an Email</a>
     <dl class="mx-auto mt-12 grid max-w-3xl gap-8 sm:grid-cols-3">
       <div>
-        <dt class="text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-400">Address</dt>
+        <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">Address</dt>
         <dd class="mt-2 text-balance">
           <a href={service.mapsUrl} class="link-inline">{service.address}</a>
         </dd>
       </div>
       <div>
-        <dt class="text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-400">Social</dt>
+        <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">Social</dt>
         <dd class="mt-2">
           <a
             href={contact.instagramUrl}
@@ -257,7 +132,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
         </dd>
       </div>
       <div>
-        <dt class="text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-400">Email</dt>
+        <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">Email</dt>
         <dd class="mt-2">
           <a href={`mailto:${contact.email}`} class="link-inline">{contact.email}</a>
         </dd>
@@ -268,5 +143,5 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
     </div>
   </Section>
 
-  <CTA />
+  <CTA>There’s street parking near the sanctuary, and someone will be there to help you find your way or check in your kids.</CTA>
 </BaseLayout>

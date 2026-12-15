@@ -161,6 +161,8 @@ export const schedule = {
   upcoming: changeIsAhead
     ? {
         from: scheduleChange.from,
+        displayDate: changeDay,
+        services: [first, second],
         announcement: `Starting ${changeDay}, we’re moving to two services: ${firstClock} and ${secondClock}. Nursery and children’s ministry are at ${firstClock}.`,
       }
     : undefined,
@@ -297,10 +299,10 @@ export const ministries = [
 ] as const;
 
 export const nav = [
-  { label: 'About', href: '/about/' },
-  { label: "I'm New", href: '/im-new/' },
+  { label: 'About Us', href: '/about/' },
+  { label: 'Plan your visit', href: '/visit/' },
   { label: 'Connect', href: '/connect/' },
-  { label: 'Resources', href: '/#resources' },
+  { label: 'Sermons', href: contact.youtubeUrl },
   { label: 'Give', href: '/give' },
   { label: 'Contact', href: '/#contact' },
 ] as const;

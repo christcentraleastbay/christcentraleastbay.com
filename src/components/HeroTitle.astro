@@ -1,0 +1,17 @@
+---
+import { site } from '../data/site';
+
+interface Props {
+  location?: string;
+}
+
+const { location } = Astro.props;
+---
+
+<p class="text-sm font-semibold text-accent-700 dark:text-accent-200">{location ?? 'Welcome to'}</p>
+<h1 id="home-title" class="mt-1 max-w-[13ch] text-balance text-[clamp(2.65rem,7vw,4.25rem)] leading-[.94] font-bold tracking-[-0.03em]">
+  {site.name}
+</h1>
+<p class="mt-4 text-balance text-xl leading-tight font-semibold text-logo-clay sm:text-2xl dark:text-logo-peach">
+  {site.tagline}
+</p>

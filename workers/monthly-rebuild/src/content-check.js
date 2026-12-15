@@ -16,6 +16,7 @@
 // a day.
 
 import { mentionsExcludedName } from "../../../src/data/excluded-name.mjs";
+import { isWeeklyNewsletter } from "../../../src/data/weekly-newsletter.mjs";
 import { text } from "../../../src/data/xml.ts";
 
 // The same feeds the site reads (FEED_URL in sermons.ts and announcements.ts).
@@ -122,12 +123,13 @@ export function newestSermon(xml, now) {
  * @param {string} xml The Mailchimp campaign archive feed.
  * @returns {{ href: string, published: number } | null}
  */
-export function newestAnnouncement(xml) {
+export function newestAnnouncement(xml, weeklyOnly = false) {
   const items = [];
   for (const [, body] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     // Drop the description (the whole email's HTML), as the site does.
     const item = body.replace(/<description>[\s\S]*?<\/description>/, "");
     const title = text(item, "title");
+    if (weeklyOnly && !isWeeklyNewsletter(title)) continue;
     const date = new Date(text(item, "pubDate"));
     let url;
     try {
@@ -241,9 +243,13 @@ export async function contentCheck(now) {
     readLivePage(now),
   ]);
 
-  const sermon = sermonXml === null ? null : newestSermon(sermonXml, now);
-  if (sermonXml !== null && !sermon) console.log("Sermon feed: no usable sermon recording");
-  const announcement = announcementXml === null ? null : newestAnnouncement(announcementXml);
+  // The redesigned home page only surfaces a weekly-newsletter link. With
+  // the previous page still live, retain the original checks.
+  const newsletterLink = html?.match(/<a\b[^>]*\sdata-upcoming-newsletter(?=[\s=>])[^>]*>/)?.[0];
+  const newsletterOnly = newsletterLink !== undefined;
+  const sermon = newsletterOnly || sermonXml === null ? null : newestSermon(sermonXml, now);
+  if (!newsletterOnly && sermonXml !== null && !sermon) console.log("Sermon feed: no usable sermon recording");
+  const announcement = announcementXml === null ? null : newestAnnouncement(announcementXml, newsletterOnly);
   if (announcementXml !== null && !announcement) console.log("Announcement feed: no usable announcement");
 
   const items = [];
@@ -258,7 +264,7 @@ export async function contentCheck(now) {
     items.push({
       ...announcement,
       name: `announcement ${announcement.href}`,
-      onPage: html !== null && pageHasLink(html, announcement.href),
+      onPage: html !== null && pageHasLink(newsletterLink ?? html, announcement.href),
     });
   }
 

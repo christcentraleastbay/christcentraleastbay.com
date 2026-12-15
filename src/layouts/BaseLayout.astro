@@ -74,8 +74,8 @@ const scheduleSwitchScript =
     <meta name="twitter:image" content={shareImage} />
     <meta name="twitter:image:alt" content={imageAlt} />
     <meta name="color-scheme" content="light dark" />
-    {/* The header is stone-800 in both light and dark mode, so one value covers both. */}
-    <meta name="theme-color" content="#2f2f2f" />
+    <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#20241f" media="(prefers-color-scheme: dark)" />
     {/* Multi-size .ico for clients that only fetch /favicon.ico; browsers prefer the PNG after it. */}
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/favicon.png" />
