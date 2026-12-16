@@ -18,6 +18,7 @@ import {
   newestSermon,
   pageHasLink,
   pageHasVideoId,
+  retry,
 } from "../src/content-check.js";
 import worker from "../src/index.js";
 
@@ -90,6 +91,8 @@ const OLD_ITEM = { link: OLD_LINK, published: NOW - 7 * DAY };
 
 let calls;
 let logs;
+/** The pauses the check asked for between tries, in milliseconds. The tests do not really wait. */
+let waits;
 
 /**
  * Replaces fetch. Each of sermons, announcements, page and hook is the body
@@ -124,6 +127,10 @@ const logged = () => logs.join("\n");
 beforeEach(() => {
   logs = [];
   mock.method(console, "log", (line) => logs.push(String(line)));
+  waits = [];
+  mock.method(retry, "wait", async (ms) => {
+    waits.push(ms);
+  });
 });
 
 afterEach(() => {
@@ -238,11 +245,21 @@ describe("hourly content check", () => {
     });
 
     test("feeds that hold nothing usable", async () => {
-      stubFetch({ sermons: "<html>Sorry</html>", announcements: announcementFeed() });
+      stubFetch({ sermons: sermonFeed(), announcements: announcementFeed() });
       await run(HOURLY);
       assert.equal(rebuilds(), 0);
       assert.match(logged(), /no usable sermon recording/);
       assert.match(logged(), /no usable announcement/);
+    });
+
+    test("answers that are not feeds: an error page sent as a success, and a feed cut off part way", async () => {
+      // The cut-off feed still holds a whole item, which must not be taken for the newest.
+      const cutOff = announcementFeed({ link: NEW_LINK, published: NOW - HOUR }, OLD_ITEM).split(OLD_LINK)[0];
+      stubFetch({ sermons: "<html>Sorry</html>", announcements: cutOff });
+      await run(HOURLY);
+      assert.equal(rebuilds(), 0);
+      assert.match(logged(), /Sermon feed: the response is not the complete feed/);
+      assert.match(logged(), /Announcement feed: the response is not the complete feed/);
     });
 
     test("one feed down, the other item on the live site", async () => {
@@ -276,11 +293,134 @@ describe("hourly content check", () => {
     assert.equal(rebuilds(), 1);
   });
 
-  test("a failed read is tried once more", async () => {
-    stubFetch({ sermons: (attempt) => (attempt === 1 ? 503 : sermonFeed(OLD_SERMON)) });
-    await run(HOURLY);
-    assert.equal(calls.sermons.length, 2);
-    assert.match(logged(), /both are on the live site/);
+  describe("trying a read again", () => {
+    const newSermon = sermonFeed({ id: NEW_VIDEO, title: "2026-12-13 Sunday Service", published: NOW - HOUR }, OLD_SERMON);
+    const down = () => {
+      throw new TypeError("fetch failed");
+    };
+    /** Answers with each of `first` in turn, and with `then` from there on. */
+    const failing = (first, then) => (attempt) => {
+      const answer = attempt <= first.length ? first[attempt - 1] : then;
+      return typeof answer === "function" ? answer() : answer;
+    };
+
+    test("nothing failed: every address is read once, with no waiting and no rebuild", async () => {
+      stubFetch();
+      await run(HOURLY);
+      assert.deepEqual([calls.sermons.length, calls.announcements.length, calls.page.length], [1, 1, 1]);
+      assert.deepEqual(waits, []);
+      assert.equal(rebuilds(), 0);
+    });
+
+    test("a feed that fails once is read again after 10 seconds, and then checked as usual", async () => {
+      stubFetch({ sermons: failing([503], sermonFeed(OLD_SERMON)) });
+      await run(HOURLY);
+      assert.equal(calls.sermons.length, 2);
+      assert.deepEqual(waits, [10 * 1000]);
+      assert.match(logged(), /Sermon feed: could not be read \(Error: HTTP 503\); trying again in 10 s/);
+      assert.match(logged(), /both are on the live site/);
+      assert.equal(rebuilds(), 0);
+    });
+
+    test("a feed that comes back with a new item is acted on in the same run, with one rebuild", async () => {
+      stubFetch({ sermons: failing([503, down, "<html>Just a moment...</html>"], newSermon) });
+      await run(HOURLY);
+      assert.equal(calls.sermons.length, 4);
+      assert.deepEqual(waits, [10 * 1000, 30 * 1000, 120 * 1000]);
+      assert.match(logged(), new RegExp(`video ${NEW_VIDEO}.*NOT on the live site`));
+      assert.equal(rebuilds(), 1);
+    });
+
+    test("bad data is read again like a failed read: not a feed, cut off, or nothing usable in it", async () => {
+      const good = sermonFeed(OLD_SERMON);
+      for (const bad of ["<html>Sorry</html>", "", good.slice(0, good.indexOf("</entry>") + 8), sermonFeed()]) {
+        waits = [];
+        stubFetch({ sermons: failing([bad], good) });
+        await run(HOURLY);
+        assert.equal(calls.sermons.length, 2, bad);
+        assert.deepEqual(waits, [10 * 1000], bad);
+        assert.equal(rebuilds(), 0, bad);
+      }
+    });
+
+    test("only the read that failed is repeated", async () => {
+      stubFetch({ announcements: failing([500, 500], announcementFeed(OLD_ITEM)) });
+      await run(HOURLY);
+      assert.deepEqual([calls.sermons.length, calls.announcements.length, calls.page.length], [1, 3, 1]);
+      assert.deepEqual(waits, [10 * 1000, 30 * 1000]);
+    });
+
+    test("a feed that stays down is given up after 4 tries, and the other feed is still checked", async () => {
+      stubFetch({ sermons: 503, announcements: announcementFeed({ link: NEW_LINK, published: NOW - HOUR }) });
+      await run(HOURLY);
+      assert.equal(calls.sermons.length, 4);
+      assert.deepEqual(waits, [10 * 1000, 30 * 1000, 120 * 1000]);
+      assert.match(logged(), /Sermon feed: could not be read \(Error: HTTP 503\), after 4 tries/);
+      assert.equal(rebuilds(), 1);
+      assert.match(logged(), new RegExp(`Decision: rebuild \\(announcement ${NEW_LINK} missing\\)`));
+    });
+
+    test("feeds that stay down never cause a rebuild, however many runs go by", async () => {
+      stubFetch({ sermons: 503, announcements: down });
+      for (let hour = 0; hour < 24; hour++) await run(HOURLY, NOW + hour * HOUR);
+      assert.equal(rebuilds(), 0);
+      // With nothing to look for, the live page is not read at all.
+      assert.equal(calls.page.length, 0);
+      assert.match(logged(), /neither feed gave an item to check/);
+    });
+
+    test("the live page is read again too, with a new query string each time", async () => {
+      stubFetch({ sermons: newSermon, page: failing([502, homePage().slice(0, 60)], homePage({ videoId: NEW_VIDEO })) });
+      await run(HOURLY);
+      assert.equal(calls.page.length, 3);
+      assert.equal(new Set(calls.page.map((call) => call.url)).size, 3);
+      assert.ok(calls.page.every((call) => call.init.cache === "no-store"));
+      assert.deepEqual(waits, [10 * 1000, 30 * 1000]);
+      assert.equal(rebuilds(), 0);
+      assert.match(logged(), /both are on the live site/);
+    });
+
+    test("the live page is read after the feeds, so it is current when they took a while", async () => {
+      const order = [];
+      stubFetch({
+        sermons: failing([503, 503], newSermon),
+        page: () => {
+          order.push(`page after ${calls.sermons.length} sermon feed reads and ${waits.length} waits`);
+          return homePage({ videoId: NEW_VIDEO });
+        },
+      });
+      await run(HOURLY);
+      assert.deepEqual(order, ["page after 3 sermon feed reads and 2 waits"]);
+      assert.equal(rebuilds(), 0);
+    });
+
+    test("the loop guard still decides after a retry", async () => {
+      // Missing, but no longer new, and not a retry hour: the feed coming back on the second try changes nothing.
+      const stuck = sermonFeed({ id: NEW_VIDEO, title: "2026-12-13 Sunday Service", published: NOW - 2 * DAY }, OLD_SERMON);
+      stubFetch({ sermons: failing([503], stuck) });
+      await run(HOURLY);
+      assert.equal(rebuilds(), 0);
+      assert.match(logged(), /Decision: no rebuild this hour/);
+      await run(HOURLY, RETRY_HOUR);
+      assert.equal(rebuilds(), 1);
+    });
+
+    test("a run never calls the deploy hook more than once, whatever was retried", async () => {
+      stubFetch({
+        sermons: failing([down, 503], newSermon),
+        announcements: failing([500], announcementFeed({ link: NEW_LINK, published: NOW - HOUR })),
+        page: failing([503], homePage()),
+      });
+      await run(HOURLY);
+      assert.equal(rebuilds(), 1);
+    });
+
+    test("the pauses are the documented ones, and fit in a cron run with room to spare", () => {
+      assert.deepEqual(retry.delaysMs, [10 * 1000, 30 * 1000, 120 * 1000]);
+      // Feeds, then the page: each may use every pause and a 10-second timeout on every try.
+      const worstCase = 2 * (retry.delaysMs.reduce((sum, ms) => sum + ms, 0) + (retry.delaysMs.length + 1) * 10 * 1000);
+      assert.ok(worstCase < 10 * MINUTE, `${worstCase / MINUTE} minutes`);
+    });
   });
 
   describe("loop guard", () => {

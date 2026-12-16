@@ -10,34 +10,12 @@ import Video from '../components/Video.astro';
 import LatestAnnouncements from '../components/LatestAnnouncements.astro';
 import LatestSermon from '../components/LatestSermon.astro';
 import SisterChurchNote from '../components/SisterChurchNote.astro';
-import { site, service, ministries, mission, story, visitHref } from '../data/site';
+import { site, clips, ministries, mission, story, sundayMoments, visitHref } from '../data/site';
 import { getAnnouncements } from '../data/announcements';
 import { getLatestSermon } from '../data/sermons';
 
 // Neither feed read ever throws, so one being down cannot fail the other or the build.
 const [announcements, latestSermon] = await Promise.all([getAnnouncements(), getLatestSermon()]);
-
-/** A Sunday in three moments, each with one of the ambient clips. */
-const sundayMoments = [
-  {
-    base: '/media/welcome',
-    label: 'Welcome team greeting visitors',
-    title: 'A warm welcome',
-    text: 'From the moment you arrive, our team will be there to welcome you and help you feel at home.',
-  },
-  {
-    base: '/media/worship',
-    label: 'Sunday worship',
-    title: 'Worship together',
-    text: 'We sing together and hear from God’s Word. You’re welcome just as you are.',
-  },
-  {
-    base: '/media/refreshments',
-    label: 'Refreshments before and after service',
-    title: 'Stay a while',
-    text: service.refreshmentsNote,
-  },
-];
 ---
 
 <BaseLayout>
@@ -61,7 +39,7 @@ const sundayMoments = [
         sundayMoments.map((moment, index) => (
           <li>
             <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
-              <Video base={moment.base} label={moment.label} />
+              <Video {...moment.clip} />
             </div>
             <div class="mt-5 flex gap-4">
               <span
@@ -95,7 +73,7 @@ const sundayMoments = [
         <Rings class="absolute inset-0 h-full w-full" />
         {/* The clip is rounded itself, not clipped by its frame, so its pause button stays whole in the frame's corner. */}
         <div class="absolute inset-[14%]">
-          <Video base="/media/community" label="Community groups and fellowship" class="rounded-full" />
+          <Video {...clips.community} class="rounded-full" />
         </div>
       </div>
       <div>
@@ -162,7 +140,7 @@ const sundayMoments = [
                 Our weekly Sunday worship services are recorded and posted to our YouTube channel.
               </p>
               <div class="media-frame mt-5 aspect-video rounded-2xl">
-                <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
+                <Video {...clips.preaching} />
               </div>
               <p class="mt-3">
                 <a href="/sermons/" class="link-inline inline-block py-2">More sermons</a>

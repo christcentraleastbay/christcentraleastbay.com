@@ -6,6 +6,7 @@
 import { Image, getImage } from 'astro:assets';
 import congregation from '../assets/congregation.webp';
 import { site, service, schedule, visitHref } from '../data/site';
+import ExternalLink from './ExternalLink.astro';
 import Icon from './Icon.astro';
 import Rings from './Rings.astro';
 
@@ -66,7 +67,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
               Location
             </dt>
             <dd class="text-lg font-semibold text-balance">
-              <a href={service.mapsUrl} class="link-inline">{service.address}</a>
+              <ExternalLink href={service.mapsUrl} class="link-inline">{service.address}</ExternalLink>
             </dd>
           </div>
           <div class="relative min-h-11 pl-15">
@@ -106,7 +107,8 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
         {/*
           Shown at most 1104 CSS px wide (the max-w-6xl column less its padding), so the
           widest file is twice that for high-density screens; `width` is the 1x fallback.
-          It is near the top of the page, so it loads eagerly. The link's name is the alt
+          It is near the top of the page and the largest thing on it, so it loads eagerly
+          and ahead of the page's other images (fetchpriority). The link's name is the alt
           text followed by the hidden "(view larger)".
         */}
         <Image
@@ -118,6 +120,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
           format="webp"
           quality={85}
           loading="eager"
+          fetchpriority="high"
           decoding="async"
           class="block h-auto w-full"
         />{' '}

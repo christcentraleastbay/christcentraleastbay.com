@@ -40,8 +40,15 @@ prose lives in `src/pages/*.astro`. Shared layout is in `src/layouts/BaseLayout.
 and `src/components/`.
 
 Images and optimized video assets live in `public/images/` and `public/media/`;
-Astro copies them into `dist/` during the build. Path-level redirects belong in
-`public/_redirects`.
+Astro copies them into `dist/` during the build. Photos that Astro resizes for
+each screen (the congregation and staff photos) live in `src/assets/`.
+Path-level redirects belong in `public/_redirects`.
+
+Links to other websites open in a new tab and are written with
+`src/components/ExternalLink.astro`; links within the site are plain `<a>`
+elements. Button labels are in sentence case. `AGENTS.md` has these
+conventions, the encoding settings for the video clips, and the rules for
+images.
 
 ## Service schedule changes
 
@@ -127,10 +134,10 @@ same announcements and are as current as the last build.
 - **The link to the newest email must stay on the home page.** The rebuild
   Worker (see below) looks for that link in the live home page to decide
   whether the site needs rebuilding. `src/components/LatestAnnouncements.astro`
-  writes it in every case in which the feed was read. The Worker picks the
-  newest email by the same rules as `parseFeed()` in
-  `src/data/announcements.ts`, so a change to those rules has to be made in
-  both places.
+  writes it in every case in which the feed was read. Which emails count, and
+  which is the newest, is decided by `churchEmails()` in
+  `src/data/feed-rules.ts`, which the site and the Worker both import, so
+  the rules are written once. After changing them, redeploy the Worker.
 
 The newest announcement and the latest sermon must both stay on the home page:
 it is the page the rebuild Worker reads to decide whether a rebuild is due.
@@ -149,7 +156,9 @@ last build.
 - **Only sermon recordings count.** The feed holds the channel's 15 or so most
   recent videos of every kind. A video is used only if its title starts with a
   date and "Sunday Service", for example `2026-12-06 Sunday Service`. A
-  recording titled any other way is not picked up.
+  recording titled any other way is not picked up. The rule is
+  `sermonRecordings()` in `src/data/feed-rules.ts`, which the rebuild Worker
+  imports too.
 - **The date comes from the title.** Recordings are uploaded days after the
   service, so the card shows the date in the title, not the upload time, and
   the newest of those dates is the latest sermon. The feed names no speaker or
@@ -276,7 +285,8 @@ and service times stays current. It runs on three schedules:
 - **Every hour** it checks the YouTube and Mailchimp feeds against the live
   home page, and rebuilds only if the newest sermon recording or the newest
   announcement is not on the page yet. A new one normally appears within
-  about an hour of being published.
+  about an hour of being published. A feed that cannot be read is tried again
+  a few times over the next minutes, not left for the next hour.
 - **Every Wednesday evening** (Pacific time) it rebuilds whatever has
   happened. This is the safety net for anything the hourly check missed, and
   it keeps the Sunday dates current, so there is no separate monthly rebuild.

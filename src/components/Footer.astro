@@ -1,5 +1,6 @@
 ---
 import { site, service, schedule, contact, nav, memberNav, visitHref } from '../data/site';
+import ExternalLink from './ExternalLink.astro';
 import Rings from './Rings.astro';
 import SocialIcon from './SocialIcon.astro';
 
@@ -30,7 +31,7 @@ const link = 'underline decoration-white/30 underline-offset-4 hover:text-accent
       <h2 class={heading}>Join us {service.day}s</h2>
       {schedule.variants.map((v) => (<p class:list={['mt-3 font-semibold text-white', v.toggleClass]}>{v.times}</p>))}
       <p class="mt-1 text-balance">
-        <a href={service.mapsUrl} class={link}>{service.address}</a>
+        <ExternalLink href={service.mapsUrl} class={link}>{service.address}</ExternalLink>
       </p>
       {schedule.variants.map((v) => (<p class:list={['mt-1 text-stone-400', v.toggleClass]}>{v.kidsNote}</p>))}
     </div>
@@ -42,26 +43,27 @@ const link = 'underline decoration-white/30 underline-offset-4 hover:text-accent
         <a href={`mailto:${contact.email}`} class:list={[link, 'break-words']}>{contact.email}</a>
       </p>
       <p class="mt-2">
-        <a href={contact.instagramUrl} class="group inline-flex items-center gap-1.5 hover:text-accent-200">
+        <ExternalLink href={contact.instagramUrl} class="group inline-flex items-center gap-1.5 hover:text-accent-200">
           <SocialIcon name="instagram" class="h-4 w-4" />
           <span class="underline decoration-white/30 underline-offset-4 group-hover:decoration-accent-200">Instagram</span>
-        </a>
+        </ExternalLink>
       </p>
       <p class="mt-1">
-        <a href={contact.youtubeUrl} class="group inline-flex items-center gap-1.5 hover:text-accent-200">
+        <ExternalLink href={contact.youtubeUrl} class="group inline-flex items-center gap-1.5 hover:text-accent-200">
           <SocialIcon name="youtube" class="h-4 w-4" />
           <span class="underline decoration-white/30 underline-offset-4 group-hover:decoration-accent-200">YouTube</span>
-        </a>
+        </ExternalLink>
       </p>
     </div>
 
     <nav class="text-sm" aria-labelledby="footer-explore">
       <h2 id="footer-explore" class={heading}>Explore</h2>
-      <ul class="mt-3 space-y-1.5">
+      {/* Each link is 28px tall (its 20px line and 4px of padding above and below), over the 24px a tap target needs, and the rows touch, so the list keeps its rhythm. */}
+      <ul class="mt-2">
         {
           explore.map((item) => (
             <li>
-              <a href={item.href} class="hover:text-accent-200 hover:underline hover:underline-offset-4">
+              <a href={item.href} class="inline-block py-1 hover:text-accent-200 hover:underline hover:underline-offset-4">
                 {item.label}
               </a>
             </li>

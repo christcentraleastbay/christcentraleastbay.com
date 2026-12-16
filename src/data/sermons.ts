@@ -3,17 +3,10 @@
 // feed cannot be read, or holds no sermon, getRecentSermons() returns an empty
 // list and getLatestSermon() null, and the pages show the preaching clip
 // instead, so a YouTube outage never fails a build.
-import { mentionsExcludedName } from './excluded-name.mjs';
 import { fetchFeed } from './feed';
+import { SERMON_FEED_URL, sermonRecordings } from './feed-rules.ts';
 import { service } from './site';
-import { text } from './xml';
 
-const FEED_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q';
-
-// Sermon recordings are titled like "2026-12-06 Sunday Service". The channel's
-// other videos (VBS, festivals, intros) do not follow this pattern and are left out.
-const SERMON_TITLE = /^(\d{4})-(\d{2})-(\d{2})\s+Sunday Service/i;
-const VIDEO_ID = /^[\w-]{11}$/;
 // The card's title. Whatever follows "Sunday Service" in a video's title is not shown.
 const CARD_TITLE = 'Sunday Service';
 
@@ -47,69 +40,31 @@ const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
 });
 
 /**
- * Tomorrow's calendar date in Pacific time, as YYYY-MM-DD. Pacific and not UTC,
- * because UTC is already a day ahead during a Pacific evening, when the weekly
- * rebuild runs.
+ * The feed's sermon recordings as the pages show them, newest service first.
+ * Which videos count, and their order, is decided by sermonRecordings() in
+ * feed-rules.ts, which the rebuild Worker uses too.
  */
-function tomorrowInPacific() {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: service.timeZone,
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-  }).formatToParts(new Date());
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  // Date.UTC carries a day past the end of a month into the next month.
-  return new Date(Date.UTC(part('year'), part('month') - 1, part('day') + 1)).toISOString().slice(0, 10);
-}
-
-function parseFeed(xml: string) {
-  // A title dated later than tomorrow is a typo, and would otherwise stay on top as the "latest".
-  const latestAllowed = tomorrowInPacific();
-  const found: { sermon: Sermon; published: number }[] = [];
-  for (const [, entry] of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
-    // The entry's own tags come before <media:group>, which holds the description.
-    const head = entry.split('<media:group>')[0];
-    const videoId = text(head, 'yt:videoId');
-    const fullTitle = text(head, 'title');
-    const match = fullTitle.match(SERMON_TITLE);
-    if (!match || !VIDEO_ID.test(videoId)) continue;
-    // Checked against the video's own title and description, although neither is shown,
-    // and the video ID, which is the one part of the entry that reaches the page.
-    if (mentionsExcludedName(fullTitle, text(entry, 'media:description'), videoId)) continue;
-
-    // The date shown is the service date in the title, not the upload time,
-    // because recordings are uploaded days later. It is a calendar date with
+function parseFeed(xml: string): Sermon[] {
+  return sermonRecordings(xml, new Date()).map(({ videoId, date }) => {
+    // The date shown is the service date in the title. It is a calendar date with
     // no time, so it is placed at noon UTC, which is the same day in Pacific time.
-    const [, year, month, day] = match;
-    const date = `${year}-${month}-${day}`;
-    const noon = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
-    // Skip dates that do not exist, such as 2026-02-30.
-    if (noon.toISOString().slice(0, 10) !== date || date > latestAllowed) continue;
-
-    found.push({
-      sermon: {
-        title: CARD_TITLE,
-        date,
-        dateLabel: dateFormatter.format(noon),
-        shortDateLabel: shortDateFormatter.format(noon),
-        // Only the checked video ID is taken from the feed; the URLs are built here.
-        watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
-        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
-        thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-      },
-      published: Date.parse(text(head, 'published')) || 0,
-    });
-  }
-  // Newest service first; two recordings of one service are ordered by upload time.
-  return found
-    .sort((a, b) => b.sermon.date.localeCompare(a.sermon.date) || b.published - a.published)
-    .map(({ sermon }) => sermon);
+    const noon = new Date(`${date}T12:00:00Z`);
+    return {
+      title: CARD_TITLE,
+      date,
+      dateLabel: dateFormatter.format(noon),
+      shortDateLabel: shortDateFormatter.format(noon),
+      // Only the checked video ID is taken from the feed; the URLs are built here.
+      watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+      thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    };
+  });
 }
 
 async function readSermons(): Promise<Sermon[]> {
   try {
-    const sermons = parseFeed(await fetchFeed(FEED_URL, 'sermons'));
+    const sermons = parseFeed(await fetchFeed(SERMON_FEED_URL, 'sermons'));
     if (sermons.length === 0) throw new Error('no usable entries');
     return sermons;
   } catch (err) {

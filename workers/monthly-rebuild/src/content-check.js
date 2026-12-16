@@ -1,35 +1,46 @@
 // The hourly content check: is the newest sermon recording or the newest
 // announcement missing from the live home page?
 //
-// The site picks both when it is built (src/data/sermons.ts and
-// src/data/announcements.ts at the repository root). This file picks them the
-// same way, so the Worker asks for a rebuild only for an item the build would
-// actually show. The two small helpers that can be shared are imported from
-// the site's own source. The selection loops cannot be (those files pull in
-// the rest of the site's data), so newestSermon() and newestAnnouncement()
-// repeat them.
-//
-// KEEP IN SYNC: when the selection rules in src/data/sermons.ts or
-// src/data/announcements.ts change, change them here too. If the two drift
-// apart, the worst outcomes are a new item that waits for the weekly rebuild,
-// or rebuilds that change nothing, which the loop guard below keeps to a few
-// a day.
+// The site picks both when it is built. The rules for that (which videos and
+// emails count, and which is the newest) are in src/data/feed-rules.ts at the
+// root of the repository, with the feeds' addresses. The site and this Worker
+// both import that file, so the Worker asks for a rebuild only for an item
+// the build would actually show. Wrangler bundles it into the Worker along
+// with the two small files it uses (xml.ts and excluded-name.mjs).
 
-import { mentionsExcludedName } from "../../../src/data/excluded-name.mjs";
-import { text } from "../../../src/data/xml.ts";
+import {
+  ANNOUNCEMENT_FEED_URL,
+  SERMON_FEED_URL,
+  churchEmails,
+  sermonRecordings,
+} from "../../../src/data/feed-rules.ts";
+import { decodeEntities } from "../../../src/data/xml.ts";
 
-// The same feeds the site reads (FEED_URL in sermons.ts and announcements.ts).
-export const SERMON_FEED_URL = "https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q";
-export const ANNOUNCEMENT_FEED_URL = "https://us10.campaign-archive.com/feed?u=047ff9e9e2b1f27e6c0fdcbfd&id=56bf90e0d1";
+export { ANNOUNCEMENT_FEED_URL, SERMON_FEED_URL };
 export const SITE_URL = "https://www.christcentraleastbay.com/";
 
-// service.timeZone in src/data/site.ts.
-const TIME_ZONE = "America/Los_Angeles";
-
-// Same as src/data/feed.ts: a failed read is tried once more, and each
-// attempt has 10 seconds, which also covers reading the body.
-const ATTEMPTS = 2;
+// Each attempt at a read has 10 seconds, which also covers reading the body.
 const TIMEOUT_MS = 10000;
+
+// A read that fails, or that brings back something other than what was asked
+// for, is tried again within the same run: after 10 seconds, then 30 seconds,
+// then 2 minutes. YouTube's feed in particular fails now and then for a
+// moment, and without this a new sermon would wait for the next hour's run.
+// With the timeouts that is at most about 3 and a half minutes for the feeds
+// and the same again for the live page, well inside the 15 minutes a cron run
+// may take; the waiting uses no CPU time. After the last try the read is given
+// up until the next hourly run.
+//
+// Trying a read again cannot cause a rebuild by itself. The decision is made
+// once per run, after the reads, by the same rules whether or not anything
+// was retried, so a run still calls the deploy hook at most once.
+//
+// `wait` is here so the tests can replace it and not really wait.
+export const retry = {
+  delaysMs: [10 * 1000, 30 * 1000, 120 * 1000],
+  /** @param {number} ms */
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
 
 // The loop guard. A rebuild does not always put the missing item on the site:
 // the build can fail, or the site can leave the item out for a reason this
@@ -66,22 +77,7 @@ export function isContentCheckCron(cron) {
   return cron.trim().split(/\s+/)[1]?.includes("*") ?? false;
 }
 
-// --- The newest sermon: mirrors parseFeed() in src/data/sermons.ts ---
-
-const SERMON_TITLE = /^(\d{4})-(\d{2})-(\d{2})\s+Sunday Service/i;
-const VIDEO_ID = /^[\w-]{11}$/;
-
-/** Tomorrow's calendar date in Pacific time, as YYYY-MM-DD. Mirrors tomorrowInPacific() in sermons.ts. */
-function tomorrowInPacific(now) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
-  const part = (type) => Number(parts.find((p) => p.type === type)?.value);
-  return new Date(Date.UTC(part("year"), part("month") - 1, part("day") + 1)).toISOString().slice(0, 10);
-}
+// --- The newest of each, by the site's own rules (src/data/feed-rules.ts) ---
 
 /**
  * The sermon recording the site would show, or null if the feed has none.
@@ -91,30 +87,8 @@ function tomorrowInPacific(now) {
  * @returns {{ videoId: string, date: string, published: number } | null}
  */
 export function newestSermon(xml, now) {
-  const latestAllowed = tomorrowInPacific(now);
-  const found = [];
-  for (const [, entry] of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
-    const head = entry.split("<media:group>")[0];
-    const videoId = text(head, "yt:videoId");
-    const fullTitle = text(head, "title");
-    const match = fullTitle.match(SERMON_TITLE);
-    if (!match || !VIDEO_ID.test(videoId)) continue;
-    if (mentionsExcludedName(fullTitle, text(entry, "media:description"), videoId)) continue;
-
-    const [, year, month, day] = match;
-    const date = `${year}-${month}-${day}`;
-    const noon = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
-    // Dates that do not exist, and dates later than tomorrow, are skipped.
-    if (noon.toISOString().slice(0, 10) !== date || date > latestAllowed) continue;
-
-    found.push({ videoId, date, published: Date.parse(text(head, "published")) || 0 });
-  }
-  // Newest service first; two recordings of one service are ordered by upload time.
-  found.sort((a, b) => b.date.localeCompare(a.date) || b.published - a.published);
-  return found[0] ?? null;
+  return sermonRecordings(xml, now)[0] ?? null;
 }
-
-// --- The newest announcement: mirrors parseFeed() in src/data/announcements.ts ---
 
 /**
  * The announcement the site would list first, or null if the feed has none.
@@ -123,46 +97,15 @@ export function newestSermon(xml, now) {
  * @returns {{ href: string, published: number } | null}
  */
 export function newestAnnouncement(xml) {
-  const items = [];
-  for (const [, body] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
-    // Drop the description (the whole email's HTML), as the site does.
-    const item = body.replace(/<description>[\s\S]*?<\/description>/, "");
-    const title = text(item, "title");
-    const date = new Date(text(item, "pubDate"));
-    let url;
-    try {
-      url = new URL(text(item, "link"));
-    } catch {
-      continue;
-    }
-    const trusted = url.protocol === "https:" && /(^|\.)mailchi\.mp$/.test(url.hostname);
-    if (!title || !trusted || Number.isNaN(date.getTime())) continue;
-    if (mentionsExcludedName(title, url.href)) continue;
-    items.push({ href: url.href, published: date.getTime() });
-  }
-  items.sort((a, b) => b.published - a.published);
-  return items[0] ?? null;
+  const newest = churchEmails(xml)[0];
+  return newest ? { href: newest.href, published: newest.date.getTime() } : null;
 }
 
 // --- Is it on the live page? ---
 
 // The page's HTML writes "&" in a link as "&amp;" or "&#38;" and so on, so
-// the page is decoded before a link is looked for in it.
-const NAMED = new Map([
-  ["amp", "&"],
-  ["lt", "<"],
-  ["gt", ">"],
-  ["quot", '"'],
-  ["apos", "'"],
-]);
-
-function decodeEntities(html) {
-  return html.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code) => {
-    if (code[0] !== "#") return NAMED.get(code.toLowerCase()) ?? match;
-    const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1));
-    return point <= 0x10ffff ? String.fromCodePoint(point) : match;
-  });
-}
+// the page is decoded (decodeEntities() in src/data/xml.ts) before a link is
+// looked for in it.
 
 /** Whether the page mentions this video ID as a whole ID, not as part of a longer one. */
 export function pageHasVideoId(html, videoId) {
@@ -182,36 +125,83 @@ export function pageHasLink(html, href) {
 
 // --- Reading the feeds and the live page ---
 
-/** The body as text, or null (after a log line) if it could not be read. Never throws. */
-async function readText(url, label, init = {}) {
+/** Thrown for a body that was read but is not what was asked for. The message goes in the log. */
+class Unusable extends Error {}
+
+/**
+ * Reads one address and hands its body to `use`, trying again after a pause
+ * (see `retry` above) when the read fails or `use` throws. Returns what `use`
+ * returned, or null, after a log line, once the tries are used up. Never throws.
+ *
+ * @template T
+ * @param {string} label For the log.
+ * @param {(attempt: number) => string} address The address for each attempt, counted from 1.
+ * @param {(body: string) => T} use Takes what the check needs from the body, or throws Unusable.
+ * @param {RequestInit} [init]
+ * @returns {Promise<T | null>}
+ */
+async function read(label, address, use, init = {}) {
   for (let attempt = 1; ; attempt++) {
+    let problem;
     try {
-      const res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const res = await fetch(address(attempt), { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.text();
+      return use(await res.text());
     } catch (err) {
-      if (attempt >= ATTEMPTS) {
-        console.log(`${label}: could not be read (${err})`);
-        return null;
-      }
+      problem = err instanceof Unusable ? err.message : `could not be read (${err})`;
     }
+    const delay = retry.delaysMs[attempt - 1];
+    if (delay === undefined) {
+      console.log(`${label}: ${problem}${attempt > 1 ? `, after ${attempt} tries` : ""}`);
+      return null;
+    }
+    console.log(`${label}: ${problem}; trying again in ${delay / 1000} s`);
+    await retry.wait(delay);
   }
 }
 
-async function readLivePage(now) {
+/**
+ * The newest item in a feed, or null if the feed could not be read or has
+ * none. An error page sent with status 200, and a feed that was cut off, lack
+ * the feed's closing tag: they are read again like any failed read, and never
+ * searched for items. A whole feed with nothing usable in it is read again too.
+ *
+ * @template T
+ * @param {string} label
+ * @param {string} url
+ * @param {string} closingTag
+ * @param {(xml: string) => T | null} newest
+ * @param {string} kind What the feed should hold, for the log.
+ */
+function readNewest(label, url, closingTag, newest, kind) {
+  return read(label, () => url, (xml) => {
+    if (!xml.includes(closingTag)) throw new Unusable("the response is not the complete feed");
+    const item = newest(xml);
+    if (!item) throw new Unusable(`no usable ${kind}`);
+    return item;
+  });
+}
+
+/** The live home page's HTML, or null if it could not be read. */
+function readLivePage(now) {
   // HTML is not kept in Cloudflare's cache by default, and the site sends it
   // with "max-age=0, must-revalidate". "no-store" and a query string that is
-  // new on every run make sure of a current copy even if a cache rule is
-  // added to the zone one day. The site ignores the query string.
-  const html = await readText(`${SITE_URL}?rebuild-check=${now.getTime()}`, "Live page", { cache: "no-store" });
-  if (html === null) return null;
-  // A cut-off page, or some other page answering at this address, must not
-  // look like a home page with everything missing.
-  if (!html.includes("</html>") || !html.includes(SITE_URL)) {
-    console.log("Live page: the response is not the complete home page");
-    return null;
-  }
-  return html;
+  // new on every run and every try make sure of a current copy even if a
+  // cache rule is added to the zone one day. The site ignores the query string.
+  const address = (attempt) => `${SITE_URL}?rebuild-check=${now.getTime()}${attempt > 1 ? `-${attempt}` : ""}`;
+  return read(
+    "Live page",
+    address,
+    (html) => {
+      // A cut-off page, or some other page answering at this address, must not
+      // look like a home page with everything missing.
+      if (!html.includes("</html>") || !html.includes(SITE_URL)) {
+        throw new Unusable("the response is not the complete home page");
+      }
+      return html;
+    },
+    { cache: "no-store" },
+  );
 }
 
 // --- The check ---
@@ -224,7 +214,7 @@ function age(item, now) {
 }
 
 /**
- * Reads both feeds and the live home page.
+ * Reads both feeds, and then the live home page.
  *
  * Returns a short reason when the site should be rebuilt, or null when it
  * should not. A feed or a page that cannot be read never counts as a reason:
@@ -235,16 +225,17 @@ function age(item, now) {
  * @returns {Promise<string | null>}
  */
 export async function contentCheck(now) {
-  const [sermonXml, announcementXml, html] = await Promise.all([
-    readText(SERMON_FEED_URL, "Sermon feed"),
-    readText(ANNOUNCEMENT_FEED_URL, "Announcement feed"),
-    readLivePage(now),
+  const [sermon, announcement] = await Promise.all([
+    readNewest("Sermon feed", SERMON_FEED_URL, "</feed>", (xml) => newestSermon(xml, now), "sermon recording"),
+    readNewest("Announcement feed", ANNOUNCEMENT_FEED_URL, "</rss>", newestAnnouncement, "announcement"),
   ]);
-
-  const sermon = sermonXml === null ? null : newestSermon(sermonXml, now);
-  if (sermonXml !== null && !sermon) console.log("Sermon feed: no usable sermon recording");
-  const announcement = announcementXml === null ? null : newestAnnouncement(announcementXml);
-  if (announcementXml !== null && !announcement) console.log("Announcement feed: no usable announcement");
+  if (!sermon && !announcement) {
+    console.log("Decision: no rebuild (neither feed gave an item to check)");
+    return null;
+  }
+  // Read last, so it is as current as it can be when it is compared with the
+  // feeds, however long they took.
+  const html = await readLivePage(now);
 
   const items = [];
   if (sermon) {
@@ -269,10 +260,6 @@ export async function contentCheck(now) {
   }
   for (const item of items) {
     console.log(`Newest ${item.name}, ${age(item, now)}: ${item.onPage ? "on the live site" : "NOT on the live site"}`);
-  }
-  if (items.length === 0) {
-    console.log("Decision: no rebuild (neither feed gave an item to check)");
-    return null;
   }
 
   const missing = items.filter((item) => !item.onPage);

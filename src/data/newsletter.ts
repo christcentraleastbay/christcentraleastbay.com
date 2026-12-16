@@ -28,6 +28,8 @@
 // enough for Mailchimp's machine-written markup, and anything unexpected
 // leads to fewer graphics, never to an error.
 
+import { decodeEntities } from './xml.ts';
+
 export interface NewsletterGraphic {
   /** The image's address on Mailchimp's CDN, always https. */
   src: string;
@@ -63,30 +65,6 @@ const FILE_NAME_ALT = /\.(avif|bmp|gif|heic|jpe?g|png|svg|tiff?|webp)$|^(image|i
 
 // A tag's attributes may hold ">" inside quotes, so the quoted parts are matched whole.
 const TAG = /<(\/?)(a|img|h[1-6])\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
-
-const entities = new Map([
-  ['amp', '&'],
-  ['lt', '<'],
-  ['gt', '>'],
-  ['quot', '"'],
-  ['apos', "'"],
-  ['nbsp', ' '],
-  ['lsquo', '‘'],
-  ['rsquo', '’'],
-  ['ldquo', '“'],
-  ['rdquo', '”'],
-  ['ndash', '–'],
-  ['mdash', '—'],
-  ['hellip', '…'],
-]);
-
-function decodeEntities(text: string) {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
-    if (code[0] !== '#') return entities.get(code.toLowerCase()) ?? match;
-    const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1));
-    return point <= 0x10ffff ? String.fromCodePoint(point) : match;
-  });
-}
 
 /** The value of one attribute from a tag's attribute text, entities decoded; '' if absent. */
 function attribute(attributes: string, name: string) {

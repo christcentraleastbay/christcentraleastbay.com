@@ -3,11 +3,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import Section from '../components/Section.astro';
 import CTA from '../components/CTA.astro';
+import ExternalLink from '../components/ExternalLink.astro';
 import Icon from '../components/Icon.astro';
 import Video from '../components/Video.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SisterChurchNote from '../components/SisterChurchNote.astro';
-import { service, schedule, contact, ministries } from '../data/site';
+import { service, schedule, contact, ministries, sundayMoments } from '../data/site';
 
 const kidsMinistry = ministries.find((m) => m.id === 'kids');
 ---
@@ -78,7 +79,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
                 Location
               </dt>
               <dd class="mt-1 text-stone-600 dark:text-stone-300">
-                <a href={service.mapsUrl} class="link-inline">{service.address}</a>
+                <ExternalLink href={service.mapsUrl} class="link-inline">{service.address}</ExternalLink>
                 <br />
                 {service.locationNote}
               </dd>
@@ -120,9 +121,9 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
             {' '}Arriving early gives you ample time to find street parking and grab refreshments
             before entering the service.
           </p>
-          <a href={service.mapsUrl} target="_blank" rel="noopener noreferrer" class="btn mt-6">
-            Get Directions
-          </a>
+          <ExternalLink href={service.mapsUrl} class="btn mt-6">
+            Get directions
+          </ExternalLink>
         </aside>
       </div>
 
@@ -138,33 +139,29 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
   {/* A first Sunday in three steps, each with one of the ambient clips */}
   <Section id="expect" eyebrow="Your first Sunday" heading="What to expect">
     <ol class="mt-10 grid gap-8 sm:grid-cols-3 sm:gap-5 lg:gap-8">
-      <li>
-        <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
-          <Video base="/media/welcome" label="Welcome team greeting visitors" />
-        </div>
-        <h3 class="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">A warm welcome</h3>
-        <p class="mt-1 leading-relaxed text-stone-600 dark:text-stone-300">
-          From the moment you arrive, our team will be there to welcome you and help you feel at
-          home. {service.locationNote}
-        </p>
-      </li>
-      <li>
-        <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
-          <Video base="/media/worship" label="Sunday service" />
-        </div>
-        <h3 class="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">Worship together</h3>
-        <p class="mt-1 leading-relaxed text-stone-600 dark:text-stone-300">
-          Want to know the songs before you come?{' '}
-          <a href="/this-week/#songs" class="link-inline">Listen to this Sunday’s worship songs</a>.
-        </p>
-      </li>
-      <li>
-        <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
-          <Video base="/media/refreshments" label="Refreshments before and after service" />
-        </div>
-        <h3 class="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">Stay a while</h3>
-        <p class="mt-1 leading-relaxed text-stone-600 dark:text-stone-300">{service.refreshmentsNote}</p>
-      </li>
+      {
+        sundayMoments.map((moment) => (
+          <li>
+            <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
+              <Video {...moment.clip} />
+            </div>
+            <h3 class="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">{moment.title}</h3>
+            <p class="mt-1 leading-relaxed text-stone-600 dark:text-stone-300">
+              {/* The moments and their clips are in site.ts. This page says where to go, and points to the songs. */}
+              {moment.id === 'welcome' && `${moment.text} ${service.locationNote}`}
+              {
+                moment.id === 'worship' && (
+                  <>
+                    Want to know the songs before you come?{' '}
+                    <a href="/this-week/#songs" class="link-inline">Listen to this Sunday’s worship songs</a>.
+                  </>
+                )
+              }
+              {moment.id === 'refreshments' && moment.text}
+            </p>
+          </li>
+        ))
+      }
     </ol>
   </Section>
 
@@ -193,7 +190,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
     </div>
   </Section>
 
-  <CTA heading="Have a question before you visit?" buttonLabel="Contact Us" buttonHref={`mailto:${contact.email}`}>
+  <CTA heading="Have a question before you visit?" buttonLabel="Contact us" buttonHref={`mailto:${contact.email}`}>
     Email us at {contact.email} — we’d love to help.
   </CTA>
 </BaseLayout>

@@ -3,10 +3,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import Section from '../components/Section.astro';
 import CTA from '../components/CTA.astro';
+import ExternalLink from '../components/ExternalLink.astro';
 import Icon from '../components/Icon.astro';
 import Video from '../components/Video.astro';
 import LatestSermon from '../components/LatestSermon.astro';
-import { contact } from '../data/site';
+import { clips, contact } from '../data/site';
 import { getRecentSermons } from '../data/sermons';
 
 // Read from the YouTube channel feed at build time; empty if the feed was unavailable.
@@ -23,7 +24,7 @@ const [latest, ...earlier] = await getRecentSermons();
       Our weekly Sunday worship services are recorded and posted to our YouTube channel.
     </p>
     <p class="mt-8">
-      <a href={contact.youtubeUrl} class="btn px-8 py-3.5 text-base">Watch on YouTube</a>
+      <ExternalLink href={contact.youtubeUrl} class="btn px-8 py-3.5 text-base">Watch on YouTube</ExternalLink>
     </p>
   </PageHeader>
 
@@ -35,7 +36,7 @@ const [latest, ...earlier] = await getRecentSermons();
           <LatestSermon sermon={latest} headingLevel="h2" />
         ) : (
           <div class="media-frame aspect-video">
-            <Video base="/media/preaching" label="Preaching at Christ Central East Bay" />
+            <Video {...clips.preaching} />
           </div>
         )
       }
@@ -49,7 +50,7 @@ const [latest, ...earlier] = await getRecentSermons();
         <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {earlier.map((sermon) => (
             <li>
-              <a
+              <ExternalLink
                 href={sermon.watchUrl}
                 class="card group flex items-center overflow-hidden transition-shadow hover:shadow-lg focus-visible:outline-2 sm:block focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
               >
@@ -74,14 +75,14 @@ const [latest, ...earlier] = await getRecentSermons();
                     <Icon name="arrow" class="h-5 w-5" />
                   </span>
                 </span>
-              </a>
+              </ExternalLink>
             </li>
           ))}
         </ul>
         <p class="mt-8">
-          <a href={`${contact.youtubeUrl}/videos`} class="link-inline inline-flex items-center gap-1.5 py-2">
+          <ExternalLink href={`${contact.youtubeUrl}/videos`} class="link-inline inline-flex items-center gap-1.5 py-2">
             More sermons on YouTube <Icon name="arrow" class="h-4 w-4" />
-          </a>
+          </ExternalLink>
         </p>
       </Section>
     )

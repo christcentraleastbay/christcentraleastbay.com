@@ -1,6 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Section from '../components/Section.astro';
+import { nav, visitHref } from '../data/site';
+
+// The site's pages, for a visitor whose link led nowhere: the Visit page and the header's links.
+const pages = [{ label: 'Visit', href: visitHref }, ...nav];
 ---
 
 <BaseLayout title="Page Not Found" description="The page you're looking for doesn't exist." noindex>
@@ -16,7 +20,25 @@ import Section from '../components/Section.astro';
       href="/"
       class="btn mt-8"
     >
-      Back to Home
+      Back to home
     </a>
+    {/* The same pills as the "On this page" links under a page's heading (PageHeader.astro). */}
+    <nav aria-labelledby="not-found-pages" class="mt-10">
+      <p id="not-found-pages" class="text-stone-600 dark:text-stone-300">Or go straight to one of our pages:</p>
+      <ul class="mt-4 flex flex-wrap justify-center gap-2">
+        {
+          pages.map((page) => (
+            <li>
+              <a
+                href={page.href}
+                class="inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-800 ring-1 ring-stone-300 transition-colors hover:bg-accent-100 hover:ring-accent-300 dark:bg-stone-800 dark:text-stone-100 dark:ring-stone-600 dark:hover:bg-stone-700"
+              >
+                {page.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
   </Section>
 </BaseLayout>
