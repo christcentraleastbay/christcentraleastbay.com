@@ -1,0 +1,137 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Section from '../components/Section.astro';
+import Icon from '../components/Icon.astro';
+import LatestAnnouncements from '../components/LatestAnnouncements.astro';
+import NewsletterSignup from '../components/NewsletterSignup.astro';
+import WorshipPlaylist from '../components/WorshipPlaylist.astro';
+import { links } from '../data/site';
+import { getAnnouncements } from '../data/announcements';
+import { getLatestSermon } from '../data/sermons';
+
+// Both are read from their feeds at build time; neither read ever throws.
+const [announcements, latestSermon] = await Promise.all([getAnnouncements(), getLatestSermon()]);
+---
+
+<BaseLayout
+  title="This Week"
+  description="This week at Christ Central East Bay: the latest announcements, this Sunday's worship songs, the newsletter, and links for members."
+>
+  <PageHeader
+    eyebrow="This week"
+    heading="Catch up, and get ready for Sunday"
+    anchors={[
+      { label: 'Announcements', href: '#announcements' },
+      { label: 'Sunday’s songs', href: '#songs' },
+      { label: 'Newsletter', href: '#newsletter' },
+      { label: 'Reimbursements', href: '#reimbursements' },
+    ]}
+  >
+    <p>For the church family: what’s happening, what we’re singing, and the links you need.</p>
+  </PageHeader>
+
+  <Section tinted>
+    <div class="grid gap-6 lg:grid-cols-12">
+      {/*
+        Latest announcements — the newest church email's graphics as a carousel; a list of the
+        6 latest emails if it has none, and only the archive link if the feed was unavailable.
+        min-w-0 lets the card be narrower than the carousel's strip of slides. The strip runs to
+        the card's edges, so its side margins (bleed) match the card's padding. The card is seven
+        of the page's twelve columns from lg up, which is never more than 634 px.
+      */}
+      <div id="announcements" class="card min-w-0 scroll-mt-24 p-5 sm:p-7 lg:col-span-7">
+        <p class="eyebrow">Church news</p>
+        <h2 class="mt-2 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl dark:text-stone-50">
+          Latest announcements
+        </h2>
+        <LatestAnnouncements announcements={announcements} columnWidth={634} bleed="-mx-5 sm:-mx-7" listLimit={6} />
+      </div>
+
+      {/* This Sunday's songs — the church's Spotify playlist; the worship team keeps the coming Sunday's four songs at the top. The player grows to match the card beside it. */}
+      <div id="songs" class="card flex scroll-mt-24 flex-col p-5 sm:p-7 lg:col-span-5">
+        <p class="eyebrow">Sunday’s songs</p>
+        <h2 class="mt-2 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl dark:text-stone-50">
+          Sing with us this Sunday
+        </h2>
+        <p class="mt-3 mb-5 leading-relaxed text-stone-600 dark:text-stone-300">
+          Get to know the songs before you arrive. The top four songs in our playlist are this coming
+          Sunday’s set; the songs after them are from earlier weeks.
+        </p>
+        <WorshipPlaylist class="min-h-108 flex-1" />
+      </div>
+    </div>
+
+    {/* Three everyday links */}
+    <ul class="mt-6 grid gap-5 sm:grid-cols-3">
+      <li>
+        <a href="/sermons/" class="card group flex h-full items-center gap-4 p-5 transition-shadow hover:shadow-lg">
+          <span class="icon-badge"><Icon name="book" class="h-5 w-5" /></span>
+          <span>
+            <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Latest sermon</span>
+            <span class="block text-sm text-stone-600 dark:text-stone-400">
+              {latestSermon ? <time datetime={latestSermon.date}>{latestSermon.dateLabel}</time> : 'Watch or listen anytime'}
+            </span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="/give" class="card group flex h-full items-center gap-4 p-5 transition-shadow hover:shadow-lg">
+          <span class="icon-badge"><Icon name="heart" class="h-5 w-5" /></span>
+          <span>
+            <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Give</span>
+            <span class="block text-sm text-stone-600 dark:text-stone-400">Opens Church Center</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a
+          href={links.churchCenterGroups}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="card group flex h-full items-center gap-4 p-5 transition-shadow hover:shadow-lg"
+        >
+          <span class="icon-badge"><Icon name="users" class="h-5 w-5" /></span>
+          <span>
+            <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Join a Group</span>
+            <span class="block text-sm text-stone-600 dark:text-stone-400">Opens Church Center in a new tab</span>
+          </span>
+        </a>
+      </li>
+    </ul>
+  </Section>
+
+  <Section>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div id="newsletter" class="card scroll-mt-24 p-6 sm:p-8">
+        <span class="icon-badge"><Icon name="mail" class="h-5 w-5" /></span>
+        <h2 class="mt-4 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl dark:text-stone-50">
+          Stay Connected
+        </h2>
+        <p class="mt-3 text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+          Get church news and updates delivered to your inbox.
+        </p>
+        <NewsletterSignup userId="047ff9e9e2b1f27e6c0fdcbfd" audienceId="56bf90e0d1" />
+      </div>
+
+      <div id="reimbursements" class="card scroll-mt-24 p-6 sm:p-8">
+        <p class="eyebrow">For Members</p>
+        <h2 class="mt-4 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl dark:text-stone-50">
+          Reimbursements
+        </h2>
+        <p class="mt-3 text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+          Paid for a ministry expense out of pocket? Thank you for serving! Send us the details and
+          we’ll take care of the rest.
+        </p>
+        <p class="mt-6">
+          <a href={links.reimbursementForm} target="_blank" rel="noopener noreferrer" class="btn-outline">
+            Submit a Reimbursement Request
+          </a>
+        </p>
+        <p class="mt-4 text-sm text-stone-600 dark:text-stone-400">
+          Opens a Google Form in a new tab. You’ll need to sign in with a Google account.
+        </p>
+      </div>
+    </div>
+  </Section>
+</BaseLayout>

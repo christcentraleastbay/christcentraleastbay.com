@@ -222,18 +222,24 @@ export const sisterChurch = {
   address: '477 Lincoln Cir, Millbrae, CA 94030',
 } as const;
 
+/** The first sentence of `story` and the second, for where the About page tells them apart. */
+export const storyOrigin =
+  'Christ Central East Bay was commissioned in 2026 as a church plant of Christ Central Presbyterian Church and the North America Presbytery West (KAPC).';
+export const storyBeliefs =
+  'As members of the Korean-American Presbyterian Church, we subscribe to the Westminster Standards.';
+
 export const mission =
   'In humble reliance upon the grace of our Lord, we are committed to worshiping God, making disciples, and serving the body of Christ.';
 
-export const story =
-  'Christ Central East Bay was commissioned in 2026 as a church plant of Christ Central Presbyterian Church and the North America Presbytery West (KAPC). As members of the Korean-American Presbyterian Church, we subscribe to the Westminster Standards.';
+export const story = `${storyOrigin} ${storyBeliefs}`;
 
+/** `icon` is a name from src/components/Icon.astro. */
 export const values = [
-  { name: 'Worship', blurb: 'Trusting God in all things' },
-  { name: 'Community', blurb: 'Doing life together' },
-  { name: 'Growth', blurb: 'Becoming more like Christ' },
-  { name: 'Service', blurb: 'Loving others through action' },
-  { name: 'Church Planting', blurb: 'Spreading the Gospel' },
+  { name: 'Worship', icon: 'music', blurb: 'Trusting God in all things' },
+  { name: 'Community', icon: 'users', blurb: 'Doing life together' },
+  { name: 'Growth', icon: 'book', blurb: 'Becoming more like Christ' },
+  { name: 'Service', icon: 'heart', blurb: 'Loving others through action' },
+  { name: 'Church Planting', icon: 'send', blurb: 'Spreading the Gospel' },
 ] as const;
 
 export const staff = [
@@ -268,42 +274,59 @@ export const staff = [
   },
 ] as const;
 
+/** `id` is the ministry's anchor on the Ministries page; `icon` is a name from src/components/Icon.astro. */
 export const ministries = [
   {
+    id: 'kids',
     name: 'Kids Ministry',
+    icon: 'smile',
     blurb:
       'A fun and safe environment where children learn about God in an engaging way.',
   },
   {
+    id: 'youth',
     name: 'Youth Ministry',
+    icon: 'compass',
     blurb:
       'A place for students to connect, grow, and discover their identity in Christ.',
   },
   {
+    id: 'college',
     name: 'FiCB',
+    icon: 'book',
     fullName: 'Fellowship in Christ Berkeley',
     blurb:
       'Our college ministry exists to help students deepen their faith in Christ.',
   },
   {
+    id: 'groups',
     name: 'Community Groups',
+    icon: 'users',
     blurb:
       'Build friendships and grow spiritually in a smaller, more personal setting.',
   },
   {
+    id: 'outreach',
     name: 'Outreach',
+    icon: 'heart',
     blurb: 'Serving our community and beyond with compassion and purpose.',
   },
 ] as const;
 
+/** Where "Plan Your Visit" buttons and links lead. */
+export const visitHref = '/visit/';
+
+/**
+ * Header links. The "Plan Your Visit" button beside them leads to the Visit
+ * page, so that page has no link of its own here.
+ */
 export const nav = [
   { label: 'About', href: '/about/' },
-  { label: "I'm New", href: '/im-new/' },
-  { label: 'Connect', href: '/connect/' },
-  { label: 'Resources', href: '/#resources' },
+  { label: 'Ministries', href: '/ministries/' },
+  { label: 'Sermons', href: '/sermons/' },
+  { label: 'This Week', href: '/this-week/' },
   { label: 'Give', href: '/give' },
-  { label: 'Contact', href: '/#contact' },
 ] as const;
 
 /** Links for members, shown in the footer only; the header stays newcomer-facing. */
-export const memberNav = [{ label: 'Member Reimbursements', href: '/connect/#reimbursements' }] as const;
+export const memberNav = [{ label: 'Member Reimbursements', href: '/this-week/#reimbursements' }] as const;

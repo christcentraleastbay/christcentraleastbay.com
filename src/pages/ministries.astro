@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Section from '../components/Section.astro';
+import Card from '../components/Card.astro';
+import CTA from '../components/CTA.astro';
+import Icon from '../components/Icon.astro';
+import Video from '../components/Video.astro';
+import { ministries, links } from '../data/site';
+---
+
+<BaseLayout
+  title="Ministries"
+  description="Life is better together. Explore the ministries of Christ Central East Bay — kids, youth, college, community groups, and outreach."
+>
+  <PageHeader eyebrow="Ministries" heading="Life is better together">
+    <p>
+      Our ministries are designed to help you grow in faith and build meaningful relationships.
+    </p>
+    <Fragment slot="media">
+      <div class="media-frame aspect-video">
+        <Video base="/media/community" label="Community groups and fellowship" />
+      </div>
+    </Fragment>
+  </PageHeader>
+
+  {/* Each card is its ministry's anchor (/ministries/#kids and so on; see `id` in site.ts). */}
+  <Section tinted eyebrow="Get connected" heading="Find your people">
+    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        ministries.map((m) => (
+          <div id={m.id} class="grid scroll-mt-24">
+            <Card title={m.name} headingLevel="h3" subtitle={'fullName' in m ? m.fullName : undefined}>
+              <Icon slot="icon" name={m.icon} class="h-5 w-5" />
+              <p>{m.blurb}</p>
+              {
+                m.id === 'kids' && (
+                  <p class="mt-3">
+                    <a href="/visit/#kids" class="link-inline">How kids check-in works</a>
+                  </p>
+                )
+              }
+            </Card>
+          </div>
+        ))
+      }
+      {/* The one next step we can offer online, in the grid's last cell */}
+      <div class="flex flex-col justify-between gap-6 rounded-3xl bg-stone-900 p-6 text-stone-200 sm:p-7 dark:bg-stone-800">
+        <div>
+          <h3 class="text-2xl leading-snug font-semibold text-white">Join a Group</h3>
+          <p class="mt-3 leading-relaxed">
+            Find community, grow in faith, and build meaningful relationships in a smaller setting.
+          </p>
+        </div>
+        <p>
+          <a href={links.churchCenterGroups} target="_blank" rel="noopener noreferrer" class="btn">
+            Join a Group
+          </a>
+        </p>
+      </div>
+    </div>
+  </Section>
+
+  {/*
+    For members. The id keeps old links to /connect/#reimbursements useful: that page
+    redirects here, the browser keeps the #reimbursements, and this points the way on.
+  */}
+  <Section center>
+    <p id="reimbursements" class="mx-auto max-w-2xl scroll-mt-24 text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+      Already part of the church family? Announcements, Sunday’s songs, the newsletter and member
+      reimbursements are on the This Week page.
+    </p>
+    <a href="/this-week/" class="btn-outline mt-6">Go to This Week <Icon name="arrow" class="h-4 w-4" /></a>
+  </Section>
+
+  <CTA heading="Not sure where to start?" buttonLabel="Reach Out" buttonHref="#contact">
+    Tell us a little about yourself and we’ll help you find your place.
+  </CTA>
+</BaseLayout>

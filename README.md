@@ -8,10 +8,33 @@ An [Astro 7](https://astro.build/) static site deployed on
 
 - Node.js 24+
 
+## Pages
+
+| Page | Address | What it holds |
+| --- | --- | --- |
+| Home | `/` | The welcome, the Sunday facts, a first look at a Sunday, About and Ministries teasers, and a short "This week" strip |
+| Visit | `/visit/` | Times, directions, parking, what to expect, kids check-in (`#directions`, `#expect`, `#kids`) |
+| About | `/about/` | Story, mission, core values, beliefs, leadership (`#mission`, `#values`, `#beliefs`, `#leadership`) |
+| Ministries | `/ministries/` | Every ministry, each with its own anchor (`#kids`, `#youth`, `#college`, `#groups`, `#outreach`), and joining a group |
+| Sermons | `/sermons/` | The latest sermon and the other recent recordings |
+| This Week | `/this-week/` | For members: announcements, Sunday's songs, the newsletter, reimbursements (`#announcements`, `#songs`, `#newsletter`, `#reimbursements`) |
+
+A topic gets a page of its own when it answers a question someone would search
+for or be sent a link to; anchors are for the sections within a page. Header
+links only ever point at pages. Contact details are in the footer of every
+page (`#contact`).
+
+Visit and Ministries were once `/im-new/` and `/connect/`; both old addresses
+redirect (see `public/_redirects`).
+
 ## Editing the site
 
 Styling uses [Tailwind CSS v4](https://tailwindcss.com/) (via `@tailwindcss/vite`);
-theme tokens live in `src/styles/global.css`. Site-wide content — service times,
+theme tokens live in `src/styles/global.css`. The palette comes from the church
+logo: its amber-to-coral gradient and yellow arc, on warm cream, with deep navy
+as the dark anchor. The two typefaces, both sans-serif (Outfit for headings, Figtree for text),
+are self-hosted through their Fontsource packages, imported in
+`src/layouts/BaseLayout.astro`. Site-wide content — service times,
 address, contact info, staff, and ministries — lives in `src/data/site.ts`; page
 prose lives in `src/pages/*.astro`. Shared layout is in `src/layouts/BaseLayout.astro`
 and `src/components/`.
@@ -31,7 +54,7 @@ so change times there and nowhere else.
 
 - **The build date picks the schedule.** A build uses the schedule in effect on
   the day it runs, in Pacific time. Before the change, the home page and the
-  I'm New page also show a short announcement of it.
+  Visit page also show a short announcement of it.
 - **Stale builds correct themselves.** The site is only rebuilt now and then, so
   a page built before the change also carries the two-service text, hidden. A
   small script in the `<head>` (`src/layouts/BaseLayout.astro`) checks the
@@ -57,11 +80,12 @@ so change times there and nowhere else.
 
 ## Announcements
 
-The "Latest announcements" section of the home page (`/#announcements`) is a
-carousel of the announcement graphics from the church's newest email, with
-links to that email and to the archive of all of them. Everything is read from
-the church's public Mailchimp archive feed when the site is built, so the
-section is as current as the last build.
+The "Latest announcements" card, in the home page's "This week" strip and on
+the This Week page (`/this-week/#announcements`), is a carousel of the
+announcement graphics from the church's newest email, with links to that email
+and to the archive of all of them. Everything is read from the church's public
+Mailchimp archive feed once when the site is built, so both pages show the
+same announcements and are as current as the last build.
 
 - **Which pictures are shown.** Only the graphics under the email's
   "ANNOUNCEMENTS" heading, in the email's order. The logo above it and the
@@ -88,27 +112,39 @@ section is as current as the last build.
   (`src/components/AnnouncementsCarousel.astro`) adds the previous and next
   buttons and the "2 of 5" counter, and keeps the slides that are out of view
   out of the tab order. It never moves by itself.
+- **Each page tells the carousel how wide its card is.** The card is five of
+  the page's twelve columns on the home page and seven on the This Week page.
+  Each page passes the card's greatest width to
+  `src/components/LatestAnnouncements.astro` (`columnWidth`), which the browser
+  uses to choose the size of file to download. Change the number with the
+  layout.
 - **If something is unavailable, the build still succeeds.** A failed read is
   tried once more. A graphic that cannot be downloaded is left out. If the
   newest email has no announcement graphics (a one-off notice, for example),
-  or none could be downloaded, the section lists the 4 latest emails instead.
-  If the feed itself cannot be read, the section shows only a link to the
-  archive.
-- **The link to the newest email must stay.** The rebuild Worker (see below)
-  looks for that link in the live home page to decide whether the site needs
-  rebuilding. `src/components/LatestAnnouncements.astro` writes it in every
-  case in which the feed was read. The Worker picks the newest email by the
-  same rules as `parseFeed()` in `src/data/announcements.ts`, so a change to
-  those rules has to be made in both places.
+  or none could be downloaded, the card lists the latest emails instead: 4 on
+  the home page and 6 on the This Week page. If the feed itself cannot be
+  read, the card shows only a link to the archive.
+- **The link to the newest email must stay on the home page.** The rebuild
+  Worker (see below) looks for that link in the live home page to decide
+  whether the site needs rebuilding. `src/components/LatestAnnouncements.astro`
+  writes it in every case in which the feed was read. The Worker picks the
+  newest email by the same rules as `parseFeed()` in
+  `src/data/announcements.ts`, so a change to those rules has to be made in
+  both places.
 
-## Latest sermon
+The newest announcement and the latest sermon must both stay on the home page:
+it is the page the rebuild Worker reads to decide whether a rebuild is due.
 
-The "Hear the Word" section of the home page shows the most recent sermon
-recording, in a card with the service date and a player. `src/data/sermons.ts`
-fetches the church's public YouTube channel feed
+## Sermons
+
+The "This week" strip of the home page and the top of the Sermons page show the
+most recent sermon recording, in a card with the service date and a player.
+Under it, the Sermons page lists the other sermon recordings still in the feed,
+each a link to the video on YouTube. `src/data/sermons.ts` fetches the church's
+public YouTube channel feed
 (`https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q`,
-no API key) when the site is built, so the card is as current as the last
-build.
+no API key) once when the site is built, so both pages are as current as the
+last build.
 
 - **Only sermon recordings count.** The feed holds the channel's 15 or so most
   recent videos of every kind. A video is used only if its title starts with a
@@ -125,21 +161,22 @@ build.
   plain link to the video on YouTube, like the "Watch this sermon on YouTube"
   link under it.
 - **If the feed is unavailable** after one retry, or holds no sermon recording,
-  the build still succeeds and the section shows the preaching clip in place of
-  the card, as it did before this feature.
+  the build still succeeds and both pages show the preaching clip in place of
+  the card. The Sermons page then has no list of recent recordings.
 
 ## Sunday worship playlist
 
-The "Sing with us this Sunday" section of the home page (`/#worship`) embeds
-the church's Spotify playlist of worship songs, so people can listen to the
-coming Sunday's songs before the service. The I'm New page links to it.
+The "Sing with us this Sunday" card on the This Week page (`/this-week/#songs`)
+embeds the church's Spotify playlist of worship songs, so people can listen to
+the coming Sunday's songs before the service. The home page and the Visit page
+link to it.
 
 - **Nothing to update on the site.** The worship team keeps the coming
   Sunday's four songs at the top of the playlist, ahead of the songs from
   earlier weeks. Spotify's player reads the playlist live and lists it in
   order, so a change made in Spotify shows without a rebuild. The page text
   says the top four songs are this Sunday's set; change it in
-  `src/pages/index.astro` if that number ever changes.
+  `src/pages/this-week.astro` if that number ever changes.
 - **The playlist is set in one place.** Its id is in
   `src/components/WorshipPlaylist.astro`, which builds both the player and the
   "Open in Spotify" link from it.
@@ -150,9 +187,9 @@ coming Sunday's songs before the service. The I'm New page links to it.
 
 ## Sister church note
 
-The home page (just under the service band) and the I'm New page (under the
-map) carry a small note for guests in San Francisco or on the Peninsula,
-pointing them to our sister church, Christ Central SF. The note is
+The home page (at the end of its "Here's what a Sunday looks like" section) and
+the Visit page (under the map) carry a small note for guests in San Francisco
+or on the Peninsula, pointing them to our sister church, Christ Central SF. The note is
 `src/components/SisterChurchNote.astro`; the church's name, link, service
 times, venue, and address are `sisterChurch` in `src/data/site.ts`. They were
 copied from christcentralsf.com and are not read from it, so update them by
@@ -172,7 +209,7 @@ network.
 
 ## Local feed cache
 
-Building the home page reads the YouTube channel feed and the Mailchimp
+Building the site reads the YouTube channel feed and the Mailchimp
 archive feed, and downloads the newest newsletter's graphics (about 8 MB). On
 your own machine, `npm run dev` and `npm run build` keep what they read in
 `node_modules/.cache/cceb-feeds/`. Git ignores that folder with the rest of

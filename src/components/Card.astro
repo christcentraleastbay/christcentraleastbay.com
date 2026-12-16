@@ -7,12 +7,24 @@ interface Props {
 }
 
 const { title, subtitle, headingLevel: Heading = 'h3' } = Astro.props;
+/** An optional icon, passed in the `icon` slot, is shown in a round badge. */
+const hasIcon = Astro.slots.has('icon');
 ---
 
-<div class="rounded-xl border-t-4 border-accent-600 bg-white p-6 shadow-lg dark:border-accent-200 dark:bg-stone-800">
-  <Heading class="text-xl font-extrabold tracking-tight text-stone-800 dark:text-white">{title}</Heading>
-  {subtitle && <p class="mt-0.5 text-sm font-semibold text-accent-700 dark:text-accent-200">{subtitle}</p>}
-  <div class="mt-3 leading-relaxed text-stone-600 dark:text-stone-300">
-    <slot />
+{/* With an icon, the card is a compact row on small screens (badge beside the text) and stacked from sm up. */}
+<div class:list={['card p-5 sm:p-7', hasIcon && 'max-sm:flex max-sm:gap-4']}>
+  {
+    hasIcon && (
+      <span class="icon-badge sm:mb-4">
+        <slot name="icon" />
+      </span>
+    )
+  }
+  <div>
+    <Heading class="text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">{title}</Heading>
+    {subtitle && <p class="mt-0.5 text-sm font-semibold text-accent-700 dark:text-accent-200">{subtitle}</p>}
+    <div class="mt-2 leading-relaxed text-stone-600 sm:mt-3 dark:text-stone-300">
+      <slot />
+    </div>
   </div>
 </div>

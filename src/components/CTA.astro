@@ -1,4 +1,7 @@
 ---
+import { visitHref } from '../data/site';
+import Rings from './Rings.astro';
+
 interface Props {
   heading?: string;
   buttonLabel?: string;
@@ -8,21 +11,27 @@ interface Props {
 const {
   heading = 'We can’t wait to meet you.',
   buttonLabel = 'Plan Your Visit',
-  buttonHref = '/im-new/',
+  buttonHref = visitHref,
 } = Astro.props;
 ---
 
-<section class="bg-stone-800">
-  <div class="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 sm:py-20">
-    <h2 class="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+{/* Closing invitation: a rounded band of the logo gradient. Text on it is stone-950, which keeps AA contrast along its whole length. */}
+<section class="px-2 py-2 sm:px-4 sm:py-4">
+  <div
+    class="relative isolate mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-linear-to-r from-accent-300 via-accent-400 to-accent-500 px-4 py-16 text-center sm:rounded-[2.5rem] sm:px-6 sm:py-24"
+  >
+    {/* Each ring is turned so its yellow arc faces into the band. */}
+    <Rings tone="light" class="absolute -top-20 -right-20 -z-10 h-48 w-48 rotate-180 lg:-top-24 lg:h-80 lg:w-80" />
+    <Rings tone="light" class="absolute -bottom-20 -left-20 -z-10 h-44 w-44 lg:-bottom-28 lg:-left-24 lg:h-72 lg:w-72" />
+    <h2 class="mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-balance text-stone-950 sm:text-6xl">
       {heading}
     </h2>
-    <p class="mt-4 text-lg text-stone-300">
+    <p class="mx-auto mt-4 max-w-2xl text-lg font-medium text-stone-950">
       <slot>Join us this Sunday — come as you are.</slot>
     </p>
     <a
       href={buttonHref}
-      class="mt-8 inline-block rounded-md bg-accent-200 px-8 py-3.5 text-sm font-bold text-stone-900 transition-colors hover:bg-accent-100"
+      class="mt-8 inline-flex items-center justify-center rounded-full bg-stone-900 px-9 py-4 text-base font-bold text-stone-50 shadow-lg shadow-stone-900/25 transition hover:-translate-y-0.5 hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-950 motion-reduce:transform-none"
     >
       {buttonLabel}
     </a>

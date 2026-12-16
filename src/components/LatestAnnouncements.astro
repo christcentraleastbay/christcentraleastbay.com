@@ -1,31 +1,42 @@
 ---
 /**
- * The body of the home page's "Latest announcements" section: a carousel of
- * the graphics from the newest church email (AnnouncementsCarousel.astro),
- * with links to that email and to the archive of all of them.
+ * The body of the "Latest announcements" card on the home page and the This
+ * Week page: a carousel of the graphics from the newest church email
+ * (AnnouncementsCarousel.astro), with links to that email and to the archive
+ * of all of them. The parent provides the card and its heading.
  *
  * When there are no graphics (see src/data/announcements.ts for the reasons),
  * the recent emails are listed instead. When the feed could not be read at
  * all, only the archive link is left.
  */
 import AnnouncementsCarousel from './AnnouncementsCarousel.astro';
+import Icon from './Icon.astro';
 import { ANNOUNCEMENTS_ARCHIVE_URL, type Announcements } from '../data/announcements';
 
 interface Props {
   announcements: Announcements;
+  /** The most the card is ever wide from the lg breakpoint up, in CSS px (see AnnouncementsCarousel.astro). */
+  columnWidth: number;
+  /** The carousel's negative side margins, when the card's padding is not the usual `p-4 sm:p-6` (see AnnouncementsCarousel.astro). */
+  bleed?: string;
+  /** How many recent emails to list when there are no graphics. */
+  listLimit?: number;
 }
 
-const { recent, graphics } = Astro.props.announcements;
-const newest = recent.at(0);
+const { announcements, columnWidth, bleed, listLimit = 4 } = Astro.props;
+const { graphics } = announcements;
+const recent = announcements.recent.slice(0, listLimit);
+// Always the newest email, however short the list.
+const newest = announcements.recent.at(0);
 ---
 
 {
   newest && graphics.length > 0 && (
     <>
-      <p class="text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-400">
+      <p class="mt-2 text-sm font-semibold text-stone-600 dark:text-stone-400">
         {newest.title} · <time datetime={newest.datetime}>{newest.dateLabel}</time>
       </p>
-      <AnnouncementsCarousel graphics={graphics} />
+      <AnnouncementsCarousel graphics={graphics} columnWidth={columnWidth} bleed={bleed} />
     </>
   )
 }
@@ -33,20 +44,17 @@ const newest = recent.at(0);
 {
   /* No graphics: the recent emails, newest first. */
   graphics.length === 0 && recent.length > 0 && (
-    <ul class="mx-auto max-w-3xl divide-y divide-stone-200 rounded-xl border-t-4 border-accent-600 bg-white text-left shadow-lg dark:divide-stone-700 dark:border-accent-200 dark:bg-stone-800">
+    <ul class="mt-4 space-y-2.5">
       {recent.map((a) => (
-        <li class="px-6 py-4">
+        <li>
           {/* The date is inside the link so each link has its own name ("Wednesday, Dec 2 Weekly Newsletter"); only the title is styled as a link */}
           <a
             href={a.href}
             target="_blank"
             rel="noopener"
-            class="group flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6"
+            class="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-2xl bg-stone-100 px-4 py-3 transition-colors hover:bg-accent-100 dark:bg-stone-900 dark:hover:bg-stone-700"
           >
-            <time
-              datetime={a.datetime}
-              class="text-sm font-semibold uppercase tracking-wide text-stone-600 sm:w-48 sm:shrink-0 dark:text-stone-400"
-            >
+            <time datetime={a.datetime} class="text-sm font-semibold text-stone-600 dark:text-stone-400">
               {a.dateLabel}
             </time>{' '}
             <span class="link-inline group-hover:text-accent-900 dark:group-hover:text-accent-100">{a.title}</span>
@@ -59,13 +67,11 @@ const newest = recent.at(0);
 
 {
   !newest && (
-    <p class="mx-auto max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
-      Read our latest announcements in the archive.
-    </p>
+    <p class="mt-3 text-stone-600 dark:text-stone-300">Read our latest announcements in the archive.</p>
   )
 }
 
-<p class="mt-6 flex flex-wrap items-center justify-center gap-x-8">
+<p class="mt-3 flex flex-wrap items-center gap-x-8">
   {/*
     KEEP THIS LINK, and keep it outside the conditions above. The rebuild Worker
     (workers/monthly-rebuild/src/content-check.js) decides every hour whether to
@@ -76,12 +82,13 @@ const newest = recent.at(0);
   */}
   {
     newest && (
-      <a href={newest.href} target="_blank" rel="noopener" class="link-inline inline-block py-2">
-        {graphics.length > 0 ? 'Read the full newsletter' : 'Read the latest email'} →
+      <a href={newest.href} target="_blank" rel="noopener" class="link-inline inline-flex items-center gap-1.5 py-2">
+        {graphics.length > 0 ? 'Read the full newsletter' : 'Read the latest email'}
+        <Icon name="arrow" class="h-4 w-4" />
       </a>
     )
   }
-  <a href={ANNOUNCEMENTS_ARCHIVE_URL} target="_blank" rel="noopener" class="link-inline inline-block py-2">
-    See all announcements →
+  <a href={ANNOUNCEMENTS_ARCHIVE_URL} target="_blank" rel="noopener" class="link-inline inline-flex items-center gap-1.5 py-2">
+    See all announcements <Icon name="arrow" class="h-4 w-4" />
   </a>
 </p>

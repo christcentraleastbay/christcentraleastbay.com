@@ -1,71 +1,76 @@
 ---
-import { site, service, schedule, contact, nav, memberNav } from '../data/site';
+import { site, service, schedule, contact, nav, memberNav, visitHref } from '../data/site';
+import Rings from './Rings.astro';
 import SocialIcon from './SocialIcon.astro';
 
 // The build date is in Pacific time, so the year does not roll over early on a UTC build machine.
 const year = schedule.buildDate.slice(0, 4);
+const explore = [{ label: 'Plan Your Visit', href: visitHref }, ...nav, ...memberNav];
+const heading = 'font-sans text-sm font-bold text-accent-200';
+const link = 'underline decoration-white/30 underline-offset-4 hover:text-accent-200 hover:decoration-accent-200';
 ---
 
-<footer class="bg-stone-900 text-stone-300">
-  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+{/* Navy in both colour schemes, with the wordmark straight on it: the logo's oranges need no backing here. */}
+<footer class="relative isolate mt-2 overflow-hidden rounded-t-[2rem] bg-stone-900 text-stone-300 sm:mt-4 sm:rounded-t-[2.5rem]">
+  <Rings class="absolute -right-44 -bottom-48 -z-10 h-96 w-96 opacity-15" />
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 sm:px-6 sm:py-16 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
     <div>
-      <div class="max-w-xs rounded-xl bg-white p-3">
-        <img
-          src="/images/cceb-wordmark.png"
-          alt={site.name}
-          width="800"
-          height="480"
-          class="h-auto w-full"
-          loading="lazy"
-        />
-      </div>
-      <p class="mt-4 text-sm text-stone-400">{site.tagline}</p>
+      <img
+        src="/images/cceb-wordmark.png"
+        alt={site.name}
+        width="800"
+        height="480"
+        class="h-auto w-52"
+        loading="lazy"
+      />
+      <p class="mt-5 max-w-xs font-display text-lg font-medium text-stone-200">{site.tagline}</p>
     </div>
 
     <div class="text-sm">
-      <p class="text-xs font-bold uppercase tracking-[0.25em] text-accent-200">
-        Join us {service.day}s
-      </p>
-      {schedule.variants.map((v) => (<p class:list={['mt-3', v.toggleClass]}>{v.times}</p>))}
-      <p>
-        <a href={service.mapsUrl} class="underline underline-offset-4 hover:text-accent-200">{service.address}</a>
+      <h2 class={heading}>Join us {service.day}s</h2>
+      {schedule.variants.map((v) => (<p class:list={['mt-3 font-semibold text-white', v.toggleClass]}>{v.times}</p>))}
+      <p class="mt-1 text-balance">
+        <a href={service.mapsUrl} class={link}>{service.address}</a>
       </p>
       {schedule.variants.map((v) => (<p class:list={['mt-1 text-stone-400', v.toggleClass]}>{v.kidsNote}</p>))}
     </div>
 
-    <div class="text-sm">
-      <p class="text-xs font-bold uppercase tracking-[0.25em] text-accent-200">Get in touch</p>
+    {/* The site's contact details: "Contact" links across the site point here. */}
+    <div id="contact" class="scroll-mt-24 text-sm">
+      <h2 class={heading}>Get in touch</h2>
       <p class="mt-3">
-        <a href={`mailto:${contact.email}`} class="underline underline-offset-4 hover:text-accent-200">{contact.email}</a>
+        <a href={`mailto:${contact.email}`} class:list={[link, 'break-words']}>{contact.email}</a>
       </p>
-      <p class="mt-1">
-        <a href={contact.instagramUrl} class="inline-flex items-center gap-1.5 hover:text-accent-200">
+      <p class="mt-2">
+        <a href={contact.instagramUrl} class="group inline-flex items-center gap-1.5 hover:text-accent-200">
           <SocialIcon name="instagram" class="h-4 w-4" />
-          <span class="underline underline-offset-4">Instagram</span>
+          <span class="underline decoration-white/30 underline-offset-4 group-hover:decoration-accent-200">Instagram</span>
         </a>
       </p>
       <p class="mt-1">
-        <a href={contact.youtubeUrl} class="inline-flex items-center gap-1.5 hover:text-accent-200">
+        <a href={contact.youtubeUrl} class="group inline-flex items-center gap-1.5 hover:text-accent-200">
           <SocialIcon name="youtube" class="h-4 w-4" />
-          <span class="underline underline-offset-4">YouTube</span>
+          <span class="underline decoration-white/30 underline-offset-4 group-hover:decoration-accent-200">YouTube</span>
         </a>
       </p>
-      <nav class="mt-5" aria-label="Footer">
-        <ul class="flex flex-wrap gap-x-4 gap-y-1">
-          {
-            [...nav, ...memberNav].map((item) => (
-              <li>
-                <a href={item.href} class="text-stone-400 hover:text-white hover:underline">
-                  {item.label}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
     </div>
+
+    <nav class="text-sm" aria-labelledby="footer-explore">
+      <h2 id="footer-explore" class={heading}>Explore</h2>
+      <ul class="mt-3 space-y-1.5">
+        {
+          explore.map((item) => (
+            <li>
+              <a href={item.href} class="hover:text-accent-200 hover:underline hover:underline-offset-4">
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
   </div>
-  <div class="border-t border-white/10 py-4 text-center text-xs text-stone-400">
+  <div class="border-t border-white/10 py-5 text-center text-xs text-stone-400">
     © {year} {site.name}
   </div>
 </footer>

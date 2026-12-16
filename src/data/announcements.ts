@@ -1,14 +1,14 @@
-// The home page's "Latest announcements": the graphics from the newest church
-// email, and the list of recent emails that stands in for them when there are
-// none. Both come from the public Mailchimp campaign archive feed, read when
-// the site is built.
+// "Latest announcements" on the home page and the This Week page: the
+// graphics from the newest church email, and the list of recent emails that
+// stands in for them when there are none. Both come from the public Mailchimp
+// campaign archive feed, read once when the site is built.
 //
 // Nothing here can fail a build. Each step that can go wrong has a fallback:
 //
-//   - The feed cannot be read: no emails and no graphics, and the page shows
+//   - The feed cannot be read: no emails and no graphics, and the pages show
 //     only the archive link.
 //   - The newest email has no announcement graphics, or none of them could be
-//     downloaded and prepared: no graphics, and the page lists the recent
+//     downloaded and prepared: no graphics, and the pages list the recent
 //     emails.
 //   - One graphic fails: it is left out and the others are shown.
 //
@@ -29,8 +29,8 @@ const FEED_URL = 'https://us10.campaign-archive.com/feed?u=047ff9e9e2b1f27e6c0fd
 export const ANNOUNCEMENTS_ARCHIVE_URL =
   'https://us10.campaign-archive.com/home/?u=047ff9e9e2b1f27e6c0fdcbfd&id=56bf90e0d1';
 
-/** How many emails the fallback list shows. */
-const LIST_LIMIT = 4;
+/** How many emails are kept for the fallback list. The This Week page lists them all; the home page the first 4 (see LatestAnnouncements.astro). */
+const RECENT_LIMIT = 6;
 
 export interface Announcement {
   title: string;
@@ -169,7 +169,7 @@ async function load(): Promise<Announcements & { files: Map<string, Buffer> }> {
     return { recent: [], graphics: [], files: new Map() };
   }
 
-  const recent = items.slice(0, LIST_LIMIT).map(({ title, href, date }) => ({
+  const recent = items.slice(0, RECENT_LIMIT).map(({ title, href, date }) => ({
     title: title === 'Christ Central East Bay Weekly Newsletter!' ? 'Weekly Newsletter' : title,
     href,
     datetime: date.toISOString(),
@@ -183,7 +183,8 @@ async function load(): Promise<Announcements & { files: Map<string, Buffer> }> {
   }
 }
 
-// Read once per build: the home page and the route that publishes the image files share the result.
+// Read once per build, however many pages ask: the home page, the This Week page and the route
+// that publishes the image files share the result, so every page shows the same announcements.
 let loaded: ReturnType<typeof load> | undefined;
 
 /** The recent emails and the newest one's graphics. Never throws. */

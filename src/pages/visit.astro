@@ -1,0 +1,199 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Section from '../components/Section.astro';
+import CTA from '../components/CTA.astro';
+import Icon from '../components/Icon.astro';
+import Video from '../components/Video.astro';
+import GoogleMap from '../components/GoogleMap.astro';
+import SisterChurchNote from '../components/SisterChurchNote.astro';
+import { service, schedule, contact, ministries } from '../data/site';
+
+const kidsMinistry = ministries.find((m) => m.id === 'kids');
+---
+
+<BaseLayout
+  title="Plan Your Visit"
+  description="Planning your first visit to Christ Central East Bay? Here's everything you need to know — service times, location, parking, and kids check-in."
+>
+  <PageHeader
+    eyebrow="Plan your visit"
+    heading="We can’t wait to meet you!"
+    anchors={[
+      { label: 'Times & directions', href: '#directions' },
+      { label: 'What to expect', href: '#expect' },
+      { label: 'Kids', href: '#kids' },
+    ]}
+  >
+    <p>Here’s everything you need to know before your first visit.</p>
+  </PageHeader>
+
+  {/* The practical facts, with the map beside them */}
+  <Section id="directions" tinted eyebrow="The details" heading="When and where">
+    <div class="mt-10 grid gap-6 lg:grid-cols-5">
+      <div class="flex flex-col gap-6 lg:col-span-2">
+        <div class="card p-6 sm:p-7">
+          {/* Each icon sits inside its <dt>, placed in the row's left gutter, so every group holds only its dt and dd. */}
+          <dl class="space-y-6">
+            <div class="relative min-h-11 pl-15">
+              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
+                <span class="icon-badge absolute top-0 left-0"><Icon name="clock" class="h-5 w-5" /></span>
+                Service Times
+              </dt>
+              <dd class="mt-1 text-stone-600 dark:text-stone-300">
+                {
+                  schedule.variants.map((v) =>
+                    v.services.length === 1 ? (
+                      <p class={v.toggleClass}>
+                        {service.day}s at {v.times}.
+                      </p>
+                    ) : (
+                      <div class={v.toggleClass}>
+                        <p>{service.day}s:</p>
+                        <ul>
+                          {v.services.map((s) => (
+                            <li>
+                              {s.label} · {s.time}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ),
+                  )
+                }
+                <p>{service.refreshmentsNote}</p>
+                {/* Announces the schedule change; hidden in the browser once it has happened. */}
+                {
+                  schedule.upcoming && (
+                    <p class="schedule-before mt-3 rounded-2xl bg-accent-50 px-4 py-3 text-sm font-medium text-pretty text-stone-800 dark:bg-stone-900 dark:text-stone-200">
+                      {schedule.upcoming.announcement}
+                    </p>
+                  )
+                }
+              </dd>
+            </div>
+            <div class="relative min-h-11 pl-15">
+              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
+                <span class="icon-badge absolute top-0 left-0"><Icon name="pin" class="h-5 w-5" /></span>
+                Location
+              </dt>
+              <dd class="mt-1 text-stone-600 dark:text-stone-300">
+                <a href={service.mapsUrl} class="link-inline">{service.address}</a>
+                <br />
+                {service.locationNote}
+              </dd>
+            </div>
+            <div class="relative min-h-11 pl-15">
+              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
+                <span class="icon-badge absolute top-0 left-0"><Icon name="compass" class="h-5 w-5" /></span>
+                Parking
+              </dt>
+              <dd class="mt-1 text-stone-600 dark:text-stone-300">{service.parkingNote}</dd>
+            </div>
+          </dl>
+        </div>
+
+        {/* The one thing to act on, so it gets the navy card */}
+        <aside class="rounded-3xl bg-stone-900 p-6 text-stone-200 sm:p-7 dark:bg-stone-800">
+          <h3 class="text-xl font-semibold tracking-tight text-white">When to Arrive</h3>
+          <p class="mt-4 text-sm font-semibold text-accent-200">Recommended arrival</p>
+          {
+            schedule.variants.map((v) =>
+              v.services.length === 1 ? (
+                <p class:list={['mt-1 font-display text-4xl font-semibold text-white', v.toggleClass]}>
+                  {v.services[0].arrival}
+                </p>
+              ) : (
+                <dl class:list={['mt-2 flex flex-wrap gap-x-8 gap-y-3', v.toggleClass]}>
+                  {v.services.map((s) => (
+                    <div>
+                      <dt class="text-sm text-stone-300">{s.label}</dt>
+                      <dd class="font-display text-4xl font-semibold text-white">{s.arrival}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ),
+            )
+          }
+          <p class="mt-4 leading-relaxed">
+            {schedule.variants.map((v) => (<span class={v.toggleClass}>{v.startsPromptly}</span>))}
+            {' '}Arriving early gives you ample time to find street parking and grab refreshments
+            before entering the service.
+          </p>
+          <a href={service.mapsUrl} target="_blank" rel="noopener noreferrer" class="btn mt-6">
+            Get Directions
+          </a>
+        </aside>
+      </div>
+
+      <div class="media-frame min-h-96 lg:col-span-3">
+        <GoogleMap address={service.address} label={`Christ Central East Bay at ${service.address}`} />
+      </div>
+    </div>
+    <div class="mt-6">
+      <SisterChurchNote />
+    </div>
+  </Section>
+
+  {/* A first Sunday in three steps, each with one of the ambient clips */}
+  <Section id="expect" eyebrow="Your first Sunday" heading="What to expect">
+    <ol class="mt-10 grid gap-8 sm:grid-cols-3 sm:gap-5 lg:gap-8">
+      <li>
+        <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
+          <Video base="/media/welcome" label="Welcome team greeting visitors" />
+        </div>
+        <h3 class="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">A warm welcome</h3>
+        <p class="mt-1 leading-relaxed text-stone-600 dark:text-stone-300">
+          From the moment you arrive, our team will be there to welcome you and help you feel at
+          home. {service.locationNote}
+        </p>
+      </li>
+      <li>
+        <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
+          <Video base="/media/worship" label="Sunday service" />
+        </div>
+        <h3 class="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">Worship together</h3>
+        <p class="mt-1 leading-relaxed text-stone-600 dark:text-stone-300">
+          Want to know the songs before you come?{' '}
+          <a href="/this-week/#songs" class="link-inline">Listen to this Sunday’s worship songs</a>.
+        </p>
+      </li>
+      <li>
+        <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
+          <Video base="/media/refreshments" label="Refreshments before and after service" />
+        </div>
+        <h3 class="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">Stay a while</h3>
+        <p class="mt-1 leading-relaxed text-stone-600 dark:text-stone-300">{service.refreshmentsNote}</p>
+      </li>
+    </ol>
+  </Section>
+
+  <Section id="kids" tinted>
+    <div class="card mx-auto max-w-4xl p-6 sm:flex sm:gap-6 sm:p-10">
+      <span class="icon-badge h-14 w-14 max-sm:mb-4"><Icon name="smile" class="h-7 w-7" /></span>
+      <div>
+        <p class="eyebrow">For families</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl dark:text-stone-50">
+          Kids Check-In
+        </h2>
+        <p class="mt-4 text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+          Our secure check-in system ensures your child’s safety while they enjoy a fun, engaging
+          experience.
+          {
+            schedule.variants.map((v) => v.kidsCheckInNote && (
+              <span class={v.toggleClass}> {v.kidsCheckInNote}</span>
+            ))
+          }
+        </p>
+        {kidsMinistry && <p class="mt-3 leading-relaxed text-stone-600 dark:text-stone-300">{kidsMinistry.blurb}</p>}
+        <a href="/ministries/#kids" class="link-inline mt-5 inline-flex items-center gap-1.5 py-1">
+          See all our ministries <Icon name="arrow" class="h-4 w-4" />
+        </a>
+      </div>
+    </div>
+  </Section>
+
+  <CTA heading="Have a question before you visit?" buttonLabel="Contact Us" buttonHref="#contact">
+    Email us at {contact.email} — we’d love to help.
+  </CTA>
+</BaseLayout>
