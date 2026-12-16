@@ -8,6 +8,8 @@
  * playlist and the player lists tracks in playlist order, so nothing here
  * needs updating week to week.
  */
+import ExternalLink from './ExternalLink.astro';
+
 interface Props {
   /** Extra classes for the player, for a parent that sizes it. */
   class?: string;
@@ -39,5 +41,5 @@ const embedUrl = `https://open.spotify.com/embed/playlist/${PLAYLIST_ID}?theme=0
   allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
   allowfullscreen></iframe>
 <p class="mt-3">
-  <a href={playlistUrl} class="link-inline inline-block py-2">Open in Spotify</a>
+  <ExternalLink href={playlistUrl} class="link-inline inline-block py-2">Open in Spotify</ExternalLink>
 </p>

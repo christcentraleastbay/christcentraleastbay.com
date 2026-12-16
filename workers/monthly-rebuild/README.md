@@ -54,23 +54,58 @@ root `wrangler.jsonc` and is unaffected by this folder.
    sermon that means a title like `2026-12-06 Sunday Service`, with the
    newest date in a title winning. For an announcement it means the most
    recently sent email with a `mailchi.mp` link.
-2. It reads the live home page, `https://www.christcentraleastbay.com/`, and
-   looks for the sermon's YouTube video ID and the announcement's link in it.
-   The request asks for an uncached copy and adds a query string that is new
-   on every run (the site ignores it), so it sees the page as it is now.
+2. It then reads the live home page, `https://www.christcentraleastbay.com/`,
+   and looks for the sermon's YouTube video ID and the announcement's link in
+   it. The request asks for an uncached copy and adds a query string that is
+   new on every run (the site ignores it), so it sees the page as it is now.
 3. If either one is missing, it calls the deploy hook.
 
-A failure never causes a rebuild. If a feed cannot be read (after one more
-try) or holds nothing usable, that feed is left out of the check, and the
-other one is still checked on its own. If the live page cannot be read, or
-comes back cut off, the run does nothing. Each read has a 10-second limit.
-The next hour's run tries again.
+The rules for picking the newest item are not written in this folder. They
+are in `src/data/feed-rules.ts` at the root of the repository, with the
+feeds' addresses, and the site's build (`src/data/sermons.ts` and
+`src/data/announcements.ts`) and this Worker both import that one file, so
+they cannot disagree. Wrangler bundles it into the Worker with the two small
+files it uses (`src/data/xml.ts` and `src/data/excluded-name.mjs`). **A
+change to those files reaches the Worker only when it is redeployed**, so
+after changing the rules, run `npx wrangler deploy` here as well. Until then
+the Worker goes on checking by the old rules.
 
-The rules for picking the newest item are in `src/content-check.js`. They
-repeat the ones in `src/data/sermons.ts` and `src/data/announcements.ts` at
-the root of the repository, and import the two small helpers those files
-share. **When the rules change in the site, change them here too**, and
-redeploy this Worker.
+## When a read fails
+
+A read that fails is tried again within the same run, so a feed that is down
+for a moment does not make a new sermon or announcement wait for the next
+hour. Each of the three reads (the two feeds and the live page) is tried up
+to four times: at once, then after pauses of 10 seconds, 30 seconds and 2
+minutes. Each try has a 10-second limit. Only the read that failed is
+repeated.
+
+A read counts as failed when the request fails or times out, when the answer
+is an error status, or when the answer is not what was asked for:
+
+- a feed without its closing tag (`</feed>` or `</rss>`), which is what an
+  error page sent as a success or a download cut off part way looks like. It
+  is never searched for items.
+- a whole feed with no sermon recording, or no announcement, in it.
+- a page that is cut off, or is not the site's home page.
+
+If a feed still cannot be read after the fourth try, it is left out of the
+check, and the other feed is still checked on its own. If neither feed gave
+an item, or the live page still cannot be read, the run does nothing. The
+next hour's run starts again from the beginning.
+
+Trying a read again never causes a rebuild by itself, and never more than
+one. The decision is made once per run, after the reads, by the same rules
+whether or not anything was retried: an item counts as missing only if its
+own feed was read, the live page was read, and the page does not have it. A
+feed that has not changed is read once and nothing else happens. The loop
+guard below applies as before. The live page is read after the feeds, so
+however long the feeds took, the page it is compared with is current.
+
+In the worst case, with every try timing out, a run lasts about 7 minutes
+(3 minutes 20 seconds for the feeds and the same for the page). Cloudflare
+allows a cron run 15 minutes, and time spent waiting does not count against
+the CPU limit. A run makes at most 13 requests of the 50 it is allowed. The
+pauses are `retry.delaysMs` in `src/content-check.js`.
 
 The check only looks at the newest item of each kind. It does not notice an
 announcement whose title was edited, an item that was deleted, or a change
@@ -96,8 +131,8 @@ The limits of this guard:
 
 - It does not stop the rebuilds, it only slows them. If the logs show the
   same item missing day after day, look at the site's build history for a
-  failing build, or compare the rules in `src/content-check.js` with the
-  site's.
+  failing build, or check that this Worker was redeployed after the last
+  change to `src/data/feed-rules.ts`.
 - An item whose feed time is already more than 3 hours old when it first
   becomes the newest waits for the next retry run, up to 6 hours. This
   happens, for example, when a video is given its `Sunday Service` title some
@@ -151,11 +186,22 @@ run `wrangler secret put` again.
   Rebuild triggered (37 * * * *; announcement https://mailchi.mp/... missing): {...}
   ```
 
+  A read that failed and was tried again shows as lines like these, before
+  the lines above:
+
+  ```text
+  Sermon feed: could not be read (Error: HTTP 503); trying again in 10 s
+  Sermon feed: could not be read (Error: HTTP 503); trying again in 30 s
+  ```
+
+  and one that was given up for the run ends with
+  `Sermon feed: could not be read (Error: HTTP 503), after 4 tries`.
+
   After the first deploy with the hourly check, read a few runs. A line such
-  as `Sermon feed: could not be read (Error: HTTP 403)` every hour would mean
-  that YouTube, Mailchimp, or a security rule on the site's own zone is
-  turning the Worker away. The YouTube feed does fail now and then; a run or
-  two like that is normal.
+  as `Sermon feed: could not be read (Error: HTTP 403), after 4 tries` every
+  hour would mean that YouTube, Mailchimp, or a security rule on the site's
+  own zone is turning the Worker away. The YouTube feed does fail now and
+  then; a run or two like that is normal.
 - In the dashboard's Deploy Hooks list, the hook shows when it was last
   triggered, and the site's build history marks those builds as started by
   a deploy hook.
@@ -170,14 +216,15 @@ Two Cloudflare limits to keep in mind on the Workers Free plan: an account
 may have 5 cron triggers in total, and this Worker uses 3 of them; and a
 cron run gets 10 ms of CPU time. The check needs a few milliseconds, most of
 it for the announcement feed, which is about 1 MB because it carries every
-email in full. If the logs show runs ending with a CPU limit error, the check
-has outgrown that allowance.
+email in full. Waiting for a request or for a pause between tries uses none.
+If the logs show runs ending with a CPU limit error, the check has outgrown
+that allowance.
 
 ## Tests
 
 `test/rebuild.test.js` covers the decisions above with `fetch` replaced by a
-stub, so it touches neither the network nor the deploy hook. It needs no
-packages. With the Node version in the root `.nvmrc`:
+stub, so it touches neither the network nor the deploy hook, and with the
+pauses between tries replaced, so it does not wait. It needs no packages. With the Node version in the root `.nvmrc`:
 
 ```bash
 cd workers/monthly-rebuild

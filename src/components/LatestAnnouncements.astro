@@ -10,6 +10,7 @@
  * all, only the archive link is left.
  */
 import AnnouncementsCarousel from './AnnouncementsCarousel.astro';
+import ExternalLink from './ExternalLink.astro';
 import Icon from './Icon.astro';
 import { ANNOUNCEMENTS_ARCHIVE_URL, type Announcements } from '../data/announcements';
 
@@ -48,17 +49,15 @@ const newest = announcements.recent.at(0);
       {recent.map((a) => (
         <li>
           {/* The date is inside the link so each link has its own name ("Wednesday, Dec 2 Weekly Newsletter"); only the title is styled as a link */}
-          <a
+          <ExternalLink
             href={a.href}
-            target="_blank"
-            rel="noopener"
             class="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-2xl bg-stone-100 px-4 py-3 transition-colors hover:bg-accent-100 dark:bg-stone-900 dark:hover:bg-stone-700"
           >
             <time datetime={a.datetime} class="text-sm font-semibold text-stone-600 dark:text-stone-400">
               {a.dateLabel}
             </time>{' '}
             <span class="link-inline group-hover:text-accent-900 dark:group-hover:text-accent-100">{a.title}</span>
-          </a>
+          </ExternalLink>
         </li>
       ))}
     </ul>
@@ -76,19 +75,19 @@ const newest = announcements.recent.at(0);
     KEEP THIS LINK, and keep it outside the conditions above. The rebuild Worker
     (workers/monthly-rebuild/src/content-check.js) decides every hour whether to
     rebuild the site by looking in this page for the newest email's link, written
-    exactly as the feed gives it. Without it here the Worker would rebuild the
-    site again and again. It is rendered whenever the feed was read, whether the
-    page shows the carousel or the list.
+    exactly as the feed gives it, in an href. Without it here the Worker would
+    rebuild the site again and again. It is rendered whenever the feed was read,
+    whether the page shows the carousel or the list.
   */}
   {
     newest && (
-      <a href={newest.href} target="_blank" rel="noopener" class="link-inline inline-flex items-center gap-1.5 py-2">
+      <ExternalLink href={newest.href} class="link-inline inline-flex items-center gap-1.5 py-2">
         {graphics.length > 0 ? 'Read the full newsletter' : 'Read the latest email'}
         <Icon name="arrow" class="h-4 w-4" />
-      </a>
+      </ExternalLink>
     )
   }
-  <a href={ANNOUNCEMENTS_ARCHIVE_URL} target="_blank" rel="noopener" class="link-inline inline-flex items-center gap-1.5 py-2">
+  <ExternalLink href={ANNOUNCEMENTS_ARCHIVE_URL} class="link-inline inline-flex items-center gap-1.5 py-2">
     See all announcements <Icon name="arrow" class="h-4 w-4" />
-  </a>
+  </ExternalLink>
 </p>

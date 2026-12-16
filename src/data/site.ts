@@ -4,7 +4,10 @@
  * or contact details change.
  */
 
-const serviceTimeZone = 'America/Los_Angeles';
+import { TIME_ZONE } from './feed-rules.ts';
+
+// Defined in feed-rules.ts, which the rebuild Worker shares with the site, so the two cannot disagree.
+const serviceTimeZone = TIME_ZONE;
 /** How many minutes before a service starts we suggest arriving. */
 const arrivalLeadMinutes = 15;
 const timeFormatter = new Intl.DateTimeFormat('en-US', {
@@ -221,9 +224,23 @@ export const sisterChurch = {
   address: '477 Lincoln Cir, Millbrae, CA 94030',
 } as const;
 
-/** The first sentence of `story` and the second, for where the About page tells them apart. */
-export const storyOrigin =
-  'Christ Central East Bay was commissioned in 2026 as a church plant of Christ Central Presbyterian Church and the North America Presbytery West (KAPC).';
+/**
+ * Where the church came from: the first sentence of `story`. It is kept in
+ * pieces because the About page links the parent church's short name
+ * (`links.christCentralSF`) and its meta description stops after the parent
+ * church. Every place that tells the origin builds it from these.
+ */
+export const origin = {
+  lead: 'Christ Central East Bay was commissioned in 2026 as a church plant of',
+  /** The parent church, "Christ Central Presbyterian Church": the part that is linked, and the rest of its name. */
+  parentChurch: 'Christ Central',
+  parentChurchSuffix: 'Presbyterian Church',
+  presbytery: 'and the North America Presbytery West (KAPC).',
+} as const;
+/** The origin as one sentence, and the shorter one that names only the parent church. */
+export const storyOrigin = `${origin.lead} ${origin.parentChurch} ${origin.parentChurchSuffix} ${origin.presbytery}`;
+export const storyOriginShort = `${origin.lead} ${origin.parentChurch} ${origin.parentChurchSuffix}.`;
+/** The second sentence of `story`, which the About page shows on its own. */
 export const storyBeliefs =
   'As members of the Korean-American Presbyterian Church, we subscribe to the Westminster Standards.';
 
@@ -312,11 +329,51 @@ export const ministries = [
   },
 ] as const;
 
-/** Where "Plan Your Visit" buttons and links lead. */
+/**
+ * The ambient Sunday clips in public/media/ (see Video.astro): where each one
+ * is, and the caption that names it for screen readers and on its pause
+ * button. A clip has the same caption on every page that shows it.
+ */
+export const clips = {
+  welcome: { base: '/media/welcome', label: 'Welcome team greeting visitors' },
+  worship: { base: '/media/worship', label: 'Sunday worship' },
+  refreshments: { base: '/media/refreshments', label: 'Refreshments before and after service' },
+  community: { base: '/media/community', label: 'Community groups and fellowship' },
+  preaching: { base: '/media/preaching', label: 'Preaching at Christ Central East Bay' },
+} as const;
+
+/**
+ * A Sunday in three moments, each with one of the clips: the home page's
+ * "Here's what a Sunday looks like" and the Visit page's "What to expect".
+ * `text` is the home page's wording; the Visit page adds to the first and
+ * has its own for the second (see visit.astro).
+ */
+export const sundayMoments = [
+  {
+    id: 'welcome',
+    clip: clips.welcome,
+    title: 'A warm welcome',
+    text: 'From the moment you arrive, our team will be there to welcome you and help you feel at home.',
+  },
+  {
+    id: 'worship',
+    clip: clips.worship,
+    title: 'Worship together',
+    text: 'We sing together and hear from God’s Word. You’re welcome just as you are.',
+  },
+  {
+    id: 'refreshments',
+    clip: clips.refreshments,
+    title: 'Stay a while',
+    text: service.refreshmentsNote,
+  },
+] as const;
+
+/** Where the "Plan your visit" buttons and links lead. */
 export const visitHref = '/visit/';
 
 /**
- * Header links. The "Plan Your Visit" button beside them leads to the Visit
+ * Header links. The "Plan your visit" button beside them leads to the Visit
  * page, so that page has no link of its own here.
  */
 export const nav = [

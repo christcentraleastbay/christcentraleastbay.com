@@ -4,11 +4,13 @@
  * date, the title, and a lite YouTube embed. The parent places and sizes it.
  *
  * The markup alone loads only YouTube's thumbnail image. The play control is
- * a link to the video on YouTube, so it works without JavaScript; the script
- * below upgrades it to swap in the privacy-enhanced (youtube-nocookie.com)
- * player in place, so nothing else from YouTube loads until a visitor asks
- * for it.
+ * a link to the video on YouTube, so it works without JavaScript: like every
+ * link to another website it opens in a new tab, and its name says so. The
+ * script below upgrades it to swap in the privacy-enhanced
+ * (youtube-nocookie.com) player in place, so nothing else from YouTube loads
+ * until a visitor asks for it, and renames it, because it then opens nothing.
  */
+import ExternalLink from './ExternalLink.astro';
 import type { Sermon } from '../data/sermons';
 
 interface Props {
@@ -37,10 +39,12 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
     data-embed-url={sermon.embedUrl}
     data-title={name}
   >
-    {/* A link, so it still plays the video (on YouTube, in this tab, like the link below) without JavaScript. The frame is on the link itself, so its focus outline is not clipped. */}
+    {/* A link, so it still plays the video (on YouTube, in a new tab, like the link below) without JavaScript. Its aria-label is its whole name, so the label says where it opens; the script below renames it "Play …". The frame is on the link itself, so its focus outline is not clipped. */}
     <a
       href={sermon.watchUrl}
-      aria-label={`Play ${name}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Play ${name} on YouTube (opens in new tab)`}
       class="media-frame group absolute inset-0 h-full w-full rounded-2xl bg-stone-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
     >
       {/* Decorative: the link carries the label. object-cover trims the letterbox bars YouTube adds to this 4:3 thumbnail. */}
@@ -67,7 +71,7 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
   </div>
 
   <p class="mt-3 flex flex-wrap items-center gap-x-8">
-    <a href={sermon.watchUrl} class="link-inline inline-block py-2">Watch this sermon on YouTube</a>
+    <ExternalLink href={sermon.watchUrl} class="link-inline inline-block py-2">Watch this sermon on YouTube</ExternalLink>
     {moreHref && <a href={moreHref} class="link-inline inline-block py-2">More sermons →</a>}
   </p>
 </div>
@@ -77,6 +81,8 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
   document.querySelectorAll('[data-sermon-player]').forEach(function (player) {
     var link = player.querySelector('a');
     if (!link) return;
+    // From here on a plain click plays the video in place, so the link's name no longer says "opens in new tab".
+    link.setAttribute('aria-label', 'Play ' + player.getAttribute('data-title'));
     link.addEventListener('click', function (event) {
       // Only a plain click or Enter plays in place. A click with a modifier key or
       // another mouse button is left to the browser, so "open in a new tab" still works.

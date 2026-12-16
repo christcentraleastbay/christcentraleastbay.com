@@ -1,5 +1,6 @@
 ---
 import { sisterChurch } from '../data/site';
+import ExternalLink from './ExternalLink.astro';
 
 /*
  * A small aside for guests who are across the Bay: it points them to our
@@ -27,6 +28,6 @@ import { sisterChurch } from '../data/site';
     </p>
   </div>
   <p class="mt-3 shrink-0 sm:mt-0">
-    <a href={sisterChurch.url} class="link-inline text-sm">Visit {sisterChurch.name} →</a>
+    <ExternalLink href={sisterChurch.url} class="link-inline text-sm">Visit {sisterChurch.name} →</ExternalLink>
   </p>
 </aside>

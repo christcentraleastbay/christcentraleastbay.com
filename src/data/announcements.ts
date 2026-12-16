@@ -13,21 +13,20 @@
 //   - One graphic fails: it is left out and the others are shown.
 //
 // THE REBUILD WORKER DEPENDS ON THIS FILE (workers/monthly-rebuild/). Every
-// hour it picks the newest email exactly as parseFeed() does and looks for
-// that email's link in the live home page. So `recent[0].href` must be on the
-// page whenever the feed was read, whatever became of the graphics (see
-// LatestAnnouncements.astro), and a change to how parseFeed() chooses or
-// orders emails has to be made in the Worker's content-check.js too.
+// hour it picks the newest email and looks for that email's link in the live
+// home page. So `recent[0].href` must be on the page whenever the feed was
+// read, whatever became of the graphics (see LatestAnnouncements.astro).
+// Which emails count, and their order, is decided by churchEmails() in
+// feed-rules.ts, which the Worker uses too.
 import { prepareImage } from './announcement-images';
 import { mentionsExcludedName } from './excluded-name.mjs';
 import { fetchFeed } from './feed';
+import { ANNOUNCEMENT_FEED_URL, churchEmails, type ChurchEmail } from './feed-rules.ts';
 import { findAnnouncementGraphics } from './newsletter';
 import { service } from './site';
 import { text } from './xml';
 
-const FEED_URL = 'https://us10.campaign-archive.com/feed?u=047ff9e9e2b1f27e6c0fdcbfd&id=56bf90e0d1';
-export const ANNOUNCEMENTS_ARCHIVE_URL =
-  'https://us10.campaign-archive.com/home/?u=047ff9e9e2b1f27e6c0fdcbfd&id=56bf90e0d1';
+export { ANNOUNCEMENTS_ARCHIVE_URL } from './feed-rules.ts';
 
 /** How many emails are kept for the fallback list. The This Week page lists them all; the home page the first 4 (see LatestAnnouncements.astro). */
 const RECENT_LIMIT = 6;
@@ -60,14 +59,6 @@ export interface Announcements {
   graphics: AnnouncementGraphic[];
 }
 
-interface FeedItem {
-  title: string;
-  href: string;
-  date: Date;
-  /** The email's whole HTML, which the feed carries with each item; '' if this one has none. */
-  emailHtml: string;
-}
-
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: service.timeZone,
   weekday: 'long',
@@ -84,31 +75,6 @@ function emailHtml(item: string) {
     return raw.match(/^<!\[CDATA\[([\s\S]*)\]\]>$/)?.[1] ?? text(item, name);
   }
   return '';
-}
-
-function parseFeed(xml: string) {
-  const items: FeedItem[] = [];
-  for (const [, body] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
-    // Drop the description (the whole email's HTML) so its markup cannot be mistaken for the item's own tags.
-    // The Worker reads the item's title, link and date in exactly this way; keep the two the same.
-    const item = body.replace(/<description>[\s\S]*?<\/description>/, '');
-    const title = text(item, 'title');
-    const date = new Date(text(item, 'pubDate'));
-    let url: URL;
-    try {
-      url = new URL(text(item, 'link'));
-    } catch {
-      continue;
-    }
-    // Only link to Mailchimp's own web versions, whatever the feed says.
-    const trusted = url.protocol === 'https:' && /(^|\.)mailchi\.mp$/.test(url.hostname);
-    if (!title || !trusted || Number.isNaN(date.getTime())) continue;
-    // The title and the link are all of the item that reaches the page as they are, so both are checked.
-    // What is taken from the email itself is checked graphic by graphic in loadGraphics().
-    if (mentionsExcludedName(title, url.href)) continue;
-    items.push({ title, href: url.href, date, emailHtml: emailHtml(body) });
-  }
-  return items.sort((a, b) => b.date.getTime() - a.date.getTime());
 }
 
 /**
@@ -129,9 +95,9 @@ function altTexts(graphics: { alt: string; caption: string }[], dateLabel: strin
 }
 
 /** The newest email's graphics with the site's own copies of their images, and those copies' files. */
-async function loadGraphics(newest: FeedItem, dateLabel: string) {
+async function loadGraphics(newest: ChurchEmail, dateLabel: string) {
   // The feed normally carries the email. Its web page has the same HTML, if the feed ever stops.
-  const html = newest.emailHtml || (await fetchFeed(newest.href, 'announcements'));
+  const html = emailHtml(newest.item) || (await fetchFeed(newest.href, 'announcements'));
   // A graphic is left out if anything the email says about it (its alt text, link, or the text under it) mentions the excluded name.
   const found = findAnnouncementGraphics(html).filter((graphic) => !mentionsExcludedName(graphic.context));
   if (found.length === 0) throw new Error('no announcement graphics found in the newest email');
@@ -160,9 +126,9 @@ async function loadGraphics(newest: FeedItem, dateLabel: string) {
 }
 
 async function load(): Promise<Announcements & { files: Map<string, Buffer> }> {
-  let items: FeedItem[];
+  let items: ChurchEmail[];
   try {
-    items = parseFeed(await fetchFeed(FEED_URL, 'announcements'));
+    items = churchEmails(await fetchFeed(ANNOUNCEMENT_FEED_URL, 'announcements'));
     if (items.length === 0) throw new Error('no usable items');
   } catch (err) {
     console.warn(`[announcements] Feed unavailable; showing the archive link only (${err}).`);

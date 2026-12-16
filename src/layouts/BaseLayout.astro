@@ -4,6 +4,12 @@ import '../styles/global.css';
 // Outfit for headings and Figtree for text, both upright only.
 import '@fontsource-variable/outfit/wght.css';
 import '@fontsource-variable/figtree/wght.css';
+// The two font files every page needs for its first screen: the Latin subset of each face
+// (the stylesheets above also list a Latin Extended subset, which is fetched only if a page
+// uses one of its characters). `?url` gives the address of the same hashed file the
+// stylesheet points to, for the preload links in <head>.
+import outfitLatin from '@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url';
+import figtreeLatin from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import JsonLd from '../components/JsonLd.astro';
@@ -46,6 +52,14 @@ const scheduleSwitchScript =
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {scheduleSwitchScript && <script is:inline set:html={scheduleSwitchScript} />}
+    {/*
+      Fetched at once, not when the stylesheet has been read and text is about to be drawn, so the
+      headings and text are not drawn in a fallback font first and then again when these arrive.
+      Outfit first: it sets the large heading at the top of every page. Font preloads need
+      `crossorigin` even for the site's own files, or the browser fetches them twice.
+    */}
+    <link rel="preload" as="font" type="font/woff2" href={outfitLatin} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={figtreeLatin} crossorigin />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}

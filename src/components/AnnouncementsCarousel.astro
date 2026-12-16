@@ -10,6 +10,7 @@
  * out of the tab order. Nothing moves by itself.
  */
 import type { AnnouncementGraphic } from '../data/announcements';
+import ExternalLink from './ExternalLink.astro';
 
 interface Props {
   graphics: AnnouncementGraphic[];
@@ -35,7 +36,10 @@ function sizes({ width, height }: AnnouncementGraphic) {
   const inColumn = Math.min(widest, Math.round(columnWidth * 0.86));
   return `(min-width: 1024px) ${inColumn}px, (min-width: ${Math.ceil(widest / 0.86)}px) ${widest}px, 86vw`;
 }
-const frame = 'block overflow-hidden rounded-2xl shadow-md ring-1 shadow-stone-900/10 ring-stone-900/10 dark:ring-white/15';
+// `relative` matters for a graphic that is a link: it makes the link the positioning box of its hidden
+// "(opens in new tab)" text (see ExternalLink.astro), which would otherwise be placed against the page
+// and not scroll with the strip.
+const frame = 'relative block overflow-hidden rounded-2xl shadow-md ring-1 shadow-stone-900/10 ring-stone-900/10 dark:ring-white/15';
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200';
 const controlButton = [
@@ -90,9 +94,9 @@ const controlButton = [
             data-carousel-slide
           >
             {graphic.href ? (
-              <a href={graphic.href} target="_blank" rel="noopener" class:list={[frame, focusRing]}>
+              <ExternalLink href={graphic.href} class={`${frame} ${focusRing}`}>
                 {image}
-              </a>
+              </ExternalLink>
             ) : (
               <div class={frame}>{image}</div>
             )}

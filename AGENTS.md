@@ -14,6 +14,37 @@
 - Read external data only through `fetchFeed` and `fetchFile` in `src/data/feed.ts`, never with `fetch` directly.
 - `FEED_CACHE=off npm run build` builds without the cache, `rm -rf node_modules/.cache/cceb-feeds` clears it, and `npm test` covers its rules.
 
+## Feed rules shared with the rebuild Worker
+
+- `src/data/feed-rules.ts` holds what the site's build and the rebuild Worker (`workers/monthly-rebuild/`) must agree on: the two feeds' addresses, the Mailchimp account and audience ids, the church's time zone, and the rules that decide which sermon recordings and church emails count and which is the newest (`sermonRecordings` and `churchEmails`). Both import it. Change those rules there and nowhere else; never copy them into the Worker.
+- Keep `feed-rules.ts`, `xml.ts` and `excluded-name.mjs` free of dependencies and of anything only a build has (`process`, the file system, `site.ts`), and write file extensions in their imports: the Worker bundles them and Node loads them directly for the tests.
+- `decodeEntities` in `src/data/xml.ts` is the only decoder of HTML and XML character references. Do not write another.
+- After changing any of these files, run `npm test`, then `npx wrangler deploy --dry-run` in `workers/monthly-rebuild/` to check that the Worker still bundles. The change reaches the Worker only when it is redeployed (`npx wrangler deploy` there), which merging to `main` does not do.
+- The Worker looks for the newest sermon's YouTube video ID and the newest email's `mailchi.mp` link in the live home page's HTML. Keep both on the home page, the link as an `href` written exactly as the feed gives it.
+
+## Links
+
+- A link to another website (YouTube, Google Maps, Mailchimp, Church Center, Spotify, Instagram, a Google Form, another church) opens in a new tab. Write it with `src/components/ExternalLink.astro`, which adds `target="_blank"`, `rel="noopener noreferrer"` and a visually hidden " (opens in new tab)" at the end of the link's name. Do not write `target` or `rel` by hand.
+- A link within the site stays in the same tab and is a plain `<a>`. That includes `/give` and the other redirects in `public/_redirects`, links to the site's own images, and `mailto:` links.
+- Every link that opens a new tab must say so in its accessible name. Where the link's visible text already says it ("Opens Church Center in a new tab"), pass `notice={false}` so it is not said twice. A link named by `aria-label` must include "(opens in new tab)" in the label, because the label replaces the link's text (see the play control in `LatestSermon.astro`).
+- Inside a container that scrolls sideways, give the link `relative`, so its hidden text scrolls with it (see `AnnouncementsCarousel.astro`).
+
+## Button and link labels
+
+- Buttons and calls to action are written in sentence case: "Plan your visit", "Get directions", "Join a group". Names keep their capitals: "Watch on YouTube", "Go to This Week".
+- Page names in the header, the footer's Explore list and page titles are names, and keep their capitals: "This Week", "Plan Your Visit".
+
+## Site copy and settings kept in one place
+
+- `src/data/site.ts` holds the church's origin sentence (`origin`, and `storyOrigin` and `storyOriginShort` built from it), and the ambient clips with their captions (`clips`, and `sundayMoments` for the three Sunday steps on the home and Visit pages). Pages take them from there; do not retype them in a page.
+- The Mailchimp account and audience ids are `MAILCHIMP_USER_ID` and `MAILCHIMP_AUDIENCE_ID` in `src/data/feed-rules.ts`.
+
+## Video clips
+
+- The ambient clips in `public/media/` are 1280×720, 30 fps, with no audio track, each as H.264 MP4 and VP9 WebM, with a `-poster.webp` of the first frame. They fill frames up to about 430 CSS px tall (the arches) or 980 CSS px wide (the Ministries header), so 720p is enough; do not commit 1080p clips or camera originals.
+- Encode a new clip from its source with ffmpeg, keeping the aspect ratio and cropping nothing: `-an -vf scale=1280:720:flags=lanczos -pix_fmt yuv420p`, then `-c:v libx264 -preset veryslow -crf 24 -profile:v high -movflags +faststart` for the MP4, and `-c:v libvpx-vp9 -crf 34 -b:v 0 -deadline good -cpu-used 1` in two passes for the WebM. Strip metadata (`-map_metadata -1`).
+- Compare frames with the source at the size they are shown before committing. Files in `/media/` are cached for 30 days, so rename a replaced clip if returning visitors must see it at once.
+
 ## Image assets
 
 - Commit web-ready assets only. Keep camera originals, RAW files, and full-resolution source photos outside the repository, including its Git history.

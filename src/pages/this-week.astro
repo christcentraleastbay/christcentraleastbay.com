@@ -3,10 +3,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import Section from '../components/Section.astro';
 import Icon from '../components/Icon.astro';
+import ExternalLink from '../components/ExternalLink.astro';
 import LatestAnnouncements from '../components/LatestAnnouncements.astro';
 import NewsletterSignup from '../components/NewsletterSignup.astro';
 import WorshipPlaylist from '../components/WorshipPlaylist.astro';
 import { links } from '../data/site';
+import { MAILCHIMP_AUDIENCE_ID, MAILCHIMP_USER_ID } from '../data/feed-rules.ts';
 import { getAnnouncements } from '../data/announcements';
 import { getLatestSermon } from '../data/sermons';
 
@@ -85,18 +87,18 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
         </a>
       </li>
       <li>
-        <a
+        {/* The card's own second line says it opens a new tab, so the hidden notice is left off. */}
+        <ExternalLink
           href={links.churchCenterGroups}
-          target="_blank"
-          rel="noopener noreferrer"
+          notice={false}
           class="card group flex h-full items-center gap-4 p-5 transition-shadow hover:shadow-lg"
         >
           <span class="icon-badge"><Icon name="users" class="h-5 w-5" /></span>
           <span>
-            <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Join a Group</span>
+            <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Join a group</span>
             <span class="block text-sm text-stone-600 dark:text-stone-400">Opens Church Center in a new tab</span>
           </span>
-        </a>
+        </ExternalLink>
       </li>
     </ul>
   </Section>
@@ -111,7 +113,7 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
         <p class="mt-3 text-lg leading-relaxed text-stone-600 dark:text-stone-300">
           Get church news and updates delivered to your inbox.
         </p>
-        <NewsletterSignup userId="047ff9e9e2b1f27e6c0fdcbfd" audienceId="56bf90e0d1" />
+        <NewsletterSignup userId={MAILCHIMP_USER_ID} audienceId={MAILCHIMP_AUDIENCE_ID} />
       </div>
 
       <div id="reimbursements" class="card scroll-mt-24 p-6 sm:p-8">
@@ -124,9 +126,9 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
           we’ll take care of the rest.
         </p>
         <p class="mt-6">
-          <a href={links.reimbursementForm} target="_blank" rel="noopener noreferrer" class="btn-outline">
-            Submit a Reimbursement Request
-          </a>
+          <ExternalLink href={links.reimbursementForm} class="btn-outline">
+            Submit a reimbursement request
+          </ExternalLink>
         </p>
         <p class="mt-4 text-sm text-stone-600 dark:text-stone-400">
           Opens a Google Form in a new tab. You’ll need to sign in with a Google account.

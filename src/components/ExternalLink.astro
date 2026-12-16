@@ -1,0 +1,31 @@
+---
+/**
+ * A link to another website: YouTube, Google Maps, Mailchimp, Church Center,
+ * Spotify, a Google Form, another church. Every such link on the site is
+ * written with this component, so they all behave alike (the convention is in
+ * AGENTS.md, "Links"):
+ *
+ *   - it opens in a new tab, so the visitor keeps their place on our site;
+ *   - it has rel="noopener noreferrer";
+ *   - its name ends with a visually hidden " (opens in new tab)", so screen
+ *     reader users are told before they follow it.
+ *
+ * Links within the site, including /give, and mailto: links are plain <a>
+ * elements and stay in the same tab.
+ *
+ * Every other attribute (class, aria-current and so on) is passed to the <a>.
+ * A link named by aria-label has to say "(opens in new tab)" in that label
+ * itself, because the label replaces the link's text.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'target' | 'rel'> {
+  href: string;
+  /** Pass false only where the link's own visible text already says that it opens a new tab. */
+  notice?: boolean;
+}
+
+const { notice = true, ...attributes } = Astro.props;
+---
+
+<a {...attributes} target="_blank" rel="noopener noreferrer"><slot />{notice && <span class="sr-only"> (opens in new tab)</span>}</a>

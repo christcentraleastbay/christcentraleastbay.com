@@ -18,7 +18,10 @@ const { userId, audienceId } = Astro.props;
 
   <div class="flex flex-col gap-3 sm:flex-row">
     <label for="newsletter-email" class="sr-only">Email address</label>
-    {/* The border is what marks out the field, so it keeps 3:1 against the field and the card around it: stone-500 on white is 4.5:1, and stone-400 on stone-800 in dark mode is 4.9:1. */}
+    {/*
+      The border is what marks out the field, so it keeps 3:1 against the field and the card around it: stone-500 on white is 4.5:1, and stone-400 on stone-800 in dark mode is 4.9:1.
+      The placeholder is text, so it needs 4.5:1 against the field. Tailwind's default (the text colour at half strength) is 3.1:1 on white, so it is set here: stone-600 on white is 6.8:1, and stone-300 on stone-800 is 8.0:1. Both stay fainter than what a visitor types.
+    */}
     <input
       id="newsletter-email"
       name="MERGE0"
@@ -26,7 +29,7 @@ const { userId, audienceId } = Astro.props;
       autocomplete="email"
       required
       placeholder="you@example.com"
-      class="min-w-0 flex-1 rounded-full border border-stone-500 bg-white px-5 py-3 text-stone-900 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 dark:border-stone-400 dark:bg-stone-800 dark:text-white dark:focus-visible:outline-accent-200"
+      class="min-w-0 flex-1 rounded-full border border-stone-500 bg-white px-5 py-3 text-stone-900 shadow-sm placeholder:text-stone-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 dark:border-stone-400 dark:bg-stone-800 dark:text-white dark:placeholder:text-stone-300 dark:focus-visible:outline-accent-200"
     />
     <button type="submit" class="btn shrink-0">Sign up</button>
   </div>
