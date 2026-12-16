@@ -13,15 +13,17 @@
 # Deliberately absent: Content-Security-Policy (inline scripts would need
 # hashes), Strict-Transport-Security (Cloudflare dashboard setting),
 # cross-origin isolation headers, and autoplay in Permissions-Policy (the
-# ambient videos rely on autoplay, and so does the home page's sermon player
-# once a visitor presses play).
+# ambient videos rely on autoplay, and so does the latest sermon player, on
+# the home page and the Sermons page, once a visitor presses play).
 #
-# If a Content-Security-Policy is ever added, the home page needs these
+# If a Content-Security-Policy is ever added, the site needs these
 # third-party sources: frame-src https://www.youtube-nocookie.com (the latest
-# sermon player), https://open.spotify.com (the worship playlist) and
-# https://www.google.com (the map), and img-src https://i.ytimg.com (the
-# sermon thumbnail). The announcement graphics need nothing: the site serves
-# its own copies of them. The Referrer-Policy below must keep sending an origin to
+# sermon player, on the home page and the Sermons page),
+# https://open.spotify.com (the worship playlist, on the This Week page) and
+# https://www.google.com (the map, on the Visit page), and img-src
+# https://i.ytimg.com (the sermon thumbnails, on the home page and the Sermons
+# page). The announcement graphics need nothing: the site serves its own
+# copies of them. The Referrer-Policy below must keep sending an origin to
 # other sites: YouTube's player refuses to play without a referrer.
 
 # Site-wide security headers.
@@ -35,9 +37,10 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The newest newsletter's graphics for the home page carousel, made when the
-# site is built (see "Announcements" in the README). Their filenames are
-# content-hashed too, so cache forever.
+# The newest newsletter's graphics for the announcements carousel on the home
+# page and the This Week page, made when the site is built (see
+# "Announcements" in the README). Their filenames are content-hashed too, so
+# cache forever.
 /announcement-graphics/*
   Cache-Control: public, max-age=31536000, immutable
 

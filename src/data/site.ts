@@ -193,7 +193,6 @@ export const site = {
 
 export const contact = {
   email: 'office@christcentraleastbay.com',
-  socialHandle: '@Christcentraleastbay',
   instagramUrl: 'https://www.instagram.com/christcentraleastbay',
   youtubeUrl: 'https://youtube.com/@christcentraleastbay',
 } as const;

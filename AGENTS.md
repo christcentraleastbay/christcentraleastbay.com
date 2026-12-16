@@ -7,7 +7,7 @@
 
 ## Local feed cache
 
-- The home page's sermon and announcements come from YouTube and Mailchimp when the site is built. On a developer's machine, `src/data/feed.ts` keeps what it reads in `node_modules/.cache/cceb-feeds/` (`src/data/feed-cache.ts`): a newsletter graphic is downloaded once, and a feed that cannot be read is answered from the last copy that could.
+- The sermons and announcements on the home page, the Sermons page and the This Week page come from YouTube and Mailchimp when the site is built. On a developer's machine, `src/data/feed.ts` keeps what it reads in `node_modules/.cache/cceb-feeds/` (`src/data/feed-cache.ts`): a newsletter graphic is downloaded once, and a feed that cannot be read is answered from the last copy that could.
 - Never commit downloaded feed data or graphics, as snapshots, fixtures or otherwise. The cache must stay in a folder that Git ignores.
 - Production must stay live. The cache is off whenever `CI`, `WORKERS_CI` or `GITHUB_ACTIONS` is set (Cloudflare Workers Builds sets `CI` and `WORKERS_CI`). Do not weaken that rule, and do not move the cache into `node_modules/.astro`, which Workers Builds can keep between builds.
 - A feed is always read live first. The cached copy is only for a read that failed, and says so with a warning.

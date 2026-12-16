@@ -4,14 +4,12 @@ interface Props {
   id?: string;
   eyebrow?: string;
   heading?: string;
-  /** Heading tag. Use 'h1' on a page's lead section so the page has exactly one h1; styling is identical. */
-  headingLevel?: 'h1' | 'h2';
   /** Sets the section on a rounded sand-coloured panel, inset from the page edges. */
   tinted?: boolean;
   center?: boolean;
 }
 
-const { id, eyebrow, heading, headingLevel: Heading = 'h2', tinted = false, center = false } = Astro.props;
+const { id, eyebrow, heading, tinted = false, center = false } = Astro.props;
 ---
 
 {/* scroll-mt clears the sticky header when the section is reached by its anchor. */}
@@ -21,9 +19,7 @@ const { id, eyebrow, heading, headingLevel: Heading = 'h2', tinted = false, cent
       {eyebrow && <p class:list={['eyebrow', center && 'justify-center']}>{eyebrow}</p>}
       {
         heading && (
-          <Heading class="mt-3 text-3xl font-semibold tracking-tight text-balance text-stone-900 sm:text-5xl dark:text-stone-50">
-            {heading}
-          </Heading>
+          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-stone-900 sm:text-5xl dark:text-stone-50">{heading}</h2>
         )
       }
       <div class:list={[(eyebrow || heading) && 'mt-6']}>

@@ -6,7 +6,7 @@ import Card from '../components/Card.astro';
 import CTA from '../components/CTA.astro';
 import Icon from '../components/Icon.astro';
 import Video from '../components/Video.astro';
-import { ministries, links } from '../data/site';
+import { ministries, links, contact } from '../data/site';
 ---
 
 <BaseLayout
@@ -73,7 +73,7 @@ import { ministries, links } from '../data/site';
     <a href="/this-week/" class="btn-outline mt-6">Go to This Week <Icon name="arrow" class="h-4 w-4" /></a>
   </Section>
 
-  <CTA heading="Not sure where to start?" buttonLabel="Reach Out" buttonHref="#contact">
-    Tell us a little about yourself and we’ll help you find your place.
+  <CTA heading="Not sure where to start?" buttonLabel="Reach Out" buttonHref={`mailto:${contact.email}`}>
+    Email us at {contact.email} and we’ll help you find your place.
   </CTA>
 </BaseLayout>

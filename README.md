@@ -204,7 +204,8 @@ npm run dev
 npm test
 ```
 
-`npm test` runs the tests in `test/` with Node's own test runner. They use no
+`npm test` runs the tests in `test/` and the rebuild Worker's tests in
+`workers/monthly-rebuild/test/` with Node's own test runner. They use no
 network.
 
 ## Local feed cache
