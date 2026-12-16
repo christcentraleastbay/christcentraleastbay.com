@@ -35,7 +35,7 @@ const link = 'underline decoration-white/30 underline-offset-4 hover:text-accent
       {schedule.variants.map((v) => (<p class:list={['mt-1 text-stone-400', v.toggleClass]}>{v.kidsNote}</p>))}
     </div>
 
-    {/* The site's contact details: "Contact" links across the site point here. */}
+    {/* The site's contact details. The id is for links straight to them (#contact). */}
     <div id="contact" class="scroll-mt-24 text-sm">
       <h2 class={heading}>Get in touch</h2>
       <p class="mt-3">

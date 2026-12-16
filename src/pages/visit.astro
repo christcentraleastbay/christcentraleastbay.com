@@ -193,7 +193,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
     </div>
   </Section>
 
-  <CTA heading="Have a question before you visit?" buttonLabel="Contact Us" buttonHref="#contact">
+  <CTA heading="Have a question before you visit?" buttonLabel="Contact Us" buttonHref={`mailto:${contact.email}`}>
     Email us at {contact.email} — we’d love to help.
   </CTA>
 </BaseLayout>

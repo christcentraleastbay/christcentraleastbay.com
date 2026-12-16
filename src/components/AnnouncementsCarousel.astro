@@ -212,9 +212,13 @@ const controlButton = [
     var target = null;
     var scheduled = false;
 
-    // Where the strip must be scrolled to for a slide to sit in the middle.
+    // Where the strip must be scrolled to for a slide to sit in the middle: as far on as the
+    // slide's middle now is from the strip's. (Not from offsetLeft, which is measured from
+    // the page and so is only right when the strip starts at the page's left edge.)
     function restingPlace(slide) {
-      return slide.offsetLeft - (viewport.clientWidth - slide.offsetWidth) / 2;
+      var strip = viewport.getBoundingClientRect();
+      var box = slide.getBoundingClientRect();
+      return viewport.scrollLeft + (box.left + box.width / 2) - (strip.left + strip.width / 2);
     }
 
     function nearest() {

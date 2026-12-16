@@ -1,8 +1,8 @@
 // Rebuilds the christcentraleastbay site by calling its Workers Builds deploy
-// hook. The home page's latest announcements and latest sermon, the upcoming
-// Sundays on the I'm New page, and the Sunday schedule in effect are worked
-// out at build time, so the site needs a fresh build now and then even when
-// nobody pushes a change.
+// hook. The latest announcements and latest sermon (on the home page and the
+// pages that share them), the upcoming Sundays in the Visit page's structured
+// data, and the Sunday schedule in effect are worked out at build time, so the
+// site needs a fresh build now and then even when nobody pushes a change.
 //
 // The cron triggers are in wrangler.jsonc, and there are two kinds:
 //

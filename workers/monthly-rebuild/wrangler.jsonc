@@ -39,10 +39,11 @@
     // the Bay Area (8 PM PST, 9 PM PDT). This weekly rebuild is the safety
     // net: it picks up anything the hourly check missed or could not see (a
     // feed that was down, an announcement whose title was edited), and it
-    // keeps the upcoming Sunday dates on the I'm New page current, so no
-    // separate monthly rebuild is needed. The day is written as THU rather
-    // than a number because Cloudflare numbers weekdays 1 = Sunday to
-    // 7 = Saturday, unlike standard cron, so a 4 here would mean Wednesday.
+    // keeps the upcoming Sunday dates in the Visit page's structured data
+    // current, so no separate monthly rebuild is needed. The day is written
+    // as THU rather than a number because Cloudflare numbers weekdays
+    // 1 = Sunday to 7 = Saturday, unlike standard cron, so a 4 here would
+    // mean Wednesday.
     "crons": ["37 * * * *", "0 9 31 1 *", "0 4 * * THU"]
   },
 

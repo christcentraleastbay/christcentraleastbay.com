@@ -1,11 +1,14 @@
 # Scheduled rebuild Worker
 
 Some of the site's content is worked out when the site is built: the home page
-lists the 4 latest announcements from the Mailchimp archive and shows the
-latest sermon from the YouTube channel, and the Visit page lists the next 12
-Sundays. If nobody pushes to `main` for a while, these go stale. This small
-Worker runs on Cron Triggers and calls the site's Workers Builds deploy hook,
-which rebuilds and deploys `main`.
+and the This Week page show the announcement graphics from the newest email in
+the Mailchimp archive as a carousel (or list the recent emails when that email
+has no graphics), the home page and the Sermons page show the latest sermon
+from the YouTube channel, and the Visit page's structured data (read by search
+engines, not shown on the page) lists the next 12 Sundays as events. If nobody
+pushes to `main` for a while, these go stale. This small Worker runs on Cron
+Triggers and calls the site's Workers Builds deploy hook, which rebuilds and
+deploys `main`.
 
 It began as a monthly rebuild. It now checks for new content every hour and
 rebuilds once a week whatever has happened. The folder and the Worker are
@@ -22,8 +25,8 @@ Cron times are UTC. It runs:
 - **Every Thursday at 04:00 UTC** (`0 4 * * THU`), which is Wednesday evening in
   the Bay Area (8 PM PST, 9 PM PDT): always rebuilds. This is the safety net.
   It picks up anything the hourly check missed or cannot see, and it keeps
-  the Sunday dates (the next 12 Sundays on the Visit page) current, so no
-  separate monthly rebuild is needed.
+  the Sunday dates (the next 12 Sundays in the Visit page's structured data)
+  current, so no separate monthly rebuild is needed.
 - **January 31 at 09:00 UTC** (`0 9 31 1 *`): always rebuilds, so the site is
   rebuilt early on Sunday, January 31, 2027, the day the church moves to two
   services. The build date decides which service times the site shows (see
@@ -106,7 +109,7 @@ The limits of this guard:
   not say the cache works at all for a Worker with no route. A cooldown
   that may not be there on the next run would not be a limit.
 - The same limits apply when a build itself could not read a feed and so
-  published the page without a sermon card or without the announcement list.
+  published the page without a sermon card or without the announcements.
   The check sees the item missing and asks for another build, at once if the
   item is still new, otherwise on the next retry run.
 - The two rebuilds at fixed times are not held back by the guard.
@@ -180,6 +183,9 @@ packages. With the Node version in the root `.nvmrc`:
 cd workers/monthly-rebuild
 node --test
 ```
+
+`npm test` at the root of the repository runs them too, along with the site's
+own tests, and so does CI.
 
 The tests are not part of the Worker (wrangler bundles only what
 `src/index.js` imports) or of the site's build.
