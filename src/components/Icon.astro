@@ -9,6 +9,8 @@ export type IconName =
   | 'pin'
   | 'smile'
   | 'compass'
+  | 'bus'
+  | 'accessibility'
   | 'book'
   | 'users'
   | 'heart'
@@ -59,6 +61,25 @@ const { name, class: className } = Astro.props;
     <Fragment>
       <circle cx="12" cy="12" r="10" />
       <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+    </Fragment>
+  )}
+  {name === 'bus' && (
+    <Fragment>
+      <rect x="4" y="3" width="16" height="15" rx="2" />
+      <line x1="4" y1="11" x2="20" y2="11" />
+      <line x1="8" y1="14.5" x2="8.01" y2="14.5" />
+      <line x1="16" y1="14.5" x2="16.01" y2="14.5" />
+      <line x1="7" y1="18" x2="7" y2="21" />
+      <line x1="17" y1="18" x2="17" y2="21" />
+    </Fragment>
+  )}
+  {name === 'accessibility' && (
+    <Fragment>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="7" x2="12.01" y2="7" />
+      <polyline points="7.5 10 12 11 16.5 10" />
+      <polyline points="9.5 17.5 12 14 14.5 17.5" />
+      <line x1="12" y1="11" x2="12" y2="14" />
     </Fragment>
   )}
   {name === 'book' && (
