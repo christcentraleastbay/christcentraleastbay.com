@@ -8,14 +8,14 @@ import Icon from '../components/Icon.astro';
 import Video from '../components/Video.astro';
 import GoogleMap from '../components/GoogleMap.astro';
 import SisterChurchNote from '../components/SisterChurchNote.astro';
-import { service, schedule, contact, ministries, sundayMoments } from '../data/site';
+import { site, service, schedule, contact, ministries, sundayMoments } from '../data/site';
 
 const kidsMinistry = ministries.find((m) => m.id === 'kids');
 ---
 
 <BaseLayout
   title="Plan Your Visit"
-  description="Planning your first visit to Christ Central East Bay? Here's everything you need to know — service times, location, parking, and kids check-in."
+  description="Planning your first visit to Christ Central East Bay? Here's everything you need to know — service times, location, parking, transit, accessibility, and kids check-in."
 >
   <PageHeader
     eyebrow="Plan your visit"
@@ -91,6 +91,26 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
               </dt>
               <dd class="mt-1 text-stone-600 dark:text-stone-300">{service.parkingNote}</dd>
             </div>
+            <div class="relative min-h-11 pl-15">
+              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
+                <span class="icon-badge absolute top-0 left-0"><Icon name="bus" class="h-5 w-5" /></span>
+                Getting here by BART or bus
+              </dt>
+              <dd class="mt-1 space-y-2 text-stone-600 dark:text-stone-300">
+                {service.transitNotes.map((note) => <p>{note}</p>)}
+              </dd>
+            </div>
+            <div class="relative min-h-11 pl-15">
+              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
+                <span class="icon-badge absolute top-0 left-0"><Icon name="accessibility" class="h-5 w-5" /></span>
+                Accessibility
+              </dt>
+              <dd class="mt-1 text-stone-600 dark:text-stone-300">
+                {service.accessibilityNote} If you need help getting in, email us at{' '}
+                <a href={`mailto:${contact.email}`} class="link-inline break-words">{contact.email}</a> and we’ll gladly
+                meet you.
+              </dd>
+            </div>
           </dl>
         </div>
 
@@ -127,8 +147,9 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
         </aside>
       </div>
 
-      <div class="media-frame min-h-96 lg:col-span-3">
-        <GoogleMap address={service.address} label={`Christ Central East Bay at ${service.address}`} />
+      {/* Beside the details the map keeps to the height of the window and stays in view while they scroll past. */}
+      <div class="media-frame min-h-96 lg:sticky lg:top-24 lg:col-span-3 lg:h-[calc(100svh-7.5rem)] lg:max-h-176 lg:self-start">
+        <GoogleMap query={site.name} label={`${site.name} at ${service.address}`} />
       </div>
     </div>
     <div class="mt-6">

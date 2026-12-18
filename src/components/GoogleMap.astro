@@ -1,11 +1,12 @@
 ---
 interface Props {
-  address: string;
+  /** What the map searches for: a place's name as Google Maps lists it, or an address. */
+  query: string;
   label?: string;
 }
 
-const { address, label = `Map showing ${address}` } = Astro.props;
-const src = `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`;
+const { query, label = `Map showing ${query}` } = Astro.props;
+const src = `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
 ---
 
 <iframe

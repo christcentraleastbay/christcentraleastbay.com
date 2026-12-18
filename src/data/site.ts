@@ -36,7 +36,17 @@ export const service = {
   mapsPlaceUrl: 'https://www.google.com/maps?cid=3535235335754445150',
   kidsNote: 'Kids programs available!',
   refreshmentsNote: 'Light refreshments are offered before and after service.',
-  parkingNote: 'There should be plenty of street parking around the church.',
+  parkingNote:
+    'Parking is on the street around the church, and there’s usually room on Sunday mornings. Street parking on Catalina Ave is free. Solano Ave, one block south, has parking meters, so check the posted signs there.',
+  /** Getting here by BART or bus, one paragraph each: from El Cerrito Plaza, from Downtown Berkeley, and on foot. */
+  transitNotes: [
+    'The closest BART station is El Cerrito Plaza, about 1.5 miles away. From there, AC Transit line 27 runs down Colusa Ave every 30 minutes on Sunday mornings. The ride takes about 6 minutes, and the stop at Colusa Ave & Thousand Oaks School is less than a block from the church.',
+    'From Downtown Berkeley BART, line 27 takes about 11 minutes to Solano Ave & Colusa Ave, about a block and a half away. Line 18 also stops at Solano & Colusa and runs about every 20 minutes on Sundays.',
+    'Walking from either BART station takes about 30–35 minutes.',
+  ],
+  /** What is on the step-free level. The Visit page follows it with an offer of help by email. */
+  accessibilityNote:
+    'The entrance on San Pedro Ave is step-free. The sanctuary and accessible restrooms are on that same level, so everything for Sunday worship is reachable without stairs.',
   locationNote: 'We are located in the main sanctuary.',
 } as const;
 
