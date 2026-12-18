@@ -43,7 +43,7 @@ const [latest, ...earlier] = await getRecentSermons();
     </div>
   </Section>
 
-  {/* The other sermon recordings still in the channel feed, newest first. Each opens on YouTube. */}
+  {/* The other sermon recordings still in the channel feed, newest first. Each opens on YouTube. Under the date is the sermon's title, or "Sunday Service" for a recording whose video names none. A title can run to several lines, so the cards in a row are all as tall as the tallest, and a word too long for the card breaks. */}
   {
     earlier.length > 0 && (
       <Section eyebrow="Catch up" heading="Recent sermons">
@@ -52,7 +52,7 @@ const [latest, ...earlier] = await getRecentSermons();
             <li>
               <ExternalLink
                 href={sermon.watchUrl}
-                class="card group flex items-center overflow-hidden transition-shadow hover:shadow-lg focus-visible:outline-2 sm:block focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
+                class="card group flex h-full items-center overflow-hidden transition-shadow hover:shadow-lg focus-visible:outline-2 sm:block focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
               >
                 {/* Decorative: the text beside it names the link. object-cover trims the letterbox bars YouTube adds to this 4:3 thumbnail. A small thumbnail beside the text on small screens, a full-width one above it from sm up. */}
                 <img
@@ -65,11 +65,11 @@ const [latest, ...earlier] = await getRecentSermons();
                   class="aspect-video w-2/5 shrink-0 bg-stone-900 object-cover sm:w-full"
                 />
                 <span class="flex flex-1 items-center justify-between gap-3 p-4 sm:gap-4 sm:p-5">
-                  <span>
+                  <span class="min-w-0">
                     <span class="block font-display text-lg font-semibold text-stone-900 sm:text-xl dark:text-stone-50">
                       <time datetime={sermon.date}>{sermon.dateLabel}</time>
                     </span>
-                    <span class="mt-0.5 block text-sm font-semibold text-stone-600 dark:text-stone-400">{sermon.title}</span>
+                    <span class="mt-0.5 block text-sm font-semibold wrap-anywhere text-stone-600 dark:text-stone-400">{sermon.title}</span>
                   </span>
                   <span class="icon-badge transition-colors group-hover:bg-accent-200 max-sm:hidden dark:group-hover:bg-stone-600">
                     <Icon name="arrow" class="h-5 w-5" />

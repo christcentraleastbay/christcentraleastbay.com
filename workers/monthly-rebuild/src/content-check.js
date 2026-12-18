@@ -81,10 +81,12 @@ export function isContentCheckCron(cron) {
 
 /**
  * The sermon recording the site would show, or null if the feed has none.
+ * Its `sermonTitle` (what follows "Sunday Service |" in the video's title, or
+ * "") is for the site's pages; nothing here reads or logs it.
  *
  * @param {string} xml The YouTube channel feed.
  * @param {Date} now
- * @returns {{ videoId: string, date: string, published: number } | null}
+ * @returns {{ videoId: string, date: string, sermonTitle: string, published: number } | null}
  */
 export function newestSermon(xml, now) {
   return sermonRecordings(xml, now)[0] ?? null;

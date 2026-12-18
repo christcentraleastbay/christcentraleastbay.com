@@ -3,15 +3,24 @@
 // feed cannot be read, or holds no sermon, getRecentSermons() returns an empty
 // list and getLatestSermon() null, and the pages show the preaching clip
 // instead, so a YouTube outage never fails a build.
-import { fetchFeed } from './feed';
+//
+// The imports have their extensions written out so that Node can load this
+// file as it is for the tests (test/sermons.test.mjs).
+import { fetchFeed } from './feed.ts';
 import { SERMON_FEED_URL, sermonRecordings } from './feed-rules.ts';
-import { service } from './site';
+import { service } from './site.ts';
 
-// The card's title. Whatever follows "Sunday Service" in a video's title is not shown.
+// The title of a recording whose video names no sermon: "2026-12-06 Sunday Service".
 const CARD_TITLE = 'Sunday Service';
 
 export interface Sermon {
-  /** Always "Sunday Service": the card shows this fixed title, never text from the video's own title. */
+  /**
+   * The sermon's title where the video's title gives one after a "|"
+   * ("2026-12-20 Sunday Service | Advent - Sent to bring us home"), and
+   * "Sunday Service" where it does not. Nothing else of the video's title is
+   * shown. Text from YouTube, not HTML: write it with {…}, which Astro
+   * escapes, never with set:html.
+   */
   title: string;
   /** The service date from the title, as YYYY-MM-DD, for the <time datetime> attribute. */
   date: string;
@@ -44,17 +53,17 @@ const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
  * Which videos count, and their order, is decided by sermonRecordings() in
  * feed-rules.ts, which the rebuild Worker uses too.
  */
-function parseFeed(xml: string): Sermon[] {
-  return sermonRecordings(xml, new Date()).map(({ videoId, date }) => {
+export function sermonsInFeed(xml: string, now = new Date()): Sermon[] {
+  return sermonRecordings(xml, now).map(({ videoId, date, sermonTitle }) => {
     // The date shown is the service date in the title. It is a calendar date with
     // no time, so it is placed at noon UTC, which is the same day in Pacific time.
     const noon = new Date(`${date}T12:00:00Z`);
     return {
-      title: CARD_TITLE,
+      title: sermonTitle || CARD_TITLE,
       date,
       dateLabel: dateFormatter.format(noon),
       shortDateLabel: shortDateFormatter.format(noon),
-      // Only the checked video ID is taken from the feed; the URLs are built here.
+      // Only the checked video ID is taken from the feed for these; the URLs are built here.
       watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
       embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
       thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
@@ -64,7 +73,7 @@ function parseFeed(xml: string): Sermon[] {
 
 async function readSermons(): Promise<Sermon[]> {
   try {
-    const sermons = parseFeed(await fetchFeed(SERMON_FEED_URL, 'sermons'));
+    const sermons = sermonsInFeed(await fetchFeed(SERMON_FEED_URL, 'sermons'));
     if (sermons.length === 0) throw new Error('no usable entries');
     return sermons;
   } catch (err) {
