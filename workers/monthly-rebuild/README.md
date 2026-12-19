@@ -51,7 +51,8 @@ root `wrangler.jsonc` and is unaffected by this folder.
 1. It reads the YouTube channel feed and the Mailchimp archive feed, the same
    two feeds the site reads when it is built, and picks the newest sermon
    recording and the newest announcement by the site's own rules. For a
-   sermon that means a title like `2026-12-06 Sunday Service`, with the
+   sermon that means a title like `2026-12-06 Sunday Service` or
+   `2026-12-20 Sunday Service | Advent - Sent to bring us home`, with the
    newest date in a title winning. For an announcement it means the most
    recently sent email with a `mailchi.mp` link.
 2. It then reads the live home page, `https://www.christcentraleastbay.com/`,
@@ -107,9 +108,11 @@ allows a cron run 15 minutes, and time spent waiting does not count against
 the CPU limit. A run makes at most 13 requests of the 50 it is allowed. The
 pauses are `retry.delaysMs` in `src/content-check.js`.
 
-The check only looks at the newest item of each kind. It does not notice an
-announcement whose title was edited, an item that was deleted, or a change
-further down the list. The weekly rebuild picks those up.
+The check only looks at the newest item of each kind, and only for its video
+ID or link. It does not notice an announcement whose title was edited, a
+sermon's title added to a video that is already on the site
+(`… Sunday Service | <title>`), an item that was deleted, or a change further
+down the list. The weekly rebuild picks those up.
 
 ## The loop guard
 

@@ -145,9 +145,9 @@ it is the page the rebuild Worker reads to decide whether a rebuild is due.
 ## Sermons
 
 The "This week" strip of the home page and the top of the Sermons page show the
-most recent sermon recording, in a card with the service date and a player.
-Under it, the Sermons page lists the other sermon recordings still in the feed,
-each a link to the video on YouTube. `src/data/sermons.ts` fetches the church's
+most recent sermon recording, in a card with the sermon's title, the service
+date and a player. Under it, the Sermons page lists the other sermon recordings
+still in the feed, each a link to the video on YouTube. `src/data/sermons.ts` fetches the church's
 public YouTube channel feed
 (`https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q`,
 no API key) once when the site is built, so both pages are as current as the
@@ -155,15 +155,24 @@ last build.
 
 - **Only sermon recordings count.** The feed holds the channel's 15 or so most
   recent videos of every kind. A video is used only if its title starts with a
-  date and "Sunday Service", for example `2026-12-06 Sunday Service`. A
+  date and "Sunday Service": `2026-12-06 Sunday Service`, or, with the sermon's
+  title, `2026-12-20 Sunday Service | Advent - Sent to bring us home`. A
   recording titled any other way is not picked up. The rule is
   `sermonRecordings()` in `src/data/feed-rules.ts`, which the rebuild Worker
   imports too.
 - **The date comes from the title.** Recordings are uploaded days after the
   service, so the card shows the date in the title, not the upload time, and
-  the newest of those dates is the latest sermon. The feed names no speaker or
-  series, so the card shows none: its title is always "Sunday Service", and
-  anything after those words in the video's title is not shown.
+  the newest of those dates is the latest sermon.
+- **So does the sermon's title.** What follows `Sunday Service |` in the
+  video's title is shown as the sermon's title: as the card's heading, in the
+  names of its play control and player, and under the date in the list of
+  recent sermons. Only the first `|` divides, so a title may have a `|` of its
+  own, and the space around it does not matter. A video with no `|` straight
+  after "Sunday Service", or with nothing after it, is shown as "Sunday
+  Service", as every recording was before; other text after those words, such
+  as `(fixed audio)`, still counts as a sermon and is not shown. The title is
+  read when the site is built, so a title added to a video that is already on
+  the site appears with the next build (the weekly one at the latest).
 - **The player loads on request.** The page itself loads only the video's
   thumbnail from YouTube. Pressing play swaps in the privacy-enhanced
   (`youtube-nocookie.com`) player. Without JavaScript the play control is a

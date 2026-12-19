@@ -1,7 +1,13 @@
 ---
 /**
- * "Latest sermon" card for the home page and the Sermons page: the service
- * date, the title, and a lite YouTube embed. The parent places and sizes it.
+ * "Latest sermon" card for the home page and the Sermons page: the sermon's
+ * title ("Sunday Service" for a recording whose video names none), the
+ * service date, and a lite YouTube embed. The parent places and sizes it.
+ *
+ * The title is text from the video's title on YouTube, so it can be any
+ * length: it wraps into lines of even length, a word too long for the card
+ * breaks instead of running out of it, and it is written with {…} only,
+ * which Astro escapes.
  *
  * The markup alone loads only YouTube's thumbnail image. The play control is
  * a link to the video on YouTube, so it works without JavaScript: like every
@@ -22,13 +28,13 @@ interface Props {
 }
 
 const { sermon, moreHref, headingLevel: Heading = 'h3' } = Astro.props;
-/** Names the play link and the player, for example "Sunday Service, Dec 6". */
+/** Names the play link and the player, for example "Advent - Sent to bring us home, Dec 20" or "Sunday Service, Dec 6". */
 const name = `${sermon.title}, ${sermon.shortDateLabel}`;
 ---
 
 <div class="card p-4 sm:p-6">
   <Heading class="eyebrow">Latest sermon</Heading>
-  <p class="mt-2 font-display text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">{sermon.title}</p>
+  <p class="mt-2 font-display text-2xl font-semibold tracking-tight text-balance wrap-anywhere text-stone-900 dark:text-stone-50">{sermon.title}</p>
   <p class="mt-0.5 text-sm font-semibold text-stone-600 dark:text-stone-400">
     <time datetime={sermon.date}>{sermon.dateLabel}</time>
   </p>

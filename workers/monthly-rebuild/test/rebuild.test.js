@@ -199,6 +199,25 @@ describe("hourly content check", () => {
     assert.match(logged(), /Decision: no rebuild \(both are on the live site\)/);
   });
 
+  test("a new sermon titled with the sermon's title: rebuild while it is missing, none once it is on the live site", async () => {
+    // The newest is "Sunday Service | <title>"; the one before it still has the title without one.
+    const sermons = sermonFeed(
+      { id: NEW_VIDEO, title: "2026-12-13 Sunday Service | Advent - Sent to bring us home", published: NOW - HOUR },
+      OLD_SERMON,
+    );
+    stubFetch({ sermons });
+    await run(HOURLY);
+    assert.equal(rebuilds(), 1);
+    assert.match(logged(), new RegExp(`sermon 2026-12-13 \\(video ${NEW_VIDEO}\\).*NOT on the live site`));
+    // The sermon's title is for the pages. The check goes by the video ID alone, and does not log the title.
+    assert.doesNotMatch(logged(), /Advent/);
+
+    stubFetch({ sermons, page: homePage({ videoId: NEW_VIDEO }) });
+    await run(HOURLY);
+    assert.equal(rebuilds(), 0);
+    assert.match(logged(), /Decision: no rebuild \(both are on the live site\)/);
+  });
+
   test("the live page is read fresh: no-store and a new query string each run", async () => {
     stubFetch();
     await run(HOURLY, NOW);
@@ -215,6 +234,11 @@ describe("hourly content check", () => {
         { id: NEW_VIDEO, title: "Christ Central East Bay Live Stream", published: NOW - HOUR },
         { id: "ccccccccccc", title: "Sunday Service 2026-12-13", published: NOW - HOUR },
         { id: "ddddddddddd", title: "2025 VBS: Magnified", published: NOW - HOUR },
+        { id: "eeeeeeeeeee", title: "2026-12-13 Christmas Presentation", published: NOW - HOUR },
+        { id: "fffffffffff", title: "2025 Holiday Season Intro", published: NOW - HOUR },
+        // A "|" does not make a sermon of a video that does not start with a date and "Sunday Service".
+        { id: "ggggggggggg", title: "2026-12-13 Christmas Presentation | Sunday Service", published: NOW - HOUR },
+        { id: "hhhhhhhhhhh", title: "Sunday Service | Advent - Sent to bring us home", published: NOW - HOUR },
         OLD_SERMON,
       ),
     });
@@ -494,7 +518,7 @@ describe("newestSermon", () => {
       { id: OLD_VIDEO, title: "2026-11-29 Sunday Service", published: NOW - HOUR },
       { id: NEW_VIDEO, title: "2026-12-13 Sunday Service", published: NOW - 3 * DAY },
     );
-    assert.deepEqual(sermon, { videoId: NEW_VIDEO, date: "2026-12-13", published: NOW - 3 * DAY });
+    assert.deepEqual(sermon, { videoId: NEW_VIDEO, date: "2026-12-13", sermonTitle: "", published: NOW - 3 * DAY });
   });
 
   test("two recordings of one service: the later upload wins", () => {
@@ -503,6 +527,65 @@ describe("newestSermon", () => {
       { id: OLD_VIDEO, title: "2026-12-13 Sunday Service", published: NOW - 3 * DAY },
     );
     assert.equal(sermon.videoId, NEW_VIDEO);
+  });
+
+  describe("titles with the sermon's title after a |", () => {
+    const ADVENT = "Advent - Sent to bring us home";
+
+    test("such a recording is picked like any other, with its date, video ID and sermon title", () => {
+      const sermon = pick(
+        { id: OLD_VIDEO, title: "2026-12-06 Sunday Service | Advent - Promised long ago", published: NOW - 9 * DAY },
+        { id: NEW_VIDEO, title: `2026-12-13 Sunday Service | ${ADVENT}`, published: NOW - 2 * DAY },
+      );
+      assert.deepEqual(sermon, { videoId: NEW_VIDEO, date: "2026-12-13", sermonTitle: ADVENT, published: NOW - 2 * DAY });
+    });
+
+    test("old and new titles together: the newest service date wins, whichever way it is titled", () => {
+      // The channel as it will be while the older weeks keep their titles.
+      const titled = pick(
+        { id: "ccccccccccc", title: "2026-11-29 Sunday Service", published: NOW - 16 * DAY },
+        { id: NEW_VIDEO, title: `2026-12-13 Sunday Service | ${ADVENT}`, published: NOW - 2 * DAY },
+        { id: "ddddddddddd", title: "2026-12-13 Christmas Presentation", published: NOW - HOUR },
+        OLD_SERMON,
+      );
+      assert.equal(titled.videoId, NEW_VIDEO);
+      assert.equal(titled.sermonTitle, ADVENT);
+
+      // And the other way round: an older week was given its title, the newest has none yet.
+      const untitled = pick(
+        { id: OLD_VIDEO, title: "2026-12-06 Sunday Service | Advent - Promised long ago", published: NOW - HOUR },
+        { id: NEW_VIDEO, title: "2026-12-13 Sunday Service", published: NOW - 2 * DAY },
+      );
+      assert.deepEqual(untitled, { videoId: NEW_VIDEO, date: "2026-12-13", sermonTitle: "", published: NOW - 2 * DAY });
+    });
+
+    test("two recordings of one service, titled differently: the later upload still wins", () => {
+      const reupload = pick(
+        { id: OLD_VIDEO, title: "2026-12-13 Sunday Service", published: NOW - 3 * DAY },
+        { id: NEW_VIDEO, title: `2026-12-13 Sunday Service | ${ADVENT}`, published: NOW - DAY },
+      );
+      assert.equal(reupload.videoId, NEW_VIDEO);
+      const earlierIsTitled = pick(
+        { id: OLD_VIDEO, title: `2026-12-13 Sunday Service | ${ADVENT}`, published: NOW - 3 * DAY },
+        { id: NEW_VIDEO, title: "2026-12-13 Sunday Service (fixed audio)", published: NOW - DAY },
+      );
+      assert.equal(earlierIsTitled.videoId, NEW_VIDEO);
+      assert.equal(earlierIsTitled.sermonTitle, "");
+    });
+
+    test("the date, video ID and tomorrow checks apply to them too", () => {
+      assert.equal(pick({ id: NEW_VIDEO, title: `2026-12-17 Sunday Service | ${ADVENT}` }).videoId, NEW_VIDEO);
+      assert.equal(pick({ id: NEW_VIDEO, title: `2026-12-18 Sunday Service | ${ADVENT}` }), null);
+      assert.equal(pick({ id: NEW_VIDEO, title: `2026-02-30 Sunday Service | ${ADVENT}` }), null);
+      assert.equal(pick({ id: "short", title: `2026-12-13 Sunday Service | ${ADVENT}` }), null);
+      assert.equal(pick({ id: NEW_VIDEO, title: `2027-12-12 Sunday Service | ${ADVENT}` }, OLD_SERMON).videoId, OLD_VIDEO);
+    });
+
+    test("an & in the sermon's title, written as the feed writes it, does not get in the way", () => {
+      const sermon = pick({ id: NEW_VIDEO, title: "2026-12-13 Sunday Service | Grace &amp; Truth | Part 2" }, OLD_SERMON);
+      assert.equal(sermon.videoId, NEW_VIDEO);
+      assert.equal(sermon.sermonTitle, "Grace & Truth | Part 2");
+    });
   });
 
   test("the title match ignores case and needs the date first", () => {

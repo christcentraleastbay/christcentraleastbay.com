@@ -39,16 +39,44 @@ export const ANNOUNCEMENTS_ARCHIVE_URL = campaignArchive('home/');
 
 // --- Sermon recordings ---
 
-// Sermon recordings are titled like "2026-12-06 Sunday Service". The channel's
-// other videos (VBS, festivals, intros) do not follow this pattern and are left out.
-const SERMON_TITLE = /^(\d{4})-(\d{2})-(\d{2})\s+Sunday Service/i;
+// Sermon recordings are titled "2026-12-06 Sunday Service", or, with the
+// sermon's title after a "|", "2026-12-20 Sunday Service | Advent - Sent to
+// bring us home". The channel's other videos (VBS, festivals, intros) do not
+// start with a date and "Sunday Service", and are left out.
+//
+// A video counts whatever follows "Sunday Service". Only what follows a "|"
+// that comes straight after those words is the sermon's title (the last
+// group): all of it, so a title with a "|" of its own is kept whole. Anything
+// else there, such as "(fixed audio)", is a note about the recording, and
+// neither it nor a "|" after it gives a title.
+//
+// Matched against the title as text() gives it, with character references
+// already decoded, so "&#124;" is a "|" and "&amp;" an "&".
+const SERMON_TITLE = /^(\d{4})-(\d{2})-(\d{2})\s+Sunday Service(?:\s*\|(.*))?/is;
 const VIDEO_ID = /^[\w-]{11}$/;
 
+/**
+ * The sermon's title from what follows the "|", with the space around it
+ * trimmed and each run of space inside it made one space. '' if there is
+ * nothing there to read: nothing at all, or no letter or digit.
+ */
+function sermonTitleFrom(afterBar = '') {
+  const title = afterBar.replace(/\s+/g, ' ').trim();
+  return /[\p{L}\p{N}]/u.test(title) ? title : '';
+}
+
 export interface SermonRecording {
-  /** Checked to be 11 letters, digits, "_" or "-". The only part of the entry that reaches a page. */
+  /** Checked to be 11 letters, digits, "_" or "-". */
   videoId: string;
   /** The service date from the title, as YYYY-MM-DD. */
   date: string;
+  /**
+   * The sermon's title, from "… Sunday Service | <title>" in the video's
+   * title, or '' if the video's title has none. Plain text as someone typed it
+   * on YouTube, with nothing escaped: a page must write it as text, never as
+   * HTML.
+   */
+  sermonTitle: string;
   /** When the video was uploaded, in milliseconds; 0 if the feed does not say. */
   published: number;
 }
@@ -85,19 +113,24 @@ export function sermonRecordings(xml: string, now: Date): SermonRecording[] {
     const fullTitle = text(head, 'title');
     const match = fullTitle.match(SERMON_TITLE);
     if (!match || !VIDEO_ID.test(videoId)) continue;
-    // Checked against the video's own title and description, although neither is shown,
-    // and the video ID, which is the one part of the entry that reaches the page.
+    // Checked against the video's whole title, which holds the sermon's title that the
+    // pages show, its description, which is not shown, and the video ID, which is in every link.
     if (mentionsExcludedName(fullTitle, text(entry, 'media:description'), videoId)) continue;
 
     // The date that counts is the service date in the title, not the upload
     // time, because recordings are uploaded days later.
-    const [, year, month, day] = match;
+    const [, year, month, day, afterBar] = match;
     const date = `${year}-${month}-${day}`;
     const noon = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
     // Skip dates that do not exist, such as 2026-02-30, and dates later than tomorrow.
     if (noon.toISOString().slice(0, 10) !== date || date > latestAllowed) continue;
 
-    found.push({ videoId, date, published: Date.parse(text(head, 'published')) || 0 });
+    found.push({
+      videoId,
+      date,
+      sermonTitle: sermonTitleFrom(afterBar),
+      published: Date.parse(text(head, 'published')) || 0,
+    });
   }
   // Newest service first; two recordings of one service are ordered by upload time.
   return found.sort((a, b) => b.date.localeCompare(a.date) || b.published - a.published);
