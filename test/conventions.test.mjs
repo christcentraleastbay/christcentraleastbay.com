@@ -95,6 +95,47 @@ describe('a change to the Sunday schedule', () => {
   });
 });
 
+describe('typefaces', () => {
+  // The church asked for sans-serif type only. Outfit and Figtree are the two it has seen and accepted.
+  const ACCEPTED = ['figtree', 'outfit'];
+
+  test('every font stack is sans-serif', () => {
+    const css = source('src/styles/global.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, name, stack] of css.matchAll(/(--font-[\w-]+|font-family)\s*:\s*([^;]+);/g)) {
+      if (/^var\(/.test(stack.trim()) || /mono/.test(name)) continue;
+      assert.match(stack, /\bsans-serif\b\s*$|\bui-sans-serif\b/, `${name} does not fall back to sans-serif.`);
+      assert.doesNotMatch(
+        stack.replace(/\b(ui-)?sans-serif\b/g, ''),
+        /\bserif\b|Georgia|Times|Fraunces|Garamond|Playfair|Merriweather|Lora\b/i,
+        `${name} names a serif typeface. The site is set in sans-serif type only.`,
+      );
+    }
+  });
+
+  test('only the accepted families are installed', () => {
+    const { dependencies } = JSON.parse(source('package.json'));
+    const families = Object.keys(dependencies)
+      .filter((name) => name.startsWith('@fontsource'))
+      .map((name) => name.split('/')[1]);
+    assert.deepEqual(
+      families.sort(),
+      ACCEPTED,
+      'Confirm a change of typeface with the church before adding it here. It has to be sans-serif.',
+    );
+  });
+});
+
+describe('test data', () => {
+  test('the test folders hold tests and nothing else', () => {
+    const others = [...files('test'), ...files('workers/monthly-rebuild/test')].filter((file) => !/\.test\.(mjs|js)$/.test(file));
+    assert.deepEqual(
+      others,
+      [],
+      'A test writes the feed, email or image it needs in its own code. A downloaded feed, email or newsletter graphic is never committed, as a fixture or otherwise.',
+    );
+  });
+});
+
 describe('reading over the network', () => {
   test('only src/data/feed.ts calls fetch', () => {
     const callers = files('src')
@@ -222,7 +263,7 @@ describe('committed images', () => {
       if (file in EXCEPTIONS) return;
       const { width } = await sharp(path.join(root, file)).metadata();
       const { size } = statSync(path.join(root, file));
-      const remedy = `Resize and re-encode it with Sharp (WebP at quality 80 to 90 for a photograph), or give the reason in EXCEPTIONS in ${path.basename(import.meta.url)}.`;
+      const remedy = `Make a photograph's file with scripts/prepare-photo.mjs, or give the reason in EXCEPTIONS in ${path.basename(import.meta.url)}.`;
       assert.ok(width <= MAX_WIDTH, `${file} is ${width} px wide. ${remedy}`);
       assert.ok(size < MAX_BYTES, `${file} is ${size} bytes. ${remedy}`);
     });
