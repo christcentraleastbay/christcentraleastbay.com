@@ -1,5 +1,6 @@
 // The Sunday sermon recordings for the home page and the Sermons page, read
-// from the church's public YouTube channel feed when the site is built.
+// from the feed of the church's public "Sunday Worship Service" playlist on
+// YouTube when the site is built.
 //
 // A build without the sermons fails. If the feed cannot be read (after the
 // retries in feed.ts, and with no local copy to stand in), or holds no sermon,
@@ -87,14 +88,14 @@ export async function readSermons(readFeed: typeof fetchFeed = fetchFeed): Promi
   try {
     xml = await readFeed(SERMON_FEED_URL, 'sermons');
   } catch (err) {
-    throw new Error(`[sermons] The YouTube channel feed could not be read (${err}). ${STOPS} Build again once ${SERMON_FEED_URL} answers.`, {
+    throw new Error(`[sermons] The YouTube playlist feed could not be read (${err}). ${STOPS} Build again once ${SERMON_FEED_URL} answers.`, {
       cause: err,
     });
   }
   const sermons = sermonsInFeed(xml);
   if (sermons.length === 0) {
     throw new Error(
-      `[sermons] The YouTube channel feed was read, but no video in it counts as a sermon recording (see sermonRecordings in src/data/feed-rules.ts). ${STOPS}`,
+      `[sermons] The YouTube playlist feed was read, but no video in it counts as a sermon recording (see sermonRecordings in src/data/feed-rules.ts). ${STOPS}`,
     );
   }
   return sermons;
@@ -104,8 +105,8 @@ export async function readSermons(readFeed: typeof fetchFeed = fetchFeed): Promi
 let sermons: Promise<Sermon[]> | undefined;
 
 /**
- * The sermon recordings in the feed (the channel's 15 or so most recent videos
- * of every kind), newest first, and never empty. Rejects, which fails the
+ * The sermon recordings in the feed (the first 15 or so videos of the
+ * playlist), newest service first, and never empty. Rejects, which fails the
  * build, if the feed is unavailable or has no sermon (see readSermons).
  */
 export function getRecentSermons(): Promise<Sermon[]> {

@@ -24,7 +24,7 @@ import { ANNOUNCEMENT_FEED_URL, SERMON_FEED_URL } from '../src/data/feed-rules.t
 import { readSermons } from '../src/data/sermons.ts';
 
 const GRAPHIC = 'https://mcusercontent.com/example/images/graphic.png';
-const FEED = 'https://www.youtube.com/feeds/videos.xml?channel_id=example';
+const FEED = 'https://www.youtube.com/feeds/videos.xml?playlist_id=example';
 // The start of a PNG file, and enough after it to tell a whole copy from a cut one.
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(4096, 7)]);
 const CI_ENVIRONMENTS = {
@@ -365,7 +365,7 @@ describe('a build while a feed is down', () => {
 
       Object.assign(process.env, env);
       const down = answerEach({ [SERMON_FEED_URL]: DOWN, [ANNOUNCEMENT_FEED_URL]: DOWN });
-      await assert.rejects(readSermons(readFeed), /^Error: \[sermons\] The YouTube channel feed could not be read \(Error: HTTP 503\)\. The build stops here/);
+      await assert.rejects(readSermons(readFeed), /^Error: \[sermons\] The YouTube playlist feed could not be read \(Error: HTTP 503\)\. The build stops here/);
       assert.equal(down.mock.callCount(), 3);
       await assert.rejects(
         readAnnouncements({ readFeed, prepare }),
@@ -377,7 +377,7 @@ describe('a build while a feed is down', () => {
     test(`${name}: one feed down is enough, and the other is still read`, async () => {
       Object.assign(process.env, env);
       answerEach({ [SERMON_FEED_URL]: DOWN, [ANNOUNCEMENT_FEED_URL]: { body: EMAILS } });
-      await assert.rejects(readSermons(readFeed), /YouTube channel feed could not be read/);
+      await assert.rejects(readSermons(readFeed), /YouTube playlist feed could not be read/);
       assert.equal((await readAnnouncements({ readFeed, prepare })).recent[0].href, 'https://mailchi.mp/example/dec-9');
     });
   }
@@ -420,7 +420,7 @@ describe('a build while a feed is down', () => {
 
   test('on a developer’s machine with nothing saved, the build fails too', async () => {
     answerEach({ [SERMON_FEED_URL]: DOWN, [ANNOUNCEMENT_FEED_URL]: DOWN });
-    await assert.rejects(readSermons(readFeed), /YouTube channel feed could not be read \(Error: HTTP 503\)/);
+    await assert.rejects(readSermons(readFeed), /YouTube playlist feed could not be read \(Error: HTTP 503\)/);
     await assert.rejects(readAnnouncements({ readFeed, prepare }), /Mailchimp archive feed could not be read \(Error: HTTP 503\)/);
     assert.deepEqual(await cacheFiles(), []);
   });

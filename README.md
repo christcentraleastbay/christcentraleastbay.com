@@ -155,22 +155,37 @@ it is the page the rebuild Worker reads to decide whether a rebuild is due.
 The "This week" strip of the home page and the top of the Sermons page show the
 most recent sermon recording, in a card with the sermon's title, the service
 date and a player. Under it, the Sermons page lists the other sermon recordings
-still in the feed, each a link to the video on YouTube. `src/data/sermons.ts` fetches the church's
-public YouTube channel feed
-(`https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q`,
+still in the feed, each a link to the video on YouTube. `src/data/sermons.ts` fetches the feed of
+the church's public "Sunday Worship Service" playlist on YouTube
+(`https://www.youtube.com/feeds/videos.xml?playlist_id=PLVkxP_1Jz5YU`,
 no API key) once when the site is built, so both pages are as current as the
-last build.
+last build. The address is `SERMON_FEED_URL` in `src/data/feed-rules.ts`.
 
-- **Only sermon recordings count.** The feed holds the channel's 15 or so most
-  recent videos of every kind. A video is used only if its title starts with a
-  date and "Sunday Service": `2026-12-06 Sunday Service`, or, with the sermon's
-  title, `2026-12-20 Sunday Service | Advent - Sent to bring us home`. A
-  recording titled any other way is not picked up. The rule is
-  `sermonRecordings()` in `src/data/feed-rules.ts`, which the rebuild Worker
-  imports too.
+- **A recording must be in the playlist.** The playlist holds the service
+  recordings and nothing else. A recording that is uploaded to the channel
+  but not added to the playlist does not reach the site. The channel's own
+  feed (`channel_id=`) was read before. It holds the channel's 15 or so most
+  recent videos of every kind, so each live stream, VBS video or other upload
+  pushed a sermon recording out of it.
+- **The feed still holds only about 15 videos.** YouTube puts the first 15 or
+  so videos of a playlist in its feed, in the playlist's order, and there is
+  no way to ask for more. So the site shows at most about 15 recordings, and
+  which ones depends on how the playlist is ordered on YouTube. Today that
+  is newest upload first, so an older service that is uploaded late and added
+  to the playlist takes a place from a recording that was uploaded before it.
+  Keep the newest recordings among the playlist's first 15: the site cannot
+  show one that is further down.
+- **Only sermon recordings count.** A video in the feed is used only if its
+  title starts with a date and "Sunday Service": `2026-12-06 Sunday Service`,
+  or, with the sermon's title, `2026-12-20 Sunday Service | Advent - Sent to
+  bring us home`. A recording titled any other way is not picked up, in the
+  playlist or not. The rule is `sermonRecordings()` in
+  `src/data/feed-rules.ts`, which the rebuild Worker imports too.
 - **The date comes from the title.** Recordings are uploaded days after the
   service, so the card shows the date in the title, not the upload time, and
-  the newest of those dates is the latest sermon.
+  the newest of those dates is the latest sermon. The feed's own order (the
+  playlist's) is not used: `sermonRecordings()` sorts the recordings by that
+  service date, newest first.
 - **So does the sermon's title.** What follows `Sunday Service |` in the
   video's title is shown as the sermon's title: as the card's heading, in the
   names of its play control and player, and under the date in the list of
@@ -238,7 +253,7 @@ network.
 
 ## Local feed cache
 
-Building the site reads the YouTube channel feed and the Mailchimp
+Building the site reads the YouTube playlist feed and the Mailchimp
 archive feed, and downloads the newest newsletter's graphics (about 8 MB). On
 your own machine, `npm run dev` and `npm run build` keep what they read in
 `node_modules/.cache/cceb-feeds/`. Git ignores that folder with the rest of
@@ -279,12 +294,12 @@ code that uses it.
 ## When a feed is down
 
 A build needs both feeds, and the announcement graphics in the newest church
-email. If the YouTube channel feed or the Mailchimp archive feed cannot be
+email. If the YouTube playlist feed or the Mailchimp archive feed cannot be
 read, or is read and has no sermon recording or no church email in it,
 `npm run build` fails:
 
 ```text
-[sermons] The YouTube channel feed could not be read (Error: HTTP 503). The
+[sermons] The YouTube playlist feed could not be read (Error: HTTP 503). The
 build stops here, so that a site with no sermons is not deployed over one that
 has them. Build again once https://www.youtube.com/feeds/videos.xml?… answers.
 ```

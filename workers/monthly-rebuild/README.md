@@ -4,11 +4,11 @@ Some of the site's content is worked out when the site is built: the home page
 and the This Week page show the announcement graphics from the newest email in
 the Mailchimp archive as a carousel (a build fails, and deploys nothing, when
 that email has no graphics), the home page and the Sermons page show the latest sermon
-from the YouTube channel, and the Visit page's structured data (read by search
-engines, not shown on the page) lists the next 12 Sundays as events. If nobody
-pushes to `main` for a while, these go stale. This small Worker runs on Cron
-Triggers and calls the site's Workers Builds deploy hook, which rebuilds and
-deploys `main`.
+from the church's "Sunday Worship Service" playlist on YouTube, and the Visit
+page's structured data (read by search engines, not shown on the page) lists
+the next 12 Sundays as events. If nobody pushes to `main` for a while, these
+go stale. This small Worker runs on Cron Triggers and calls the site's Workers
+Builds deploy hook, which rebuilds and deploys `main`.
 
 It began as a monthly rebuild. It now checks for new content every hour and
 rebuilds once a week whatever has happened. The folder and the Worker are
@@ -48,13 +48,18 @@ root `wrangler.jsonc` and is unaffected by this folder.
 
 ## How the hourly check works
 
-1. It reads the YouTube channel feed and the Mailchimp archive feed, the same
-   two feeds the site reads when it is built, and picks the newest sermon
-   recording and the newest announcement by the site's own rules. For a
-   sermon that means a title like `2026-12-06 Sunday Service` or
+1. It reads the YouTube feed of the church's "Sunday Worship Service"
+   playlist and the Mailchimp archive feed, the same two feeds the site reads
+   when it is built, and picks the newest sermon recording and the newest
+   announcement by the site's own rules. For a sermon that means a title like
+   `2026-12-06 Sunday Service` or
    `2026-12-20 Sunday Service | Advent - Sent to bring us home`, with the
-   newest date in a title winning. For an announcement it means the most
-   recently sent email with a `mailchi.mp` link.
+   newest date in a title winning. The playlist feed holds only the first 15
+   or so videos of the playlist, in the playlist's order, so
+   `sermonRecordings()` still leaves out a video titled any other way and
+   sorts the rest by service date; a recording that is not in the playlist,
+   or is further down it than that, is not seen. For an announcement it means
+   the most recently sent email with a `mailchi.mp` link.
 2. It then reads the live home page, `https://www.christcentraleastbay.com/`,
    and looks for the sermon's YouTube video ID and the announcement's link in
    it. The request asks for an uncached copy and adds a query string that is
