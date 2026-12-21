@@ -8,9 +8,11 @@
  * for each screen. The photo is turned upright as the camera recorded,
  * scaled down to the width (never up, and never past 2800 px), encoded at
  * quality 85 and written without the camera's metadata. Nothing is cropped
- * unless --crop says so, in the original's pixels: crop here, in the file,
- * not with CSS, and keep the people at the edges of a group. Nothing is
- * retouched or generated: a face stays as the camera took it.
+ * unless --crop says so, in the pixels of the upright photo, as a viewer
+ * shows it (for a photo taken on its side, that is after it is turned, not
+ * as the file stores it): crop here, in the file, not with CSS, and keep the
+ * people at the edges of a group. Nothing is retouched or generated: a face
+ * stays as the camera took it.
  *
  * The width is twice the widest the page shows the photo, in CSS pixels, for
  * high-density screens. It prints the shape before and after. Look at both

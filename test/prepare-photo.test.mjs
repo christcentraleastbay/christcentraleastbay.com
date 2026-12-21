@@ -58,10 +58,23 @@ describe('preparePhoto', () => {
     await assert.rejects(preparePhoto({ input, output, width: 4000 }), /at most 2800/);
   });
 
-  test('crops only when asked, in the original’s pixels', async () => {
+  test('crops only when asked, in the upright photo’s pixels', async () => {
     const output = path.join(folder, 'cropped.webp');
     await preparePhoto({ input: await original(3000, 2000), output, width: 1000, crop: { left: 0, top: 0, width: 1500, height: 1500 } });
     const made = await sharp(output).metadata();
     assert.deepEqual([made.width, made.height], [1000, 1000]);
+  });
+
+  test('a photo stored on its side is turned first, and cropped as it is then seen', async () => {
+    // Stored 3000×2000 with EXIF orientation 6: a viewer shows it 2000×3000, the red edge along the top.
+    const input = path.join(folder, 'sideways.jpg');
+    await sharp(await original(3000, 2000)).withMetadata({ orientation: 6 }).toFile(input);
+    const output = path.join(folder, 'sideways.webp');
+    const result = await preparePhoto({ input, output, width: 1000, crop: { left: 0, top: 0, width: 2000, height: 1000 } });
+    assert.equal(result.from, '2000×1000');
+    const made = await sharp(output).metadata();
+    assert.deepEqual([made.width, made.height], [1000, 500]);
+    const [red, green, blue] = await pixel(output, 500);
+    assert.ok(red > 200 && green < 60 && blue < 60, 'the crop was not taken from the top of the upright photo');
   });
 });
