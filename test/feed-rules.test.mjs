@@ -19,6 +19,8 @@ import {
   MAILCHIMP_AUDIENCE_ID,
   MAILCHIMP_USER_ID,
   SERMON_FEED_URL,
+  SERMON_PLAYLIST_ID,
+  SERMON_PLAYLIST_URL,
   TIME_ZONE,
   churchEmails,
   sermonRecordings,
@@ -78,7 +80,10 @@ describe('the feeds’ addresses', () => {
     assert.equal(url.origin + url.pathname, 'https://www.youtube.com/feeds/videos.xml');
     // A playlist's feed, not the channel's own (channel_id), which holds videos of every kind.
     assert.deepEqual([...url.searchParams.keys()], ['playlist_id']);
-    assert.match(url.searchParams.get('playlist_id'), /^PL[\w-]+$/);
+    assert.equal(url.searchParams.get('playlist_id'), SERMON_PLAYLIST_ID);
+    assert.match(SERMON_PLAYLIST_ID, /^PL[\w-]+$/);
+    // The page of the same playlist, where "More sermons on YouTube" on the Sermons page leads.
+    assert.equal(SERMON_PLAYLIST_URL, `https://www.youtube.com/playlist?list=${SERMON_PLAYLIST_ID}`);
     assert.doesNotThrow(() => new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE }));
   });
 });

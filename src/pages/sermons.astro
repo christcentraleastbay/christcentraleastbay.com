@@ -8,7 +8,7 @@ import Icon from '../components/Icon.astro';
 import Video from '../components/Video.astro';
 import LatestSermon from '../components/LatestSermon.astro';
 import { clips, contact } from '../data/site';
-import { getRecentSermons } from '../data/sermons';
+import { getRecentSermons, SERMON_PLAYLIST_URL } from '../data/sermons';
 
 // Read from the YouTube playlist feed at build time. Never empty: a build without the feed fails (see src/data/sermons.ts).
 const [latest, ...earlier] = await getRecentSermons();
@@ -80,7 +80,7 @@ const [latest, ...earlier] = await getRecentSermons();
           ))}
         </ul>
         <p class="mt-8">
-          <ExternalLink href={`${contact.youtubeUrl}/videos`} class="link-inline inline-flex items-center gap-1.5 py-2">
+          <ExternalLink href={SERMON_PLAYLIST_URL} class="link-inline inline-flex items-center gap-1.5 py-2">
             More sermons on YouTube <Icon name="arrow" class="h-4 w-4" />
           </ExternalLink>
         </p>

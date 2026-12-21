@@ -19,6 +19,9 @@ import { text } from './xml.ts';
 /** The church's time zone. `service.timeZone` in site.ts is this constant. */
 export const TIME_ZONE = 'America/Los_Angeles';
 
+/** The church's public "Sunday Worship Service" playlist on YouTube, as YouTube names it in its addresses. */
+export const SERMON_PLAYLIST_ID = 'PLVkxP_1Jz5YU';
+
 /**
  * The feed of the church's public "Sunday Worship Service" playlist on YouTube,
  * which holds the service recordings and nothing else. No API key.
@@ -30,7 +33,9 @@ export const TIME_ZONE = 'America/Los_Angeles';
  * most recent videos of every kind, so each live stream, VBS video or other
  * upload pushed a sermon recording out of it.
  */
-export const SERMON_FEED_URL = 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLVkxP_1Jz5YU';
+export const SERMON_FEED_URL = `https://www.youtube.com/feeds/videos.xml?playlist_id=${SERMON_PLAYLIST_ID}`;
+/** The same playlist as a web page, for visitors. It lists every recording, not only the feed's 15 or so. */
+export const SERMON_PLAYLIST_URL = `https://www.youtube.com/playlist?list=${SERMON_PLAYLIST_ID}`;
 
 /**
  * The church's Mailchimp account and its audience (the list the emails go
