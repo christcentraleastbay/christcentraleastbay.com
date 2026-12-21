@@ -5,30 +5,57 @@
 // feed-cache.ts): a graphic is downloaded once, and a feed that cannot be read
 // is answered from the last copy that could. A CI or production build has no
 // cache, and reads everything live.
+//
+// A feed or a graphic that cannot be read fails the build: fetchFeed and
+// fetchFile throw, and sermons.ts and announcements.ts turn that into the
+// error that stops it. Cloudflare then keeps the site it deployed last, which
+// is better than a new one with its sermons or announcements missing.
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { CACHE_DIRECTORY, cacheDirectory, readCached, writeCached } from './feed-cache.ts';
 
-const ATTEMPTS = 2;
+/**
+ * How long to wait before reading an address a second time, and a third: three
+ * tries in all. YouTube's feed answers 503 now and then and often answers the
+ * next read, so one bad answer is not worth a failed deploy. The pauses are
+ * short because a real outage should fail the build soon, not hold it up.
+ */
+const RETRY_DELAYS_MS = [2000, 5000];
 const FEED_TIMEOUT_MS = 10000;
 // A graphic can be several megabytes, so it gets longer than a feed does.
 const FILE_TIMEOUT_MS = 20000;
 /** The largest file read into memory. The largest graphic seen so far is 4.3 MB. */
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
+export interface ReadOptions {
+  /** Waits out the pause before another try. The tests pass their own, so that they do not wait. */
+  pause?: (ms: number) => Promise<unknown>;
+}
+
 /**
- * Reads one address. A failed read is tried once more, each attempt with its
- * own time limit. Throws if both fail: the callers catch that and fall back,
- * so an outage never fails a build.
+ * Reads one address. A failed read is tried twice more, after the pauses in
+ * RETRY_DELAYS_MS, each try with its own time limit. Throws the last try's
+ * error if all three fail. What that means is up to the caller: a feed or a
+ * graphic that cannot be read fails the build.
  */
-async function read<T>(url: string, label: string, timeoutMs: number, body: (res: Response) => Promise<T>): Promise<T> {
-  for (let attempt = 1; ; attempt++) {
+async function read<T>(
+  url: string,
+  label: string,
+  timeoutMs: number,
+  { pause = sleep }: ReadOptions,
+  body: (res: Response) => Promise<T>,
+): Promise<T> {
+  for (let failed = 0; ; failed++) {
     try {
-      // The signal also covers reading the body, so a stalled download counts as a failed attempt.
+      // The signal also covers reading the body, so a stalled download counts as a failed try.
       const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await body(res);
     } catch (err) {
-      if (attempt >= ATTEMPTS) throw err;
-      console.warn(`[${label}] Read of ${url} failed; trying once more (${err}).`);
+      const delay = RETRY_DELAYS_MS[failed];
+      if (delay === undefined) throw err;
+      console.warn(`[${label}] Read of ${url} failed (${err}); trying again in ${delay / 1000} s.`);
+      await pause(delay);
     }
   }
 }
@@ -59,12 +86,15 @@ function age(since: Date) {
  * The body as text: a feed, or a web page. Always read live. Locally, a read
  * that worked is saved, and a read that failed is answered from the last one
  * saved for that address, with a warning that says how old it is.
+ *
+ * Throws if every try failed and there is no saved copy, which a CI or
+ * production build never has: there, a feed that is down fails the build.
  */
-export async function fetchFeed(url: string, label: string): Promise<string> {
+export async function fetchFeed(url: string, label: string, options: ReadOptions = {}): Promise<string> {
   const cache = localCache();
   let body: string;
   try {
-    body = await read(url, label, FEED_TIMEOUT_MS, (res) => res.text());
+    body = await read(url, label, FEED_TIMEOUT_MS, options, (res) => res.text());
   } catch (err) {
     const cached = cache && (await readCached(cache, url));
     if (!cached) throw err;
@@ -82,12 +112,12 @@ export async function fetchFeed(url: string, label: string): Promise<string> {
  * downloaded once and read from the cache after that: its address is taken to
  * always return the same file, as Mailchimp's do.
  */
-export async function fetchFile(url: string, label: string): Promise<Buffer> {
+export async function fetchFile(url: string, label: string, options: ReadOptions = {}): Promise<Buffer> {
   const cache = localCache();
   const cached = cache && (await readCached(cache, url));
   if (cached) return cached.data;
 
-  const { data, type } = await read(url, label, FILE_TIMEOUT_MS, async (res) => {
+  const { data, type } = await read(url, label, FILE_TIMEOUT_MS, options, async (res) => {
     // Checked twice: the header lets an oversized file be refused before it is downloaded, but it can be absent or wrong.
     if (Number(res.headers.get('content-length')) > MAX_FILE_BYTES) throw new Error('file too large');
     const data = Buffer.from(await res.arrayBuffer());

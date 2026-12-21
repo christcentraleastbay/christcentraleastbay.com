@@ -2,7 +2,8 @@
 // /announcement-graphics/<content hash>-<width>.webp. The files are made by
 // src/data/announcement-images.ts when the site is built, and the home page's
 // carousel (AnnouncementsCarousel.astro) is the only thing that uses them.
-// When there are no graphics, this route publishes nothing.
+// There are always some: a build without the graphics fails, here if this
+// route is the first to ask for them.
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getAnnouncementImageFiles } from '../../data/announcements';
 

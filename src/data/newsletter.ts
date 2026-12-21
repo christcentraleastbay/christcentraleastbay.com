@@ -22,11 +22,12 @@
 //      the second time inside <!--[if mso]> ... <![endif]--> for Outlook.
 //
 // announcements.ts adds one more check once it has the files: their real
-// size and shape.
+// size and shape. A file that fails it fails the build.
 //
 // The email is read with regular expressions, not an HTML parser. That is
 // enough for Mailchimp's machine-written markup, and anything unexpected
-// leads to fewer graphics, never to an error.
+// leads to fewer graphics, never to an error here. An email in which none
+// are found fails the build in announcements.ts.
 
 import { decodeEntities } from './xml.ts';
 

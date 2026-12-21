@@ -10,7 +10,7 @@
 // Sharp only resizes and re-encodes here. Nothing is cropped, so every graphic
 // keeps its own shape.
 import { createHash } from 'node:crypto';
-import { fetchFile } from './feed';
+import { fetchFile } from './feed.ts';
 
 export interface PreparedImage {
   /** The widest file, for the <img> src. */
@@ -38,6 +38,7 @@ const QUALITY = 82;
 /** The formats an email can show. Sharp would also accept SVG and others, which have no business here. */
 const FORMATS = new Set(['jpeg', 'png', 'gif', 'webp']);
 // Smaller or more stretched than this and the image is a divider, a banner strip or an icon, not a graphic.
+// One of those under the email's "Announcements" heading fails the build; it is not passed over.
 const MIN_WIDTH = 400;
 const MIN_HEIGHT = 200;
 const MIN_RATIO = 0.4;
@@ -47,12 +48,12 @@ const MAX_PIXELS = 60_000_000;
 
 /**
  * Downloads one graphic and returns its optimized files. Throws if it cannot
- * be downloaded, is not an image, or is not the size and shape of a graphic;
- * the caller leaves that graphic out.
+ * be downloaded, is not an image, or is not the size and shape of a graphic.
+ * Any of those fails the build: announcements.ts does not leave a graphic out.
  */
 export async function prepareImage(url: string, label: string): Promise<PreparedImage> {
   const data = await fetchFile(url, label);
-  // Imported here, not at the top, so that a missing or broken Sharp is one more failure the caller catches.
+  // Imported here, not at the top, so that a missing or broken Sharp fails as a graphic does, with the error announcements.ts gives, and the tests never load it.
   const { default: sharp } = await import('sharp');
   const open = () => sharp(data, { limitInputPixels: MAX_PIXELS });
 

@@ -10,7 +10,7 @@ import LatestSermon from '../components/LatestSermon.astro';
 import { clips, contact } from '../data/site';
 import { getRecentSermons } from '../data/sermons';
 
-// Read from the YouTube channel feed at build time; empty if the feed was unavailable.
+// Read from the YouTube channel feed at build time. Never empty: a build without the feed fails (see src/data/sermons.ts).
 const [latest, ...earlier] = await getRecentSermons();
 ---
 
@@ -28,7 +28,7 @@ const [latest, ...earlier] = await getRecentSermons();
     </p>
   </PageHeader>
 
-  {/* The preaching clip takes the sermon card's place if the feed was unavailable. */}
+  {/* The preaching clip in the sermon card's place is left from when a build went on without the feed. */}
   <Section tinted>
     <div class="mx-auto max-w-4xl">
       {

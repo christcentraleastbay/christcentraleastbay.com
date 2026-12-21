@@ -1,11 +1,13 @@
 // Tests for how the pages show a sermon recording (src/data/sermons.ts): the
 // sermon's title where the video's title gives one, and "Sunday Service"
-// where it does not. No dependencies and no network: run `npm test` in the
-// repository root.
+// where it does not. And for what a build does without the sermons: it fails.
+// No dependencies and no network: run `npm test` in the repository root.
 //
 // Which videos count, and how a sermon's title is read from a video's, is
 // tested in feed-rules.test.mjs and through the Worker
-// (workers/monthly-rebuild/test/rebuild.test.js).
+// (workers/monthly-rebuild/test/rebuild.test.js). The same failure with the
+// real reader under it, its retries and the local cache, is tested in
+// feed-cache.test.mjs.
 //
 // This file is not part of the site's build.
 
@@ -13,7 +15,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { sermonsInFeed } from '../src/data/sermons.ts';
+import { SERMON_FEED_URL } from '../src/data/feed-rules.ts';
+import { readSermons, sermonsInFeed } from '../src/data/sermons.ts';
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -84,6 +87,68 @@ describe('how a sermon recording is shown', () => {
   test('a feed with no sermon, or nothing that is a feed, gives nothing', () => {
     assert.deepEqual(sermonsInFeed(feed(['aaaaaaaaaaa', 'Christ Central East Bay Live Stream']), now), []);
     assert.deepEqual(sermonsInFeed('<html>Sorry</html>', now), []);
+  });
+});
+
+describe('a build without the sermons fails', () => {
+  // Dated well before any day the tests run on, so these count whatever today is.
+  const read = feed(['aaaaaaaaaaa', '2026-11-29 Sunday Service'], ['bbbbbbbbbbb', '2026-12-06 Sunday Service | Advent']);
+
+  test('the feed is read from the channel’s address, and its sermons returned', async () => {
+    const asked = [];
+    const sermons = await readSermons(async (...args) => {
+      asked.push(args);
+      return read;
+    });
+    assert.deepEqual(asked, [[SERMON_FEED_URL, 'sermons']]);
+    assert.deepEqual(
+      sermons.map((sermon) => [sermon.date, sermon.title]),
+      [
+        ['2026-12-06', 'Advent'],
+        ['2026-11-29', 'Sunday Service'],
+      ],
+    );
+  });
+
+  test('a feed that cannot be read rejects, and says why', async () => {
+    const outage = new Error('HTTP 503');
+    await assert.rejects(
+      readSermons(async () => {
+        throw outage;
+      }),
+      (err) => {
+        assert.equal(
+          err.message,
+          `[sermons] The YouTube channel feed could not be read (Error: HTTP 503). The build stops here, so that a site with no sermons is not deployed over one that has them. Build again once ${SERMON_FEED_URL} answers.`,
+        );
+        assert.equal(err.cause, outage);
+        return true;
+      },
+    );
+  });
+
+  test('a feed with no sermon recording in it rejects: it is never an empty list', async () => {
+    for (const body of [
+      feed(['aaaaaaaaaaa', 'Christ Central East Bay Live Stream'], ['bbbbbbbbbbb', '2025 VBS: Magnified']),
+      feed(),
+      // An error page sent as a success, and nothing at all.
+      '<html>Sorry</html>',
+      '',
+    ]) {
+      await assert.rejects(
+        readSermons(async () => body),
+        /^Error: \[sermons\] The YouTube channel feed was read, but no video in it counts as a sermon recording .* The build stops here/,
+        body,
+      );
+    }
+  });
+
+  // A page that caught the error, or a reader that did, would bring back the empty section.
+  test('nothing between the feed and the pages catches the failure', () => {
+    assert.match(source('../src/data/sermons.ts'), /return \(sermons \?\?= readSermons\(\)\);/);
+    for (const path of ['../src/pages/index.astro', '../src/pages/sermons.astro', '../src/pages/this-week.astro']) {
+      assert.doesNotMatch(source(path).split('\n---')[0], /\bcatch\b|\.then\(/, path);
+    }
   });
 });
 
