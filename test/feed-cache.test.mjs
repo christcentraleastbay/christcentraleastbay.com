@@ -345,11 +345,10 @@ describe('a CI or production build', () => {
 describe('a build while a feed is down', () => {
   // The feeds as the build reads them, but without waiting between the tries.
   const readFeed = (url, label) => fetchFeed(url, label, quick);
-  const prepare = async () => {
-    throw new Error('no graphics in these tests');
-  };
+  // Stands in for Sharp. These tests are about the feeds, so the one graphic is made without a download.
+  const prepare = async () => ({ src: '/announcement-graphics/a-480.webp', srcset: '/announcement-graphics/a-480.webp 480w', width: 480, height: 270, files: new Map() });
   const SERMONS = `<feed><entry><yt:videoId>aaaaaaaaaaa</yt:videoId><title>2026-12-06 Sunday Service | Advent</title><published>2026-12-07T02:00:00+00:00</published><media:group><media:description></media:description></media:group></entry></feed>`;
-  const EMAILS = `<rss><channel><item><title>Weekly Newsletter</title><link>https://mailchi.mp/example/dec-9</link><description><![CDATA[<p>Hello</p>]]></description><pubDate>Wed, 09 Dec 2026 19:00:00 +0000</pubDate></item></channel></rss>`;
+  const EMAILS = `<rss><channel><item><title>Weekly Newsletter</title><link>https://mailchi.mp/example/dec-9</link><description><![CDATA[<h1>ANNOUNCEMENTS</h1><img src="${GRAPHIC}" width="564"><p>Hello</p>]]></description><pubDate>Wed, 09 Dec 2026 19:00:00 +0000</pubDate></item></channel></rss>`;
   /** Replaces fetch with one that answers each address in its own way. */
   const answerEach = (answers) =>
     mock.method(globalThis, 'fetch', async (url) => {
@@ -380,6 +379,22 @@ describe('a build while a feed is down', () => {
       answerEach({ [SERMON_FEED_URL]: DOWN, [ANNOUNCEMENT_FEED_URL]: { body: EMAILS } });
       await assert.rejects(readSermons(readFeed), /YouTube channel feed could not be read/);
       assert.equal((await readAnnouncements({ readFeed, prepare })).recent[0].href, 'https://mailchi.mp/example/dec-9');
+    });
+  }
+
+  // A build needs the newest email's graphics as it needs the feed. The download is the real one, with its tries.
+  for (const [name, env] of Object.entries({ ...CI_ENVIRONMENTS, 'a developer’s machine with nothing saved': {} })) {
+    test(`${name}: a graphic that cannot be downloaded fails the build`, async () => {
+      Object.assign(process.env, env);
+      const fetch = answerEach({ [ANNOUNCEMENT_FEED_URL]: { body: EMAILS }, [GRAPHIC]: DOWN });
+      const download = async (url, label) => prepare(await fetchFile(url, label, quick));
+      await assert.rejects(
+        readAnnouncements({ readFeed, prepare: download }),
+        /^Error: \[announcements\] 1 of the 1 announcement graphics in the newest church email \(https:\/\/mailchi\.mp\/example\/dec-9\) could not be downloaded or prepared: https:\/\/mcusercontent\.com\/example\/images\/graphic\.png \(Error: HTTP 503\)\. The build stops here/,
+      );
+      // The feed once, and the graphic three times.
+      assert.equal(fetch.mock.callCount(), 4);
+      assert.deepEqual(pauses, [2000, 5000]);
     });
   }
 

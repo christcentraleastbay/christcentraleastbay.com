@@ -1,12 +1,13 @@
 // Tests for what the build makes of the Mailchimp archive feed
-// (src/data/announcements.ts): a build without the feed fails, and a build
-// without the newest email's graphics does not. No network: the feed and the
-// graphics are handed in, so nothing is fetched, saved or re-encoded. Run
-// `npm test` in the repository root.
+// (src/data/announcements.ts): a build without the feed fails, and so does a
+// build without the newest email's graphics, or without any one of them. No
+// network: the feed and the graphics are handed in, so nothing is fetched,
+// saved or re-encoded, and nothing waits. Run `npm test` in the repository
+// root.
 //
 // Which emails count is tested in feed-rules.test.mjs, and the same failure
 // with the real reader under it, its retries and the local cache, in
-// feed-cache.test.mjs.
+// feed-cache.test.mjs, for a feed and for a graphic.
 //
 // This file is not part of the site's build.
 
@@ -53,6 +54,8 @@ const outage = new Error('HTTP 503');
 const down = async () => {
   throw outage;
 };
+const NEWEST = 'https://mailchi.mp/example/dec-9';
+const GRAPHICS_STOP = 'The build stops here, so that a site without the announcement graphics is not deployed over one that has them.';
 
 let warnings;
 beforeEach(() => {
@@ -103,7 +106,7 @@ describe('a build without the announcements feed fails', () => {
   });
 });
 
-describe('a build without the graphics does not fail', () => {
+describe('a build without the newest email’s graphics fails', () => {
   test('the feed is read from the archive’s address, and the newest email’s graphics prepared', async () => {
     const asked = [];
     const { recent, graphics, files } = await readAnnouncements({
@@ -127,56 +130,163 @@ describe('a build without the graphics does not fail', () => {
     assert.deepEqual(warnings, []);
   });
 
-  test('a newest email with no announcement graphics: the recent emails, and no graphics', async () => {
+  test('a newest email with no announcement graphics rejects, and says which email', async () => {
     const prepared = mock.fn(prepare);
-    const result = await readAnnouncements({ readFeed: async () => withNewest('<p>The service is at 2 PM this Sunday.</p>'), prepare: prepared });
-    assert.deepEqual(result, { recent: RECENT, graphics: [], files: new Map() });
-    assert.equal(prepared.mock.callCount(), 0);
-    assert.match(warnings.at(-1), /^\[announcements\] No graphics to show; listing the recent emails instead \(Error: no announcement graphics found/);
-  });
-
-  test('no graphic could be downloaded or prepared: the recent emails, and no graphics', async () => {
-    const result = await readAnnouncements({ readFeed: async () => withNewest(newsletter('christmas-service', 'potluck')), prepare: down });
-    assert.deepEqual(result, { recent: RECENT, graphics: [], files: new Map() });
-    assert.equal(warnings.filter((warning) => /Leaving out the graphic \S+ \(Error: HTTP 503\)/.test(warning)).length, 2);
-    assert.match(warnings.at(-1), /No graphics to show; listing the recent emails instead/);
-  });
-
-  test('one graphic fails: it is left out and the others are shown', async () => {
-    const { recent, graphics, files } = await readAnnouncements({
-      readFeed: async () => withNewest(newsletter('christmas-service', 'potluck', 'retreat')),
-      prepare: (url, label) => (url === graphicUrl('potluck') ? down() : prepare(url, label)),
-    });
-    assert.deepEqual(recent, RECENT);
-    assert.deepEqual(
-      graphics.map(({ alt }) => alt),
-      ['About the christmas-service.', 'About the retreat.'],
+    await assert.rejects(
+      readAnnouncements({ readFeed: async () => withNewest('<p>The service is at 2 PM this Sunday.</p>'), prepare: prepared }),
+      (err) => {
+        assert.equal(
+          err.message,
+          `[announcements] The newest church email (${NEWEST}) has no announcement graphics: no picture under an “Announcements” heading (the rules are at the top of src/data/newsletter.ts). ${GRAPHICS_STOP} Every build fails until the newest church email has one.`,
+        );
+        return true;
+      },
     );
-    assert.deepEqual([...files.keys()], ['christmas-service-480.webp', 'retreat-480.webp']);
-    assert.deepEqual(warnings, [`[announcements] Leaving out the graphic ${graphicUrl('potluck')} (Error: HTTP 503).`]);
+    assert.equal(prepared.mock.callCount(), 0);
+    // It is an error, not a warning with the build going on.
+    assert.deepEqual(warnings, []);
   });
 
-  test('an email the feed does not carry is read from its web page, and that page being down is no failure either', async () => {
+  // The email before it has a graphic, and that is no help: the site shows the newest email's or fails.
+  test('every way of having no graphics rejects: it is never an empty list, nor an older email’s graphics', async () => {
+    for (const [name, html] of Object.entries({
+      // The feed does not carry this one, so its web page is read, and that is empty too.
+      'an empty email': '',
+      'pictures, but no Announcements heading': `<h1>MINISTRY SPOTLIGHT</h1><img src="${graphicUrl('retreat')}" width="564">`,
+      'the heading with nothing under it': `<img src="${graphicUrl('logo')}" width="564"><h1>ANNOUNCEMENTS</h1><p>None this week.</p>`,
+      'only an icon and a picture from another site under it': `<h1>ANNOUNCEMENTS</h1><img src="${graphicUrl('icon')}" width="24"><img src="https://example.com/photo.png" width="564">`,
+    })) {
+      const prepared = mock.fn(prepare);
+      await assert.rejects(
+        readAnnouncements({ readFeed: async (url) => (url === NEWEST ? '' : withNewest(html)), prepare: prepared }),
+        /^Error: \[announcements\] The newest church email \(https:\/\/mailchi\.mp\/example\/dec-9\) has no announcement graphics: .* The build stops here/,
+        name,
+      );
+      assert.equal(prepared.mock.callCount(), 0, name);
+    }
+  });
+
+  test('one graphic that cannot be downloaded or prepared rejects, and names it: it is not left out', async () => {
+    const tried = [];
+    await assert.rejects(
+      readAnnouncements({
+        readFeed: async () => withNewest(newsletter('christmas-service', 'potluck', 'retreat')),
+        prepare: (url, label) => {
+          tried.push(url);
+          return url === graphicUrl('potluck') ? down() : prepare(url, label);
+        },
+      }),
+      (err) => {
+        assert.equal(
+          err.message,
+          `[announcements] 1 of the 3 announcement graphics in the newest church email (${NEWEST}) could not be downloaded or prepared: ${graphicUrl('potluck')} (Error: HTTP 503). ${GRAPHICS_STOP} No graphic is left out so that the others can be shown.`,
+        );
+        assert.equal(err.cause, outage);
+        return true;
+      },
+    );
+    assert.deepEqual(tried, ['christmas-service', 'potluck', 'retreat'].map(graphicUrl));
+    assert.deepEqual(warnings, []);
+  });
+
+  test('a graphic that is not an image, or not the shape of one, rejects with the reason', async () => {
+    const notAGraphic = new Error('2000×40 is not the size or shape of a graphic');
+    await assert.rejects(
+      readAnnouncements({
+        readFeed: async () => withNewest(newsletter('christmas-service', 'divider')),
+        prepare: async (url, label) => {
+          if (url === graphicUrl('divider')) throw notAGraphic;
+          return prepare(url, label);
+        },
+      }),
+      (err) => {
+        assert.match(err.message, /^\[announcements\] 1 of the 2 announcement graphics .* could not be downloaded or prepared: \S+\/divider\.png \(Error: 2000×40 is not the size or shape of a graphic\)\. The build stops here/);
+        assert.equal(err.cause, notAGraphic);
+        return true;
+      },
+    );
+  });
+
+  test('several graphics fail: the error names every one of them', async () => {
+    await assert.rejects(readAnnouncements({ readFeed: async () => withNewest(newsletter('christmas-service', 'potluck')), prepare: down }), (err) => {
+      assert.equal(
+        err.message,
+        `[announcements] 2 of the 2 announcement graphics in the newest church email (${NEWEST}) could not be downloaded or prepared: ${graphicUrl('christmas-service')} (Error: HTTP 503); ${graphicUrl('potluck')} (Error: HTTP 503). ${GRAPHICS_STOP} No graphic is left out so that the others can be shown.`,
+      );
+      assert.ok(err.cause instanceof AggregateError);
+      assert.deepEqual(err.cause.errors, [outage, outage]);
+      return true;
+    });
+    assert.deepEqual(warnings, []);
+  });
+
+  test('a graphic that is slow to fail is waited for, and nothing is left running', async () => {
+    let settled = 0;
+    const slow = async (url, label) => {
+      // The first fails at once; the second is still being prepared then, and fails later.
+      if (url === graphicUrl('potluck')) await new Promise((resolve) => setImmediate(resolve));
+      settled++;
+      return url === graphicUrl('retreat') ? prepare(url, label) : down();
+    };
+    await assert.rejects(
+      readAnnouncements({ readFeed: async () => withNewest(newsletter('christmas-service', 'potluck', 'retreat')), prepare: slow }),
+      /^Error: \[announcements\] 2 of the 3 announcement graphics .*christmas-service\.png \(Error: HTTP 503\); \S+potluck\.png \(Error: HTTP 503\)\./,
+    );
+    assert.equal(settled, 3);
+  });
+
+  test('an email the feed does not carry is read from its web page, and that page being down rejects too', async () => {
     const feed = rss(OLDER, item('dec-9', 'Wed, 09 Dec 2026 19:00:00 +0000'));
-    const page = 'https://mailchi.mp/example/dec-9';
 
     const read = await readAnnouncements({
-      readFeed: async (url) => (url === page ? newsletter('christmas-service') : feed),
+      readFeed: async (url) => (url === NEWEST ? newsletter('christmas-service') : feed),
       prepare,
     });
     assert.deepEqual(read.recent, RECENT);
     assert.equal(read.graphics.length, 1);
 
     const asked = [];
-    const result = await readAnnouncements({
-      readFeed: async (url) => {
-        asked.push(url);
-        return url === page ? down() : feed;
+    const prepared = mock.fn(prepare);
+    await assert.rejects(
+      readAnnouncements({
+        readFeed: async (url) => {
+          asked.push(url);
+          return url === NEWEST ? down() : feed;
+        },
+        prepare: prepared,
+      }),
+      (err) => {
+        assert.equal(
+          err.message,
+          `[announcements] The feed does not carry the newest church email, and its web page could not be read (Error: HTTP 503). ${GRAPHICS_STOP} Build again once ${NEWEST} answers.`,
+        );
+        assert.equal(err.cause, outage);
+        return true;
       },
-      prepare,
-    });
-    assert.deepEqual(asked, [ANNOUNCEMENT_FEED_URL, page]);
-    assert.deepEqual(result, { recent: RECENT, graphics: [], files: new Map() });
-    assert.match(warnings.at(-1), /No graphics to show; listing the recent emails instead \(Error: HTTP 503\)/);
+    );
+    assert.deepEqual(asked, [ANNOUNCEMENT_FEED_URL, NEWEST]);
+    assert.equal(prepared.mock.callCount(), 0);
+  });
+
+  // The excluded name is written in excluded-name.mjs and nowhere else, tests included, so this
+  // reads the rule instead of trying it: a graphic that mentions the name is left out before the
+  // graphics are counted, so an email with no other graphic fails the build like one with none.
+  test('graphics are counted after those that mention the excluded name are left out', () => {
+    const reader = source('../src/data/announcements.ts');
+    assert.match(
+      reader,
+      /const found = all\.filter\(\(graphic\) => !mentionsExcludedName\(graphic\.context\)\);\s*if \(found\.length === 0\) \{[\s\S]*?throw new Error\(/,
+    );
+    assert.match(reader, /found\.map\(\(graphic\) => prepare\(graphic\.src, 'announcements'\)\)/);
+  });
+
+  // The reader once caught these failures and went on with fewer graphics, or with none and a list of emails.
+  test('nothing in the reader catches a graphic’s failure and goes on', () => {
+    const reader = source('../src/data/announcements.ts');
+    assert.doesNotMatch(reader, /graphics: \[\]/);
+    // Each catch there is turns the failure into the error that stops the build.
+    const catches = reader.split(/\bcatch \(err\) \{/).slice(1);
+    assert.equal(catches.length, 2);
+    for (const after of catches) assert.match(after, /^\s*throw new Error\(/);
   });
 });

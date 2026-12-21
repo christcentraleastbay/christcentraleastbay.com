@@ -14,11 +14,12 @@
 - Read external data only through `fetchFeed` and `fetchFile` in `src/data/feed.ts`, never with `fetch` directly.
 - `FEED_CACHE=off npm run build` builds without the cache, `rm -rf node_modules/.cache/cceb-feeds` clears it, and `npm test` covers its rules.
 
-## Feed outages fail the build
+## Feed and graphic outages fail the build
 
 - A build without either feed fails, on purpose. `readSermons` in `src/data/sermons.ts` and `readAnnouncements` in `src/data/announcements.ts` throw if their feed cannot be read, or is read and has no sermon recording or no church email in it. Workers Builds then deploys nothing and the last site stays live. A build that went on without the YouTube feed once deployed the site with no sermons.
-- Do not catch that error, in those files or in a page, and do not return an empty list or `null` in its place.
-- Announcement graphics are the exception: a graphic, or all of them, that is missing or cannot be downloaded or prepared never fails a build. The card lists the recent emails instead.
+- A build without the newest church email's announcement graphics fails in the same way. `readAnnouncements` also throws if that email has no announcement graphics to show, or if any one of them cannot be downloaded or prepared (`prepareImage` in `src/data/announcement-images.ts`). Do not leave a failed graphic out so that the others can be shown, and do not fall back to the list of recent emails.
+- Do not catch those errors, in those files or in a page, and do not return an empty list or `null` in their place.
+- The one graphic that is left out without failing a build is one that mentions the excluded name (`src/data/excluded-name.mjs`). If that leaves none, the build fails.
 - `fetchFeed` and `fetchFile` try a failed read three times, with the pauses in `RETRY_DELAYS_MS` (`src/data/feed.ts`). Keep them short: they are for a feed that is down for a moment, and a real outage should fail the build soon. A test that makes a read fail passes its own `pause`, so that `npm test` never waits and never uses the network.
 
 ## Feed rules shared with the rebuild Worker

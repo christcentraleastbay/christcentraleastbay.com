@@ -5,9 +5,10 @@
  * (AnnouncementsCarousel.astro), with links to that email and to the archive
  * of all of them. The parent provides the card and its heading.
  *
- * When there are no graphics (see src/data/announcements.ts for the reasons),
- * the recent emails are listed instead. There is always at least one: a build
- * without the feed fails.
+ * A build without the feed, or without the newest email's graphics, fails
+ * (see src/data/announcements.ts), so there is always a newest email and it
+ * always has graphics. The list of recent emails below is what the card
+ * showed when a build went on without graphics. No build reaches it now.
  */
 import AnnouncementsCarousel from './AnnouncementsCarousel.astro';
 import ExternalLink from './ExternalLink.astro';
@@ -20,7 +21,7 @@ interface Props {
   columnWidth: number;
   /** The carousel's negative side margins, when the card's padding is not the usual `p-4 sm:p-6` (see AnnouncementsCarousel.astro). */
   bleed?: string;
-  /** How many recent emails to list when there are no graphics. */
+  /** How many recent emails to list when there are no graphics, which no build is now (see above). */
   listLimit?: number;
 }
 
@@ -43,7 +44,7 @@ const newest = announcements.recent.at(0);
 }
 
 {
-  /* No graphics: the recent emails, newest first. */
+  /* No graphics: the recent emails, newest first. Not reached while a build without graphics fails. */
   graphics.length === 0 && recent.length > 0 && (
     <ul class="mt-4 space-y-2.5">
       {recent.map((a) => (
@@ -76,8 +77,7 @@ const newest = announcements.recent.at(0);
     (workers/monthly-rebuild/src/content-check.js) decides every hour whether to
     rebuild the site by looking in this page for the newest email's link, written
     exactly as the feed gives it, in an href. Without it here the Worker would
-    rebuild the site again and again. It is rendered whenever the feed was read,
-    whether the page shows the carousel or the list.
+    rebuild the site again and again. It is rendered on every page that is built.
   */}
   {
     newest && (

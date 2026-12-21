@@ -2,8 +2,8 @@
 
 Some of the site's content is worked out when the site is built: the home page
 and the This Week page show the announcement graphics from the newest email in
-the Mailchimp archive as a carousel (or list the recent emails when that email
-has no graphics), the home page and the Sermons page show the latest sermon
+the Mailchimp archive as a carousel (a build fails, and deploys nothing, when
+that email has no graphics), the home page and the Sermons page show the latest sermon
 from the YouTube channel, and the Visit page's structured data (read by search
 engines, not shown on the page) lists the next 12 Sundays as events. If nobody
 pushes to `main` for a while, these go stale. This small Worker runs on Cron
@@ -146,10 +146,13 @@ The limits of this guard:
   runs are placed wherever Cloudflare has room, and the documentation does
   not say the cache works at all for a Worker with no route. A cooldown
   that may not be there on the next run would not be a limit.
-- The same limits apply when a build itself could not read a feed and so
-  published the page without a sermon card or without the announcements.
-  The check sees the item missing and asks for another build, at once if the
-  item is still new, otherwise on the next retry run.
+- The same limits apply when the build itself fails: it could not read a
+  feed, or the newest email has no announcement graphics, or one of them
+  could not be downloaded or prepared. A failed build deploys nothing, so the
+  check goes on seeing the item missing and asks for another build, at once
+  if the item is still new, otherwise on the next retry run. An email with no
+  graphics is never put on the site by another build: those builds, 4 a day,
+  fail until a newer email with graphics is sent.
 - The two rebuilds at fixed times are not held back by the guard.
 
 ## One-time setup

@@ -6,10 +6,10 @@
 // is answered from the last copy that could. A CI or production build has no
 // cache, and reads everything live.
 //
-// A feed that cannot be read fails the build: fetchFeed throws, and sermons.ts
-// and announcements.ts turn that into the error that stops it. Cloudflare then
-// keeps the site it deployed last, which is better than a new one with its
-// sermons or announcements missing.
+// A feed or a graphic that cannot be read fails the build: fetchFeed and
+// fetchFile throw, and sermons.ts and announcements.ts turn that into the
+// error that stops it. Cloudflare then keeps the site it deployed last, which
+// is better than a new one with its sermons or announcements missing.
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { CACHE_DIRECTORY, cacheDirectory, readCached, writeCached } from './feed-cache.ts';
@@ -35,8 +35,8 @@ export interface ReadOptions {
 /**
  * Reads one address. A failed read is tried twice more, after the pauses in
  * RETRY_DELAYS_MS, each try with its own time limit. Throws the last try's
- * error if all three fail. What that means is up to the caller: a feed that
- * cannot be read fails the build, and a graphic that cannot is left out.
+ * error if all three fail. What that means is up to the caller: a feed or a
+ * graphic that cannot be read fails the build.
  */
 async function read<T>(
   url: string,

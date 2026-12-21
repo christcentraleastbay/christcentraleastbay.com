@@ -100,7 +100,8 @@ same announcements and are as current as the last build.
   badge, icons, and anything not uploaded to the church's Mailchimp account.
   The rules are at the top of `src/data/newsletter.ts`. If that heading is
   ever renamed so that it no longer contains the word "Announcements", no
-  graphics are found; change `SECTION_HEADING` there to match.
+  graphics are found and the build fails (see below); change
+  `SECTION_HEADING` there to match.
 - **Links and alt text come from the email.** A graphic that is a link in the
   email (to a sign-up form, say) is the same link on the site. Its alt text is
   the email's own if it has any. The church's emails leave it empty, so the
@@ -130,15 +131,18 @@ same announcements and are as current as the last build.
   has no church email in it, the build stops with an error that says so, and
   nothing is deployed: the site that is live keeps its announcements. See
   "When a feed is down" below.
-- **If only graphics are unavailable, the build still succeeds.** A graphic
-  that cannot be downloaded is left out. If the newest email has no
-  announcement graphics (a one-off notice, for example), or none could be
-  downloaded, the card lists the latest emails instead: 4 on the home page and
-  6 on the This Week page.
+- **If the graphics are unavailable, the build fails too.** The carousel is
+  all of the newest email's announcement graphics or the build stops: if that
+  email has none (a one-off notice with no "ANNOUNCEMENTS" heading, for
+  example), or if any one of them cannot be downloaded or prepared, the build
+  fails with an error that names the email and each graphic that failed, and
+  nothing is deployed. No graphic is left out so that the others can be
+  shown, and the card never falls back to a list of emails. See "When a feed
+  is down" below for what that means for an email without graphics.
 - **The link to the newest email must stay on the home page.** The rebuild
   Worker (see below) looks for that link in the live home page to decide
   whether the site needs rebuilding. `src/components/LatestAnnouncements.astro`
-  writes it whether or not there are graphics. Which emails count, and
+  writes it on every page that is built. Which emails count, and
   which is the newest, is decided by `churchEmails()` in
   `src/data/feed-rules.ts`, which the site and the Worker both import, so
   the rules are written once. After changing them, redeploy the Worker.
@@ -274,9 +278,10 @@ code that uses it.
 
 ## When a feed is down
 
-A build needs both feeds. If the YouTube channel feed or the Mailchimp archive
-feed cannot be read, or is read and has no sermon recording or no church email
-in it, `npm run build` fails:
+A build needs both feeds, and the announcement graphics in the newest church
+email. If the YouTube channel feed or the Mailchimp archive feed cannot be
+read, or is read and has no sermon recording or no church email in it,
+`npm run build` fails:
 
 ```text
 [sermons] The YouTube channel feed could not be read (Error: HTTP 503). The
@@ -293,9 +298,30 @@ has them. Build again once https://www.youtube.com/feeds/videos.xml?… answers.
   graphic). The pauses are `RETRY_DELAYS_MS` in `src/data/feed.ts`; one more
   number there is one more try. A feed that fails all three fails the build,
   within about 40 seconds at the most.
-- **Graphics never fail a build.** Only the two feeds do. A newsletter graphic
-  that cannot be downloaded or prepared is left out, as described under
-  Announcements.
+- **Graphics fail it as the feeds do.** If any one of the newest email's
+  announcement graphics cannot be downloaded (after the same three tries, so
+  within about 70 seconds at the most) or prepared, the build fails and names
+  each graphic that failed with its reason:
+
+  ```text
+  [announcements] 1 of the 5 announcement graphics in the newest church email
+  (https://mailchi.mp/…) could not be downloaded or prepared:
+  https://mcusercontent.com/….png (Error: HTTP 503). The build stops here, so
+  that a site without the announcement graphics is not deployed over one that
+  has them. No graphic is left out so that the others can be shown.
+  ```
+
+  A download that failed is usually back by the next build. A reason such as
+  `not a supported image` or `… is not the size or shape of a graphic` is not
+  an outage: a picture under the email's "ANNOUNCEMENTS" heading is not one
+  the site can show (see `src/data/announcement-images.ts` for the limits),
+  and every build fails until the email is changed or a newer one is sent.
+- **So does a newest email with no announcement graphics.** The error says
+  `has no announcement graphics`. Nothing is down, so building again does not
+  help: every build fails, a push to `main` and the weekly rebuild included,
+  and the site stays as it was last deployed, until the newest church email
+  is one with graphics under an "ANNOUNCEMENTS" heading. The rules for what
+  counts are at the top of `src/data/newsletter.ts`.
 - **What to do.** Usually nothing but build again once the feed answers. A
   build that the rebuild Worker started for a new sermon or announcement is
   started again by its later runs (see "The loop guard" in its README). A
@@ -333,8 +359,8 @@ Cloudflare Workers Builds is connected to the GitHub repository and uses:
 Pushes to `main` build and deploy automatically; pull requests get preview URLs.
 Pages are pre-rendered at build time and served as static assets from Cloudflare's edge.
 A build that fails deploys nothing, and the last one that succeeded stays live.
-That includes a build made while YouTube's or Mailchimp's feed is down (see
-"When a feed is down").
+That includes a build made while YouTube's or Mailchimp's feed is down, or
+without the newest email's announcement graphics (see "When a feed is down").
 
 A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
 rebuilds the site through a Workers Builds deploy hook, so build-time content

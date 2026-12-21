@@ -153,8 +153,8 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
       {/* min-w-0 lets the column be narrower than the carousel's strip of slides. */}
       <div class="flex min-w-0 flex-col gap-6 lg:col-span-5">
         {/*
-          The newest church email's graphics as a carousel; a list of the recent emails if it
-          has none. A build without the feed fails (see src/data/announcements.ts). The carousel's strip
+          The newest church email's graphics as a carousel. A build without the feed or without
+          those graphics fails (see src/data/announcements.ts). The carousel's strip
           runs to this card's edges, so its side margins match the card's padding. The card is
           five of the page's twelve columns from lg up, which is never more than 446 px.
         */}
