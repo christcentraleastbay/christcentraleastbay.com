@@ -21,6 +21,10 @@ only ever point at pages.
 
 The site reads these when it is built. Nobody edits the site for them.
 
+- **The YouTube playlist.** A recording reaches the site only if it is in the
+  channel's public "Sunday Worship Service" playlist, and among the first 15
+  or so videos of it: YouTube's feed of a playlist holds no more, in the
+  playlist's order. Keep the newest recordings at the top.
 - **YouTube titles.** A recording is a sermon only if its title starts with the
   service date and "Sunday Service": `2026-12-20 Sunday Service | Advent - Sent
   to bring us home`. What follows the `|` is shown as the sermon's title.
