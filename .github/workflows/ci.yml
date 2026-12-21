@@ -32,3 +32,11 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check the built pages
+        run: npm run check
+
+      # The rebuild Worker imports src/data/feed-rules.ts; this bundles it as a deploy would, and deploys nothing.
+      - name: Bundle the rebuild Worker
+        working-directory: workers/monthly-rebuild
+        run: npx --yes wrangler@4 deploy --dry-run

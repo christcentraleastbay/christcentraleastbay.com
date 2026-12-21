@@ -268,6 +268,10 @@ export const values = [
   { name: 'Church Planting', icon: 'send', blurb: 'Spreading the Gospel' },
 ] as const;
 
+/**
+ * The roles, and the pastors, are in the church's own order: leave it unless asked.
+ * Every other list of people is alphabetical by first name, then last name.
+ */
 export const staff = [
   { role: 'Pastors', people: ['Simon Yang', 'Tony Chang'] },
   { role: 'Directors', people: ['Eunsook Park', 'Grace Sui'] },
