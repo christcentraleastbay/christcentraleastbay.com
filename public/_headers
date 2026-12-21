@@ -39,7 +39,7 @@
 
 # The newest newsletter's graphics for the announcements carousel on the home
 # page and the This Week page, made when the site is built (see
-# "Announcements" in the README). Their filenames are content-hashed too, so
+# src/data/announcement-images.ts). Their filenames are content-hashed too, so
 # cache forever.
 /announcement-graphics/*
   Cache-Control: public, max-age=31536000, immutable

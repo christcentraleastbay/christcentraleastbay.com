@@ -1,0 +1,235 @@
+// The repository's conventions, as checks. A failure message here says what
+// the convention is and how to meet it. No network and no build: `npm test` in the repository root. The checks that
+// need the built pages are in scripts/check-dist.mjs (`npm run check`).
+//
+// This file is not part of the site's build.
+
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import sharp from 'sharp';
+
+import { origin, staff, sundayMoments, sundayScheduleChanges } from '../src/data/site.ts';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const source = (file) => readFileSync(path.join(root, file), 'utf8');
+/** Every file under a folder of the repository, as paths from its root. */
+function files(folder) {
+  const found = [];
+  for (const name of readdirSync(path.join(root, folder))) {
+    const file = path.join(folder, name);
+    if (statSync(path.join(root, file)).isDirectory()) found.push(...files(file));
+    else found.push(file);
+  }
+  return found;
+}
+const astroFiles = files('src').filter((file) => file.endsWith('.astro'));
+
+describe('leadership lists', () => {
+  // The pastors are in the church's own order, and so are the roles.
+  const UNSORTED = ['Pastors'];
+  const english = new Intl.Collator('en');
+  const byDisplayedName = (a, b) => {
+    const [firstA, ...restA] = a.split(' ');
+    const [firstB, ...restB] = b.split(' ');
+    return english.compare(firstA, firstB) || english.compare(restA.join(' '), restB.join(' '));
+  };
+
+  for (const { role, people } of staff.filter((group) => !UNSORTED.includes(group.role))) {
+    test(`${role}: alphabetical by first name, then last name`, () => {
+      assert.deepEqual(
+        [...people],
+        [...people].sort(byDisplayedName),
+        `Put the ${role} in src/data/site.ts back in alphabetical order (first name, then last name).`,
+      );
+      assert.equal(new Set(people).size, people.length, `${role} lists someone twice.`);
+    });
+  }
+});
+
+describe('what the rebuild Worker bundles', () => {
+  // wrangler bundles these into the Worker, and Node loads them as they are
+  // for the tests. Neither has a build step or node_modules behind it.
+  const SHARED = ['src/data/feed-rules.ts', 'src/data/xml.ts', 'src/data/excluded-name.mjs'];
+
+  for (const file of SHARED) {
+    test(`${file} imports only the other shared files, by their full names`, () => {
+      const code = source(file);
+      for (const [, specifier] of code.matchAll(/\b(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]/g)) {
+        const target = path.posix.join(path.posix.dirname(file), specifier);
+        assert.ok(
+          specifier.startsWith('.') && SHARED.includes(target),
+          `${file} imports "${specifier}". It may import only ${SHARED.join(', ')}, with the file extension written out: the Worker bundles it and has no packages.`,
+        );
+      }
+      assert.doesNotMatch(code, /\bimport\s*\(/, `${file} has a dynamic import.`);
+    });
+
+    test(`${file} uses nothing only a build has`, () => {
+      // Comments may name these; code may not.
+      const code = source(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+      assert.doesNotMatch(
+        code,
+        /\bprocess\.|\bimport\.meta\.env\b|\bBuffer\b|\brequire\s*\(|\bAstro\b/,
+        `${file} is also run in the rebuild Worker, which has no process, file system or Astro.`,
+      );
+    });
+  }
+});
+
+describe('a change to the Sunday schedule', () => {
+  // A page built before the change shows the old times as text for search engines until it is rebuilt.
+  test('has a cron trigger in the rebuild Worker that rebuilds the site that morning', () => {
+    const crons = /"crons":\s*\[([^\]]*)\]/.exec(source('workers/monthly-rebuild/wrangler.jsonc'))[1];
+    for (const { from } of sundayScheduleChanges) {
+      const [, month, day] = from.split('-').map(Number);
+      assert.match(
+        crons,
+        new RegExp(`"\\d+ \\d+ ${day} ${month} \\*"`),
+        `The schedule changes on ${from}. Add a cron trigger for that day ("0 9 ${day} ${month} *") to workers/monthly-rebuild/wrangler.jsonc, and redeploy the Worker.`,
+      );
+    }
+  });
+});
+
+describe('reading over the network', () => {
+  test('only src/data/feed.ts calls fetch', () => {
+    const callers = files('src')
+      .filter((file) => /\.(astro|ts|mjs|js)$/.test(file) && file !== 'src/data/feed.ts')
+      .filter((file) => /\bfetch\s*\(/.test(source(file)));
+    assert.deepEqual(
+      callers,
+      [],
+      'Read external data with fetchFeed or fetchFile from src/data/feed.ts: they retry, time out and use the local cache. No other file calls fetch.',
+    );
+  });
+});
+
+describe('links', () => {
+  test('no <a> has a target or rel written by hand', () => {
+    const offenders = astroFiles
+      .filter((file) => file !== 'src/components/ExternalLink.astro')
+      .filter((file) => /<a\s[^>]*?\b(?:target|rel)\s*=/.test(source(file)));
+    assert.deepEqual(
+      offenders,
+      [],
+      'A link to another website is written with src/components/ExternalLink.astro, which adds target, rel and "(opens in new tab)". A link within the site is a plain <a> with neither.',
+    );
+  });
+});
+
+describe('copy kept in src/data/site.ts', () => {
+  // Whole sentences only: a clip's two-word caption can honestly turn up in a page's own prose.
+  const kept = [origin.lead, origin.presbytery, ...sundayMoments.map((moment) => moment.text)].filter(
+    (sentence) => sentence.length >= 40,
+  );
+
+  test('pages and components take it from there, and do not retype it', () => {
+    for (const file of astroFiles) {
+      const code = source(file);
+      for (const sentence of kept) {
+        assert.ok(
+          !code.includes(sentence),
+          `${file} retypes "${sentence}". Import it from src/data/site.ts, so that it is written once.`,
+        );
+      }
+    }
+  });
+});
+
+describe('ambient clips in public/media/', () => {
+  const WIDTH = 1280;
+  const HEIGHT = 720;
+  const MAX_BYTES = 2 * 1024 * 1024;
+  const media = files('public/media');
+  const names = media.filter((file) => file.endsWith('.mp4')).map((file) => path.basename(file, '.mp4'));
+  const remedy = 'Encode it with scripts/encode-clip.sh.';
+
+  /** The width and height of an MP4's video track, from its tkhd box, and whether it has a sound track. */
+  function mp4(file) {
+    const bytes = readFileSync(path.join(root, file));
+    let width = 0;
+    let height = 0;
+    for (let at = bytes.indexOf('tkhd'); at !== -1; at = bytes.indexOf('tkhd', at + 4)) {
+      const version = bytes[at + 4];
+      // After the type: version and flags, the times and ids (20 bytes, or 32 in version 1), then 60 bytes up to the width and height, each a 16.16 number.
+      const size = at + 4 + (version === 1 ? 36 : 24) + 52;
+      const trackWidth = bytes.readUInt32BE(size) / 65536;
+      const trackHeight = bytes.readUInt32BE(size + 4) / 65536;
+      if (trackWidth > 0) [width, height] = [trackWidth, trackHeight];
+    }
+    return { width, height, sound: bytes.includes('soun') || bytes.includes('mp4a') };
+  }
+
+  test('every file is a clip’s MP4, WebM or poster', () => {
+    const expected = names.flatMap((name) => [`${name}.mp4`, `${name}.webm`, `${name}-poster.webp`]).sort();
+    assert.deepEqual(
+      media.map((file) => path.basename(file)).sort(),
+      expected,
+      `Each clip is three files: name.mp4, name.webm and name-poster.webp. ${remedy}`,
+    );
+  });
+
+  for (const name of names) {
+    test(`${name}: ${WIDTH}×${HEIGHT}, silent, and small`, async () => {
+      const video = mp4(`public/media/${name}.mp4`);
+      assert.deepEqual([video.width, video.height], [WIDTH, HEIGHT], `${name}.mp4 is not ${WIDTH}×${HEIGHT}. ${remedy}`);
+      assert.equal(video.sound, false, `${name}.mp4 has an audio track. ${remedy}`);
+
+      const webm = readFileSync(path.join(root, `public/media/${name}.webm`));
+      assert.ok(webm.includes('V_VP9'), `${name}.webm is not VP9. ${remedy}`);
+      assert.ok(!/A_(OPUS|VORBIS|AAC)/.test(webm.toString('latin1', 0, 4096)), `${name}.webm has an audio track. ${remedy}`);
+
+      // The poster is the clip's first frame. It may be smaller than the clip, never another shape.
+      const poster = await sharp(path.join(root, `public/media/${name}-poster.webp`)).metadata();
+      assert.equal(poster.width * HEIGHT, poster.height * WIDTH, `${name}-poster.webp is not 16:9 like its clip. ${remedy}`);
+      assert.ok(poster.width <= WIDTH, `${name}-poster.webp is wider than its clip. ${remedy}`);
+
+      for (const extension of ['mp4', 'webm']) {
+        const { size } = statSync(path.join(root, `public/media/${name}.${extension}`));
+        assert.ok(size <= MAX_BYTES, `${name}.${extension} is ${size} bytes; a 720p ambient clip is under ${MAX_BYTES}. ${remedy}`);
+      }
+    });
+  }
+});
+
+describe('committed images', () => {
+  const MAX_WIDTH = 2800;
+  const MAX_BYTES = 1024 * 1024;
+  // Bigger on purpose: `file: 'why'`.
+  const EXCEPTIONS = {};
+  const images = [...files('src/assets'), ...files('public')].filter((file) => /\.(webp|png|jpe?g|avif|gif)$/i.test(file));
+
+  test('only web-ready files are in src/ and public/', () => {
+    const originals = [...files('src'), ...files('public')].filter((file) =>
+      /\.(heic|heif|tiff?|raw|cr[23]|nef|arw|dng|orf|rw2|psd|bmp|mov|avi|mkv)$/i.test(file),
+    );
+    assert.deepEqual(originals, [], 'Camera originals and source files stay outside the repository. Commit the web-ready WebP, PNG, SVG, MP4 or WebM made from them.');
+  });
+
+  test('file names are lowercase words joined by hyphens', () => {
+    const misnamed = [...files('src/assets'), ...files('public/images'), ...files('public/media')].filter(
+      (file) => !/^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+$/.test(path.basename(file)),
+    );
+    assert.deepEqual(misnamed, [], 'Name an asset for what it shows, in lowercase with hyphens: congregation-easter.webp.');
+  });
+
+  for (const file of images) {
+    test(`${file} is at most ${MAX_WIDTH} px wide and under 1 MiB`, async () => {
+      if (file in EXCEPTIONS) return;
+      const { width } = await sharp(path.join(root, file)).metadata();
+      const { size } = statSync(path.join(root, file));
+      const remedy = `Resize and re-encode it with Sharp (WebP at quality 80 to 90 for a photograph), or give the reason in EXCEPTIONS in ${path.basename(import.meta.url)}.`;
+      assert.ok(width <= MAX_WIDTH, `${file} is ${width} px wide. ${remedy}`);
+      assert.ok(size < MAX_BYTES, `${file} is ${size} bytes. ${remedy}`);
+    });
+  }
+
+  test('a photograph in src/assets/ is WebP', () => {
+    const photographs = files('src/assets').filter((file) => /\.jpe?g$/i.test(file));
+    assert.deepEqual(photographs, [], 'Astro resizes what is in src/assets/ for each screen; commit a photograph there as WebP.');
+  });
+});

@@ -8,7 +8,8 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test test/*.test.mjs workers/monthly-rebuild/test/*.test.js"
+    "test": "node --test test/*.test.mjs workers/monthly-rebuild/test/*.test.js",
+    "check": "node scripts/check-dist.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
