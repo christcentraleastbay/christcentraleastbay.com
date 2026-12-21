@@ -84,7 +84,7 @@ export function isContentCheckCron(cron) {
  * Its `sermonTitle` (what follows "Sunday Service |" in the video's title, or
  * "") is for the site's pages; nothing here reads or logs it.
  *
- * @param {string} xml The YouTube channel feed.
+ * @param {string} xml The YouTube playlist feed.
  * @param {Date} now
  * @returns {{ videoId: string, date: string, sermonTitle: string, published: number } | null}
  */

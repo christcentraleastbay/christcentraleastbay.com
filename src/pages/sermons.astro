@@ -10,7 +10,7 @@ import LatestSermon from '../components/LatestSermon.astro';
 import { clips, contact } from '../data/site';
 import { getRecentSermons } from '../data/sermons';
 
-// Read from the YouTube channel feed at build time. Never empty: a build without the feed fails (see src/data/sermons.ts).
+// Read from the YouTube playlist feed at build time. Never empty: a build without the feed fails (see src/data/sermons.ts).
 const [latest, ...earlier] = await getRecentSermons();
 ---
 
@@ -43,7 +43,7 @@ const [latest, ...earlier] = await getRecentSermons();
     </div>
   </Section>
 
-  {/* The other sermon recordings still in the channel feed, newest first. Each opens on YouTube. Under the date is the sermon's title, or "Sunday Service" for a recording whose video names none. A title can run to several lines, so the cards in a row are all as tall as the tallest, and a word too long for the card breaks. */}
+  {/* The other sermon recordings still in the playlist feed, newest first. Each opens on YouTube. Under the date is the sermon's title, or "Sunday Service" for a recording whose video names none. A title can run to several lines, so the cards in a row are all as tall as the tallest, and a word too long for the card breaks. */}
   {
     earlier.length > 0 && (
       <Section eyebrow="Catch up" heading="Recent sermons">

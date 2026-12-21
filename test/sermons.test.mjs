@@ -63,7 +63,7 @@ describe('how a sermon recording is shown', () => {
     assert.equal(shown('2026-12-20 Sunday Service  |  Grace &amp; Truth | Part 2 ').title, 'Grace & Truth | Part 2');
   });
 
-  test('a channel with old and new titles: each recording gets its own, newest service first', () => {
+  test('a playlist with old and new titles: each recording gets its own, newest service first', () => {
     const sermons = sermonsInFeed(
       feed(
         ['aaaaaaaaaaa', '2026-12-06 Sunday Service'],
@@ -94,7 +94,7 @@ describe('a build without the sermons fails', () => {
   // Dated well before any day the tests run on, so these count whatever today is.
   const read = feed(['aaaaaaaaaaa', '2026-11-29 Sunday Service'], ['bbbbbbbbbbb', '2026-12-06 Sunday Service | Advent']);
 
-  test('the feed is read from the channel’s address, and its sermons returned', async () => {
+  test('the feed is read from the playlist’s address, and its sermons returned', async () => {
     const asked = [];
     const sermons = await readSermons(async (...args) => {
       asked.push(args);
@@ -119,7 +119,7 @@ describe('a build without the sermons fails', () => {
       (err) => {
         assert.equal(
           err.message,
-          `[sermons] The YouTube channel feed could not be read (Error: HTTP 503). The build stops here, so that a site with no sermons is not deployed over one that has them. Build again once ${SERMON_FEED_URL} answers.`,
+          `[sermons] The YouTube playlist feed could not be read (Error: HTTP 503). The build stops here, so that a site with no sermons is not deployed over one that has them. Build again once ${SERMON_FEED_URL} answers.`,
         );
         assert.equal(err.cause, outage);
         return true;
@@ -137,7 +137,7 @@ describe('a build without the sermons fails', () => {
     ]) {
       await assert.rejects(
         readSermons(async () => body),
-        /^Error: \[sermons\] The YouTube channel feed was read, but no video in it counts as a sermon recording .* The build stops here/,
+        /^Error: \[sermons\] The YouTube playlist feed was read, but no video in it counts as a sermon recording .* The build stops here/,
         body,
       );
     }

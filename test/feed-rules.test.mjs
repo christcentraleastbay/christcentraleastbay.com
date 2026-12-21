@@ -73,10 +73,12 @@ describe('the feeds’ addresses', () => {
     assert.match(MAILCHIMP_AUDIENCE_ID, /^[0-9a-f]{10}$/);
   });
 
-  test('the sermon feed is the YouTube channel feed, and the time zone is one Intl knows', () => {
+  test('the sermon feed is a YouTube playlist feed, and the time zone is one Intl knows', () => {
     const url = new URL(SERMON_FEED_URL);
     assert.equal(url.origin + url.pathname, 'https://www.youtube.com/feeds/videos.xml');
-    assert.match(url.searchParams.get('channel_id'), /^UC[\w-]{22}$/);
+    // A playlist's feed, not the channel's own (channel_id), which holds videos of every kind.
+    assert.deepEqual([...url.searchParams.keys()], ['playlist_id']);
+    assert.match(url.searchParams.get('playlist_id'), /^PL[\w-]+$/);
     assert.doesNotThrow(() => new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE }));
   });
 });

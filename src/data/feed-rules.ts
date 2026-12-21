@@ -19,8 +19,18 @@ import { text } from './xml.ts';
 /** The church's time zone. `service.timeZone` in site.ts is this constant. */
 export const TIME_ZONE = 'America/Los_Angeles';
 
-/** The church's public YouTube channel feed: its 15 or so most recent videos of every kind. No API key. */
-export const SERMON_FEED_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id=UCvhuz5grC86grnTHLpHE11Q';
+/**
+ * The feed of the church's public "Sunday Worship Service" playlist on YouTube,
+ * which holds the service recordings and nothing else. No API key.
+ *
+ * YouTube puts only the first 15 or so videos of a playlist in its feed, in
+ * the playlist's order, which is not the order of the services: so
+ * sermonRecordings() below sorts them by the date in the title. The channel's
+ * own feed (`channel_id=`) was read before. It holds the channel's 15 or so
+ * most recent videos of every kind, so each live stream, VBS video or other
+ * upload pushed a sermon recording out of it.
+ */
+export const SERMON_FEED_URL = 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLVkxP_1Jz5YU';
 
 /**
  * The church's Mailchimp account and its audience (the list the emails go
@@ -41,8 +51,9 @@ export const ANNOUNCEMENTS_ARCHIVE_URL = campaignArchive('home/');
 
 // Sermon recordings are titled "2026-12-06 Sunday Service", or, with the
 // sermon's title after a "|", "2026-12-20 Sunday Service | Advent - Sent to
-// bring us home". The channel's other videos (VBS, festivals, intros) do not
-// start with a date and "Sunday Service", and are left out.
+// bring us home". The playlist is meant to hold nothing else, but it is the
+// title that decides: a video titled any other way (VBS, festivals, intros)
+// does not start with a date and "Sunday Service", and is left out.
 //
 // A video counts whatever follows "Sunday Service". Only what follows a "|"
 // that comes straight after those words is the sermon's title (the last
@@ -99,8 +110,9 @@ function tomorrowInPacific(now: Date) {
 }
 
 /**
- * The sermon recordings in the YouTube channel feed, newest service first.
- * Empty if the feed has none, or is not a feed at all. Never throws.
+ * The sermon recordings in the YouTube playlist feed, newest service first,
+ * whatever order the feed gives them in. Empty if the feed has none, or is not
+ * a feed at all. Never throws.
  */
 export function sermonRecordings(xml: string, now: Date): SermonRecording[] {
   // A title dated later than tomorrow is a typo, and would otherwise stay on top as the "latest".
