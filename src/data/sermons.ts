@@ -15,6 +15,8 @@ import { fetchFeed } from './feed.ts';
 import { SERMON_FEED_URL, sermonRecordings } from './feed-rules.ts';
 import { service } from './site.ts';
 
+export { SERMON_PLAYLIST_URL } from './feed-rules.ts';
+
 // The title of a recording whose video names no sermon: "2026-12-06 Sunday Service".
 const CARD_TITLE = 'Sunday Service';
 
