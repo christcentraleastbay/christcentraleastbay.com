@@ -14,6 +14,13 @@
 - Read external data only through `fetchFeed` and `fetchFile` in `src/data/feed.ts`, never with `fetch` directly.
 - `FEED_CACHE=off npm run build` builds without the cache, `rm -rf node_modules/.cache/cceb-feeds` clears it, and `npm test` covers its rules.
 
+## Feed outages fail the build
+
+- A build without either feed fails, on purpose. `readSermons` in `src/data/sermons.ts` and `readAnnouncements` in `src/data/announcements.ts` throw if their feed cannot be read, or is read and has no sermon recording or no church email in it. Workers Builds then deploys nothing and the last site stays live. A build that went on without the YouTube feed once deployed the site with no sermons.
+- Do not catch that error, in those files or in a page, and do not return an empty list or `null` in its place.
+- Announcement graphics are the exception: a graphic, or all of them, that is missing or cannot be downloaded or prepared never fails a build. The card lists the recent emails instead.
+- `fetchFeed` and `fetchFile` try a failed read three times, with the pauses in `RETRY_DELAYS_MS` (`src/data/feed.ts`). Keep them short: they are for a feed that is down for a moment, and a real outage should fail the build soon. A test that makes a read fail passes its own `pause`, so that `npm test` never waits and never uses the network.
+
 ## Feed rules shared with the rebuild Worker
 
 - `src/data/feed-rules.ts` holds what the site's build and the rebuild Worker (`workers/monthly-rebuild/`) must agree on: the two feeds' addresses, the Mailchimp account and audience ids, the church's time zone, and the rules that decide which sermon recordings and church emails count and which is the newest (`sermonRecordings` and `churchEmails`). Both import it. Change those rules there and nowhere else; never copy them into the Worker.

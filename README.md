@@ -125,16 +125,20 @@ same announcements and are as current as the last build.
   `src/components/LatestAnnouncements.astro` (`columnWidth`), which the browser
   uses to choose the size of file to download. Change the number with the
   layout.
-- **If something is unavailable, the build still succeeds.** A failed read is
-  tried once more. A graphic that cannot be downloaded is left out. If the
-  newest email has no announcement graphics (a one-off notice, for example),
-  or none could be downloaded, the card lists the latest emails instead: 4 on
-  the home page and 6 on the This Week page. If the feed itself cannot be
-  read, the card shows only a link to the archive.
+- **If the feed is unavailable, the build fails.** A failed read is tried
+  twice more, 2 and then 5 seconds later. If the feed still cannot be read, or
+  has no church email in it, the build stops with an error that says so, and
+  nothing is deployed: the site that is live keeps its announcements. See
+  "When a feed is down" below.
+- **If only graphics are unavailable, the build still succeeds.** A graphic
+  that cannot be downloaded is left out. If the newest email has no
+  announcement graphics (a one-off notice, for example), or none could be
+  downloaded, the card lists the latest emails instead: 4 on the home page and
+  6 on the This Week page.
 - **The link to the newest email must stay on the home page.** The rebuild
   Worker (see below) looks for that link in the live home page to decide
   whether the site needs rebuilding. `src/components/LatestAnnouncements.astro`
-  writes it in every case in which the feed was read. Which emails count, and
+  writes it whether or not there are graphics. Which emails count, and
   which is the newest, is decided by `churchEmails()` in
   `src/data/feed-rules.ts`, which the site and the Worker both import, so
   the rules are written once. After changing them, redeploy the Worker.
@@ -178,9 +182,11 @@ last build.
   (`youtube-nocookie.com`) player. Without JavaScript the play control is a
   plain link to the video on YouTube, like the "Watch this sermon on YouTube"
   link under it.
-- **If the feed is unavailable** after one retry, or holds no sermon recording,
-  the build still succeeds and both pages show the preaching clip in place of
-  the card. The Sermons page then has no list of recent recordings.
+- **If the feed is unavailable, the build fails.** A failed read is tried
+  twice more, 2 and then 5 seconds later. If the feed still cannot be read, or
+  holds no sermon recording, the build stops with an error that says so, and
+  nothing is deployed: the site that is live keeps its sermons. See "When a
+  feed is down" below.
 
 ## Sunday worship playlist
 
@@ -243,14 +249,16 @@ your own machine, `npm run dev` and `npm run build` keep what they read in
 - **Feeds are always read live.** A feed that was read is also saved. If a
   later read fails (YouTube's feed answers 503 now and then), the saved copy
   is used, and a warning in the output says how old it is. With no saved copy
-  the page falls back as it always has: to the preaching clip for the sermon,
-  and to the archive link for the announcements.
+  the build fails, as it does in production, and the dev server answers the
+  pages that need the feed with an error, and gives the reason in its output,
+  until it is restarted.
 - **Production never uses it.** The cache is neither read nor written when
   `CI`, `WORKERS_CI` or `GITHUB_ACTIONS` is set to anything. Cloudflare
   Workers Builds sets `CI=true` and `WORKERS_CI=1` for every build, and GitHub
   Actions sets `CI` and `GITHUB_ACTIONS`, so neither needs any setting. A
-  deployed build reads everything live, and during an outage it shows the
-  fallbacks, not an old feed. The one build this cannot recognize is one made
+  deployed build reads everything live, and during an outage it fails, so
+  that the site already deployed stays as it is; it is never built from an old
+  feed. The one build this cannot recognize is one made
   on your own machine to deploy by hand: make that one with
   `FEED_CACHE=off npm run build`.
 - **Bypassing and clearing it.** `FEED_CACHE=off` before a command reads
@@ -263,6 +271,45 @@ your own machine, `npm run dev` and `npm run build` keep what they read in
 The cache is `src/data/feed-cache.ts`. `fetchFeed` and `fetchFile` in
 `src/data/feed.ts` are the only code that reads over the network, and the only
 code that uses it.
+
+## When a feed is down
+
+A build needs both feeds. If the YouTube channel feed or the Mailchimp archive
+feed cannot be read, or is read and has no sermon recording or no church email
+in it, `npm run build` fails:
+
+```text
+[sermons] The YouTube channel feed could not be read (Error: HTTP 503). The
+build stops here, so that a site with no sermons is not deployed over one that
+has them. Build again once https://www.youtube.com/feeds/videos.xml?… answers.
+```
+
+- **Why.** The build used to go on without the feed, and a build that ran
+  while YouTube's feed was answering 503 deployed the home page and the
+  Sermons page with no sermons on them. A failed build deploys nothing, so
+  Cloudflare goes on serving the last site that built, which has them.
+- **One failed read does not fail it.** Every read is tried three times, with
+  pauses of 2 and 5 seconds, each try with a 10-second limit (20 for a
+  graphic). The pauses are `RETRY_DELAYS_MS` in `src/data/feed.ts`; one more
+  number there is one more try. A feed that fails all three fails the build,
+  within about 40 seconds at the most.
+- **Graphics never fail a build.** Only the two feeds do. A newsletter graphic
+  that cannot be downloaded or prepared is left out, as described under
+  Announcements.
+- **What to do.** Usually nothing but build again once the feed answers. A
+  build that the rebuild Worker started for a new sermon or announcement is
+  started again by its later runs (see "The loop guard" in its README). A
+  build for a push to `main` is not, so a change merged while a feed is down
+  is not live until the build is run again from the Cloudflare dashboard or
+  by another push. If the error says the feed was read but has nothing in it
+  that counts, the feed has changed, not gone down: see `sermonRecordings()`
+  and `churchEmails()` in `src/data/feed-rules.ts`.
+- **On your own machine**, a feed that is down is answered from the local
+  cache (above) if an earlier build saved a copy, with a warning. Without a
+  copy, or with `FEED_CACHE=off`, the build fails in the same way.
+- **On GitHub**, the CI check (`.github/workflows/ci.yml`) builds the site
+  with no cache, so it fails in the same way while a feed is down. Run it
+  again; nothing is wrong with the pull request.
 
 ## Build
 
@@ -285,6 +332,9 @@ Cloudflare Workers Builds is connected to the GitHub repository and uses:
 
 Pushes to `main` build and deploy automatically; pull requests get preview URLs.
 Pages are pre-rendered at build time and served as static assets from Cloudflare's edge.
+A build that fails deploys nothing, and the last one that succeeded stays live.
+That includes a build made while YouTube's or Mailchimp's feed is down (see
+"When a feed is down").
 
 A separate Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/)
 rebuilds the site through a Workers Builds deploy hook, so build-time content

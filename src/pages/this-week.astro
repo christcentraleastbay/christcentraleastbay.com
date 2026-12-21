@@ -37,7 +37,7 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
     <div class="grid gap-6 lg:grid-cols-12">
       {/*
         Latest announcements — the newest church email's graphics as a carousel; a list of the
-        6 latest emails if it has none, and only the archive link if the feed was unavailable.
+        6 latest emails if it has none. A build without the feed fails (see src/data/announcements.ts).
         min-w-0 lets the card be narrower than the carousel's strip of slides. The strip runs to
         the card's edges, so its side margins (bleed) match the card's padding. The card is seven
         of the page's twelve columns from lg up, which is never more than 634 px.

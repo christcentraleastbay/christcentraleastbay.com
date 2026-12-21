@@ -6,8 +6,8 @@
  * of all of them. The parent provides the card and its heading.
  *
  * When there are no graphics (see src/data/announcements.ts for the reasons),
- * the recent emails are listed instead. When the feed could not be read at
- * all, only the archive link is left.
+ * the recent emails are listed instead. There is always at least one: a build
+ * without the feed fails.
  */
 import AnnouncementsCarousel from './AnnouncementsCarousel.astro';
 import ExternalLink from './ExternalLink.astro';

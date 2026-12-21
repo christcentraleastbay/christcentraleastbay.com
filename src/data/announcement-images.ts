@@ -10,7 +10,7 @@
 // Sharp only resizes and re-encodes here. Nothing is cropped, so every graphic
 // keeps its own shape.
 import { createHash } from 'node:crypto';
-import { fetchFile } from './feed';
+import { fetchFile } from './feed.ts';
 
 export interface PreparedImage {
   /** The widest file, for the <img> src. */

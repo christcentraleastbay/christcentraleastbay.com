@@ -3,10 +3,15 @@
 // stands in for them when there are none. Both come from the public Mailchimp
 // campaign archive feed, read once when the site is built.
 //
-// Nothing here can fail a build. Each step that can go wrong has a fallback:
+// A build without the feed fails. If the feed cannot be read (after the
+// retries in feed.ts, and with no local copy to stand in), or holds no church
+// email, readAnnouncements() throws and `astro build` stops, so Cloudflare
+// keeps the site it deployed last and no site is deployed with its
+// announcements missing. Do not catch the error here or in a page.
 //
-//   - The feed cannot be read: no emails and no graphics, and the pages show
-//     only the archive link.
+// The graphics are different. Once the feed has been read, nothing about them
+// can fail a build:
+//
 //   - The newest email has no announcement graphics, or none of them could be
 //     downloaded and prepared: no graphics, and the pages list the recent
 //     emails.
@@ -18,13 +23,16 @@
 // read, whatever became of the graphics (see LatestAnnouncements.astro).
 // Which emails count, and their order, is decided by churchEmails() in
 // feed-rules.ts, which the Worker uses too.
-import { prepareImage } from './announcement-images';
+//
+// The imports have their extensions written out so that Node can load this
+// file as it is for the tests (test/announcements.test.mjs).
+import { prepareImage } from './announcement-images.ts';
 import { mentionsExcludedName } from './excluded-name.mjs';
-import { fetchFeed } from './feed';
+import { fetchFeed } from './feed.ts';
 import { ANNOUNCEMENT_FEED_URL, churchEmails, type ChurchEmail } from './feed-rules.ts';
-import { findAnnouncementGraphics } from './newsletter';
-import { service } from './site';
-import { text } from './xml';
+import { findAnnouncementGraphics } from './newsletter.ts';
+import { service } from './site.ts';
+import { text } from './xml.ts';
 
 export { ANNOUNCEMENTS_ARCHIVE_URL } from './feed-rules.ts';
 
@@ -53,7 +61,7 @@ export interface AnnouncementGraphic {
 }
 
 export interface Announcements {
-  /** The most recent emails, newest first. Empty if the feed could not be read. */
+  /** The most recent emails, newest first, and never empty: a build with none fails (see readAnnouncements). */
   recent: Announcement[];
   /** The announcement graphics in `recent[0]`. Empty if it has none or they could not be prepared. */
   graphics: AnnouncementGraphic[];
@@ -94,10 +102,20 @@ function altTexts(graphics: { alt: string; caption: string }[], dateLabel: strin
   });
 }
 
-/** The newest email's graphics with the site's own copies of their images, and those copies' files. */
-async function loadGraphics(newest: ChurchEmail, dateLabel: string) {
+/** What reads over the network. The tests pass their own. */
+export interface Readers {
+  readFeed?: typeof fetchFeed;
+  prepare?: typeof prepareImage;
+}
+
+/**
+ * The newest email's graphics with the site's own copies of their images, and
+ * those copies' files. Throws if there are none to show; the caller lists the
+ * recent emails instead.
+ */
+async function loadGraphics(newest: ChurchEmail, dateLabel: string, { readFeed = fetchFeed, prepare = prepareImage }: Readers) {
   // The feed normally carries the email. Its web page has the same HTML, if the feed ever stops.
-  const html = emailHtml(newest.item) || (await fetchFeed(newest.href, 'announcements'));
+  const html = emailHtml(newest.item) || (await readFeed(newest.href, 'announcements'));
   // A graphic is left out if anything the email says about it (its alt text, link, or the text under it) mentions the excluded name.
   const found = findAnnouncementGraphics(html).filter((graphic) => !mentionsExcludedName(graphic.context));
   if (found.length === 0) throw new Error('no announcement graphics found in the newest email');
@@ -106,7 +124,7 @@ async function loadGraphics(newest: ChurchEmail, dateLabel: string) {
   const prepared = await Promise.all(
     found.map(async (graphic) => {
       try {
-        return { ...graphic, image: await prepareImage(graphic.src, 'announcements') };
+        return { ...graphic, image: await prepare(graphic.src, 'announcements') };
       } catch (err) {
         console.warn(`[announcements] Leaving out the graphic ${graphic.src} (${err}).`);
         return null;
@@ -125,14 +143,30 @@ async function loadGraphics(newest: ChurchEmail, dateLabel: string) {
   return { graphics, files };
 }
 
-async function load(): Promise<Announcements & { files: Map<string, Buffer> }> {
-  let items: ChurchEmail[];
+const STOPS = 'The build stops here, so that a site with no announcements is not deployed over one that has them.';
+
+/**
+ * Reads the feed, and the newest email's graphics. Rejects, which fails the
+ * build, if the feed cannot be read or has no church email in it. Graphics
+ * that are missing or cannot be prepared do not: the result then has none.
+ * `readers` is for the tests.
+ */
+export async function readAnnouncements(readers: Readers = {}): Promise<Announcements & { files: Map<string, Buffer> }> {
+  const { readFeed = fetchFeed } = readers;
+  let xml: string;
   try {
-    items = churchEmails(await fetchFeed(ANNOUNCEMENT_FEED_URL, 'announcements'));
-    if (items.length === 0) throw new Error('no usable items');
+    xml = await readFeed(ANNOUNCEMENT_FEED_URL, 'announcements');
   } catch (err) {
-    console.warn(`[announcements] Feed unavailable; showing the archive link only (${err}).`);
-    return { recent: [], graphics: [], files: new Map() };
+    throw new Error(
+      `[announcements] The Mailchimp archive feed could not be read (${err}). ${STOPS} Build again once ${ANNOUNCEMENT_FEED_URL} answers.`,
+      { cause: err },
+    );
+  }
+  const items = churchEmails(xml);
+  if (items.length === 0) {
+    throw new Error(
+      `[announcements] The Mailchimp archive feed was read, but nothing in it counts as a church email (see churchEmails in src/data/feed-rules.ts). ${STOPS}`,
+    );
   }
 
   const recent = items.slice(0, RECENT_LIMIT).map(({ title, href, date }) => ({
@@ -142,7 +176,7 @@ async function load(): Promise<Announcements & { files: Map<string, Buffer> }> {
     dateLabel: dateFormatter.format(date),
   }));
   try {
-    return { recent, ...(await loadGraphics(items[0], recent[0].dateLabel)) };
+    return { recent, ...(await loadGraphics(items[0], recent[0].dateLabel, readers)) };
   } catch (err) {
     console.warn(`[announcements] No graphics to show; listing the recent emails instead (${err}).`);
     return { recent, graphics: [], files: new Map() };
@@ -151,14 +185,14 @@ async function load(): Promise<Announcements & { files: Map<string, Buffer> }> {
 
 // Read once per build, however many pages ask: the home page, the This Week page and the route
 // that publishes the image files share the result, so every page shows the same announcements.
-let loaded: ReturnType<typeof load> | undefined;
+let loaded: ReturnType<typeof readAnnouncements> | undefined;
 
-/** The recent emails and the newest one's graphics. Never throws. */
+/** The recent emails and the newest one's graphics. Rejects, which fails the build, if the feed is unavailable (see readAnnouncements). */
 export function getAnnouncements(): Promise<Announcements> {
-  return (loaded ??= load());
+  return (loaded ??= readAnnouncements());
 }
 
-/** The image files behind the graphics' `src` and `srcset`: file name and contents. Never throws. */
+/** The image files behind the graphics' `src` and `srcset`: file name and contents. Rejects as getAnnouncements does. */
 export async function getAnnouncementImageFiles(): Promise<Map<string, Buffer>> {
-  return (await (loaded ??= load())).files;
+  return (await (loaded ??= readAnnouncements())).files;
 }

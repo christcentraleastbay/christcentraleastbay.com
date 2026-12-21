@@ -1,8 +1,12 @@
 // The Sunday sermon recordings for the home page and the Sermons page, read
-// from the church's public YouTube channel feed when the site is built. If the
-// feed cannot be read, or holds no sermon, getRecentSermons() returns an empty
-// list and getLatestSermon() null, and the pages show the preaching clip
-// instead, so a YouTube outage never fails a build.
+// from the church's public YouTube channel feed when the site is built.
+//
+// A build without the sermons fails. If the feed cannot be read (after the
+// retries in feed.ts, and with no local copy to stand in), or holds no sermon,
+// readSermons() throws and `astro build` stops, so Cloudflare keeps the site it
+// deployed last. It used to return an empty list instead, and a build during a
+// YouTube outage then deployed the home page and the Sermons page with no
+// sermons on them. Do not catch the error here or in a page.
 //
 // The imports have their extensions written out so that Node can load this
 // file as it is for the tests (test/sermons.test.mjs).
@@ -71,15 +75,29 @@ export function sermonsInFeed(xml: string, now = new Date()): Sermon[] {
   });
 }
 
-async function readSermons(): Promise<Sermon[]> {
+const STOPS = 'The build stops here, so that a site with no sermons is not deployed over one that has them.';
+
+/**
+ * Reads the feed: at least one sermon recording, newest first. Rejects, which
+ * fails the build, if the feed cannot be read or has no sermon recording in
+ * it. `readFeed` is fetchFeed except in the tests.
+ */
+export async function readSermons(readFeed: typeof fetchFeed = fetchFeed): Promise<Sermon[]> {
+  let xml: string;
   try {
-    const sermons = sermonsInFeed(await fetchFeed(SERMON_FEED_URL, 'sermons'));
-    if (sermons.length === 0) throw new Error('no usable entries');
-    return sermons;
+    xml = await readFeed(SERMON_FEED_URL, 'sermons');
   } catch (err) {
-    console.warn(`[sermons] Feed unavailable; showing the preaching video instead (${err}).`);
-    return [];
+    throw new Error(`[sermons] The YouTube channel feed could not be read (${err}). ${STOPS} Build again once ${SERMON_FEED_URL} answers.`, {
+      cause: err,
+    });
   }
+  const sermons = sermonsInFeed(xml);
+  if (sermons.length === 0) {
+    throw new Error(
+      `[sermons] The YouTube channel feed was read, but no video in it counts as a sermon recording (see sermonRecordings in src/data/feed-rules.ts). ${STOPS}`,
+    );
+  }
+  return sermons;
 }
 
 // The feed is read once per build, however many pages ask, so every page shows the same sermons.
@@ -87,14 +105,18 @@ let sermons: Promise<Sermon[]> | undefined;
 
 /**
  * The sermon recordings in the feed (the channel's 15 or so most recent videos
- * of every kind), newest first. Never throws; returns [] if the feed is still
- * unavailable after one retry, or has no sermon.
+ * of every kind), newest first, and never empty. Rejects, which fails the
+ * build, if the feed is unavailable or has no sermon (see readSermons).
  */
 export function getRecentSermons(): Promise<Sermon[]> {
   return (sermons ??= readSermons());
 }
 
-/** The most recent sermon recording, or null if there is none to show. Never throws. */
+/**
+ * The most recent sermon recording. Rejects as getRecentSermons does. A build
+ * no longer gets null here; the type and the pages' preaching clip in the
+ * card's place are left from when a build went on without the feed.
+ */
 export async function getLatestSermon(): Promise<Sermon | null> {
   return (await getRecentSermons())[0] ?? null;
 }
