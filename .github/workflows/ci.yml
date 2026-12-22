@@ -40,3 +40,55 @@ jobs:
       - name: Bundle the rebuild Worker
         working-directory: workers/monthly-rebuild
         run: npx --yes wrangler@4 deploy --dry-run
+
+  # A separate job, so the token that can write to pull requests never reaches the steps that run the repository's code.
+  notify:
+    name: Comment on the pull request
+    needs: build
+    if: ${{ failure() && needs.build.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Comment with a link to the failed run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            # A fork's token is read-only whatever this job asks for, so the comment could only be refused.
+            if [ "$PR_HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+              echo "::notice::Pull request #$PR_NUMBER comes from a fork, whose token cannot comment. Skipping."
+              exit 0
+            fi
+            number=$PR_NUMBER
+            sha=$PR_HEAD_SHA
+            build="The pull request build"
+          else
+            sha=$GITHUB_SHA
+            # A commit pushed straight to main has no merged pull request, and the list comes back empty.
+            if ! number=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" \
+              --jq '[.[] | select(.merged_at != null)][0].number // empty'); then
+              echo "::warning::Could not look up the pull request for $sha. Skipping the comment."
+              exit 0
+            fi
+            if [ -z "$number" ]; then
+              echo "::notice::No merged pull request is associated with $sha. Skipping the comment."
+              exit 0
+            fi
+            build="The post-merge build on \`$GITHUB_REF_NAME\`"
+          fi
+
+          body=":x: **Build failed.** $build failed at $sha. [See the run logs]($RUN_URL) to debug."
+
+          # Best effort: the failed Build job already marks the run, so a refused comment is a warning and no more.
+          if gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$number/comments" -f body="$body" --silent; then
+            echo "Commented on pull request #$number."
+          else
+            echo "::warning::Could not comment on pull request #$number (a read-only token, as on Dependabot pull requests, is refused)."
+          fi
