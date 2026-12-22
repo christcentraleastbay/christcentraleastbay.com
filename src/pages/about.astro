@@ -9,7 +9,7 @@ import CTA from '../components/CTA.astro';
 import ExternalLink from '../components/ExternalLink.astro';
 import Icon from '../components/Icon.astro';
 import Rings from '../components/Rings.astro';
-import { mission, values, staff, links, origin, storyBeliefs, storyOriginShort } from '../data/site';
+import { mission, values, staff, links, classes, contact, origin, storyBeliefs, storyOriginShort } from '../data/site';
 ---
 
 <BaseLayout
@@ -24,6 +24,7 @@ import { mission, values, staff, links, origin, storyBeliefs, storyOriginShort }
       { label: 'Core values', href: '#values' },
       { label: 'What we believe', href: '#beliefs' },
       { label: 'Leadership', href: '#leadership' },
+      { label: 'Membership', href: '#membership' },
     ]}
   >
     {/* The first sentence of the story, from its pieces (origin in site.ts), so the parent church's name can be a link. */}
@@ -113,6 +114,86 @@ import { mission, values, staff, links, origin, storyBeliefs, storyOriginShort }
         ))
       }
     </dl>
+  </Section>
+
+  {/*
+    Becoming a member, in the order it happens, with the two questions that come up alongside
+    it. Each class's date and registration link are in site.ts (`classes`).
+  */}
+  <Section id="membership" tinted eyebrow="Membership" heading="Become a Member">
+    <p class="max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+      Interested in becoming a member, or just want to learn more about our church? Our Membership
+      Class is offered periodically and covers who we are, what we believe, and what it looks like
+      to be part of our church family.
+    </p>
+    <div class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div class="card p-6 sm:p-7">
+        {/*
+          Tailwind takes the numbers off a list, and Safari then stops calling it a list, so
+          role="list" says it again. Each number is drawn in the row's left gutter, like the
+          icons on the Visit page, and hidden from screen readers, which count the steps themselves.
+        */}
+        <ol role="list" class="space-y-6">
+          <li class="relative min-h-11 pl-15">
+            <span aria-hidden="true" class="icon-badge absolute top-0 left-0 font-display text-lg font-semibold">1</span>
+            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">Join a Membership Class</h3>
+            <p class="mt-1 text-stone-600 dark:text-stone-300">
+              Classes meet on a Sunday after service with lunch provided.
+              <ExternalLink href={classes.membership.registerUrl} class="link-inline">Register for our next Membership Class <span class="whitespace-nowrap">({classes.membership.date})</span></ExternalLink>, or watch our
+              {/* The sign-up form on the This Week page: its "Newsletter" anchor. */}
+              <a href="/this-week/#newsletter" class="link-inline">weekly newsletter</a> for upcoming dates.
+            </p>
+          </li>
+          <li class="relative min-h-11 pl-15">
+            <span aria-hidden="true" class="icon-badge absolute top-0 left-0 font-display text-lg font-semibold">2</span>
+            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">Meet with leadership</h3>
+            <p class="mt-1 text-stone-600 dark:text-stone-300">
+              After the class, you’ll have a short membership interview with our pastor and elders.
+            </p>
+          </li>
+          <li class="relative min-h-11 pl-15">
+            <span aria-hidden="true" class="icon-badge absolute top-0 left-0 font-display text-lg font-semibold">3</span>
+            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">Join during Sunday worship</h3>
+            <p class="mt-1 text-stone-600 dark:text-stone-300">
+              New members take membership vows and are welcomed into the church family during a
+              Sunday service.
+            </p>
+          </li>
+        </ol>
+      </div>
+
+      {/*
+        Beside the steps from lg up, and under them before that. The same rows as the steps, with
+        an icon for the number. grid-cols-1, here and above, lets a card be narrower than the
+        email address, which then breaks on a small phone and does not widen the page.
+      */}
+      <div class="grid grid-cols-1 gap-6">
+        <div class="card p-6 sm:p-7">
+          <div class="relative min-h-11 pl-15">
+            <span class="icon-badge absolute top-0 left-0"><Icon name="book" class="h-5 w-5" /></span>
+            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">Baptism or confirmation</h3>
+            <p class="mt-1 text-stone-600 dark:text-stone-300">
+              We also offer a Baptism &amp; Confirmation Class.
+              <ExternalLink href={classes.baptismAndConfirmation.registerUrl} class="link-inline">Register for the upcoming class <span class="whitespace-nowrap">({classes.baptismAndConfirmation.date})</span></ExternalLink>, and a member of our team
+              will follow up with next steps and upcoming dates.
+            </p>
+          </div>
+        </div>
+        <div class="card p-6 sm:p-7">
+          <div class="relative min-h-11 pl-15">
+            <span class="icon-badge absolute top-0 left-0"><Icon name="mail" class="h-5 w-5" /></span>
+            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">
+              Transferring from another church or have questions?
+            </h3>
+            <p class="mt-1 text-stone-600 dark:text-stone-300">
+              Email us at
+              <a href={`mailto:${contact.email}`} class="link-inline break-words">{contact.email}</a>
+              and we’ll help you get connected.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   </Section>
 
   <CTA heading="Come see who we are in person." />

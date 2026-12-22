@@ -220,6 +220,23 @@ export const links = {
 } as const;
 
 /**
+ * The two classes in the About page's "Become a Member" section. Each class
+ * is its own Church Center event, so both lines change when the next one is
+ * scheduled: `date` is the day as the page shows it, and `registerUrl` is
+ * that event's registration page.
+ */
+export const classes = {
+  membership: {
+    date: 'Feb 21',
+    registerUrl: 'https://christcentraleastbay.churchcenter.com/registrations/events/4011057',
+  },
+  baptismAndConfirmation: {
+    date: 'Jan 6',
+    registerUrl: 'https://christcentraleastbay.churchcenter.com/registrations/events/4011051',
+  },
+} as const;
+
+/**
  * Our sister church across the Bay, for the small note that points guests in
  * San Francisco or on the Peninsula to it (SisterChurchNote.astro). These
  * facts are copied from christcentralsf.com. Its service times are its own:
