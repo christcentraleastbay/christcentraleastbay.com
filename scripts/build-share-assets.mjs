@@ -1,156 +1,297 @@
 /**
- * Rebuilds the two generated brand assets from artwork already in the repo:
+ * Rebuilds the two generated brand assets from what is already in the repo:
  *
  *   public/images/og-share.jpg  1200×630 social share card (og:image / twitter:image)
  *   public/favicon.ico          16/32/48 px icon for clients that fetch /favicon.ico
  *
- * Run from the repo root after `npm ci` (Sharp ships with Astro, so it is
- * already in node_modules):
+ * Run from the repo root after `npm ci`:
  *
  *   node scripts/build-share-assets.mjs
  *
- * Everything is deterministic and uses only existing imagery: the congregation
- * photo, the logo mark, and the lettering from the wordmark. Nothing is drawn
- * with fonts, so the output does not depend on what is installed locally, and
- * no intermediate files are written. The share card is a JPEG because a
- * photograph this size cannot fit the 300 KB budget as a PNG, and several
- * scrapers do not accept WebP.
+ * The share card is a small web page in the site's own look, photographed by
+ * headless Chrome, so it needs Chrome or Chromium on the machine
+ * (CHROME_PATH=/path/to/chrome if it is not found). Nothing else is installed
+ * for it: the colours are read from the @theme block of src/styles/global.css,
+ * the typefaces are the font files the site serves (@fontsource-variable), the
+ * name and the town come from src/data/site.ts, and the pictures are the logo
+ * mark and the congregation photo. Fonts installed on the machine are not
+ * used. Sharp (which ships with Astro) resizes the photo, encodes the JPEG and
+ * makes the favicon.
+ *
+ * The card is a JPEG because several scrapers do not accept WebP, and a PNG
+ * with a photograph in it does not fit the 300 KB budget. Look at the result
+ * at full size and at a quarter of it, which is about the smallest a chat app
+ * shows it. If what the card shows changes, so does `shareImageAlt` in
+ * src/layouts/BaseLayout.astro. /images/ is cached for 30 days
+ * (public/_headers) and share scrapers keep their own copies, so a new card
+ * takes a while to be seen everywhere.
  */
-import { writeFile } from 'node:fs/promises';
+import { execFile, spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import sharp from 'sharp';
 
+import { service, site } from '../src/data/site.ts';
+
+const run = promisify(execFile);
 const root = new URL('../', import.meta.url);
-const file = (path) => fileURLToPath(new URL(path, root));
+const file = (relative) => fileURLToPath(new URL(relative, root));
 
 const photoPath = file('src/assets/congregation.webp');
 const markPath = file('public/images/cceb-logo-mark.png');
-const wordmarkPath = file('public/images/cceb-wordmark.png');
+const themePath = file('src/styles/global.css');
 const sharePath = file('public/images/og-share.jpg');
 const icoPath = file('public/favicon.ico');
+/** The Latin subsets of the site's two typefaces, as BaseLayout.astro preloads them. */
+const FONTS = [
+  { family: 'Outfit Variable', weights: '100 900', woff2: file('node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2') },
+  { family: 'Figtree Variable', weights: '300 900', woff2: file('node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') },
+];
 
 // ── Share card ──────────────────────────────────────────────────────────────
 
 const CARD = { width: 1200, height: 630 };
 const MAX_SHARE_BYTES = 300 * 1000;
+/** Chrome draws the card at twice its size and Sharp scales that down, which keeps the lettering's edges clean. */
+const SCALE = 2;
+/**
+ * The congregation photo on the card, in card pixels. It keeps its 2:1 shape
+ * and is never cropped: everyone in it stays in it.
+ */
+const PHOTO = { width: 680, height: 340 };
+
+const dataUrl = (type, bytes) => `data:${type};base64,${bytes.toString('base64')}`;
 
 /**
- * Crop of the 2800×1400 photo. The full height is kept (the front row sits on
- * the bottom edge), so only 133 px of width has to go. Most of it comes off
- * the left, which is bare wall and floor beside the toddler in the white
- * dress; the rest off the right, where the frame already ends at a shoulder.
+ * The card as a web page. It is laid out like the top of the home page: the
+ * header's lockup (mark and name), the tagline as the home page sets it, with
+ * its three verbs picked out, and the congregation photo on a tilted sheet of
+ * the logo gradient with the logo's rings behind it (Hero.astro, Rings.astro),
+ * all on cream with the sunrise glow. It has few words and sets them large,
+ * because a chat app shows the card a quarter of this size. The service times
+ * are left off: they change (`sundayScheduleChanges` in src/data/site.ts), and
+ * a card that has been shared stays as it was.
  */
-const CROP = { left: 95, top: 0, width: 2667, height: 1400 };
+async function cardPage() {
+  // The site's colour and font tokens, under the names the site gives them.
+  const theme = /@theme\s*\{([\s\S]*?)\n\}/.exec(await readFile(themePath, 'utf8'));
+  if (!theme) throw new Error('No @theme block found in src/styles/global.css.');
 
-/**
- * Lockup in the band of wall and ceiling above the back row, mirroring the
- * site header: the logo mark on a white disc, then the name lettering.
- */
-const LOCKUP = { top: 20, discSize: 100, markSize: 82, gap: 28, textWidth: 480 };
+  const fontFaces = await Promise.all(
+    FONTS.map(
+      async ({ family, weights, woff2 }) =>
+        `@font-face { font-family: "${family}"; font-weight: ${weights}; src: url(${dataUrl('font/woff2', await readFile(woff2))}) format("woff2"); }`,
+    ),
+  );
+  const { addressLocality, addressRegion } = service.postalAddress;
+  const town = `${addressLocality}, ${addressRegion}`;
+  const mark = dataUrl('image/png', await readFile(markPath));
+  const photo = dataUrl(
+    'image/png',
+    await sharp(photoPath)
+      .resize(PHOTO.width * SCALE, PHOTO.height * SCALE)
+      .png()
+      .toBuffer(),
+  );
 
-/** Scrim colour: stone-950 from src/styles/global.css. */
-const SCRIM = '#181818';
+  return `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<style>
+  ${fontFaces.join('\n  ')}
+  :root {${theme[1]}
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: ${CARD.width}px; height: ${CARD.height}px; overflow: hidden; }
+  body {
+    position: relative;
+    isolation: isolate;
+    background: var(--color-stone-50);
+    color: var(--color-stone-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  /* The sunrise glow of Hero.astro. */
+  .glow { position: absolute; z-index: -2; border-radius: 50%; filter: blur(64px); }
+  .glow-amber { top: -200px; right: -140px; width: 600px; height: 600px; background: color-mix(in srgb, var(--color-accent-300) 28%, transparent); }
+  .glow-sun { bottom: -180px; left: -160px; width: 440px; height: 440px; background: color-mix(in srgb, var(--color-sun) 22%, transparent); }
 
-/**
- * The lettering ("CHRIST CENTRAL" and the "EAST BAY" rule line) cut out of the
- * wordmark and recoloured white. The wordmark's orange gradient is drawn for
- * light backgrounds, so only its alpha (the letter shapes) is reused here.
- */
-async function whiteLettering(width) {
-  const { data, info } = await sharp(wordmarkPath)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+  /* The header's lockup. */
+  .lockup { position: absolute; top: 56px; left: 56px; display: flex; align-items: center; gap: 20px; }
+  .lockup img { width: 84px; height: 84px; }
+  .lockup span { font: 600 46px/1 var(--font-display); letter-spacing: -0.025em; }
 
-  // The wordmark stacks three blocks separated by empty rows: the mark, the
-  // name, and the "East Bay" line. Find them from the alpha channel.
-  const inked = (y) => {
-    for (let x = 0; x < info.width; x++) {
-      if (data[(y * info.width + x) * 4 + 3] > 16) return true;
+  .tagline { position: absolute; top: 199px; left: 56px; }
+  h1 { font: 600 62px/1.06 var(--font-display); letter-spacing: -0.025em; }
+  h1 em { color: var(--color-accent-600); font-style: normal; }
+  .where {
+    display: inline-flex; align-items: center; gap: 12px; margin-top: 39px; padding: 10px 22px;
+    border-radius: 999px; background: var(--color-accent-100); color: var(--color-accent-800);
+    font: 700 25px/1.2 var(--font-sans);
+  }
+  .where::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent-500); }
+
+  figure { position: absolute; top: 212px; right: 56px; width: ${PHOTO.width}px; height: ${PHOTO.height}px; }
+  .rings { position: absolute; z-index: -1; top: -92px; right: -96px; width: 320px; height: 320px; opacity: 0.8; }
+  .sheet {
+    position: absolute; inset: 0; border-radius: 28px; transform: rotate(-2deg);
+    background: linear-gradient(to right, var(--color-accent-300), var(--color-accent-400), var(--color-accent-500));
+  }
+  figure img {
+    position: relative; display: block; width: 100%; height: 100%; border-radius: 28px;
+    box-shadow: 0 20px 25px -5px rgb(27 35 64 / 0.15), 0 8px 10px -6px rgb(27 35 64 / 0.15);
+  }
+</style>
+<div class="glow glow-amber"></div>
+<div class="glow glow-sun"></div>
+<div class="lockup"><img src="${mark}" alt=""><span>${site.name}</span></div>
+<div class="tagline">
+  <h1>A place to<br><em>belong</em>,<br><em>believe</em>,<br>and <em>become</em>.</h1>
+  <p class="where">${service.day}s in ${town}</p>
+</div>
+<figure>
+  <!-- The geometry of Rings.astro. -->
+  <svg class="rings" viewBox="0 0 200 200" fill="none" stroke-width="8">
+    <circle cx="100" cy="100" r="95" stroke="var(--color-accent-400)"/>
+    <circle cx="100" cy="100" r="74" stroke="var(--color-accent-300)"/>
+    <path d="M147.6 43.3A74 74 0 0 1 147.6 156.7" stroke="var(--color-sun)"/>
+  </svg>
+  <div class="sheet"></div>
+  <img src="${photo}" alt="">
+</figure>
+</html>`;
+}
+
+/** The first Chrome or Chromium that answers, CHROME_PATH before the usual places. */
+async function findChrome() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    'google-chrome',
+    'google-chrome-stable',
+    'chromium',
+    'chromium-browser',
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try {
+      await run(candidate, ['--version']);
+      return candidate;
+    } catch {
+      // Not there: try the next one.
     }
-    return false;
+  }
+  throw new Error('The share card is drawn by Chrome or Chromium, and neither was found. Install one, or set CHROME_PATH to it.');
+}
+
+/**
+ * A PNG of the page, CARD-sized times SCALE, from headless Chrome. Chrome is
+ * driven over a pipe with the DevTools protocol (one JSON message and a zero
+ * byte, each way) and not with its --screenshot flag, which gives no way to
+ * wait for the fonts or to learn that one did not load.
+ */
+async function photograph(html) {
+  // Chrome keeps its profile here, so a Chrome that is already open is left alone.
+  const profile = await mkdtemp(path.join(tmpdir(), 'cceb-share-card-'));
+  const chrome = spawn(
+    await findChrome(),
+    ['--headless', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars'],
+    { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] },
+  );
+  const [, , , toChrome, fromChrome] = chrome.stdio;
+  // Resolves with the exit code, or with the error if Chrome could not be started.
+  const exited = new Promise((resolve) => chrome.once('exit', resolve).once('error', resolve));
+  // Writing to a Chrome that has gone is reported through `exited`, below.
+  toChrome.on('error', () => {});
+
+  const waiting = new Map();
+  let unread = '';
+  fromChrome.setEncoding('utf8').on('data', (chunk) => {
+    unread += chunk;
+    for (let end = unread.indexOf('\0'); end !== -1; end = unread.indexOf('\0')) {
+      const message = JSON.parse(unread.slice(0, end));
+      unread = unread.slice(end + 1);
+      const sent = waiting.get(message.id);
+      if (!sent) continue; // An event, not an answer.
+      waiting.delete(message.id);
+      if (message.error) sent.reject(new Error(`Chrome refused ${sent.method}: ${message.error.message}`));
+      else sent.resolve(message.result);
+    }
+  });
+  let lastId = 0;
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      waiting.set(++lastId, { method, resolve, reject });
+      toChrome.write(`${JSON.stringify({ id: lastId, method, params, sessionId })}\0`);
+    });
+
+  const draw = async () => {
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    await send('Emulation.setDeviceMetricsOverride', { ...CARD, deviceScaleFactor: SCALE, mobile: false }, sessionId);
+    const { frameTree } = await send('Page.getFrameTree', {}, sessionId);
+    await send('Page.setDocumentContent', { frameId: frameTree.frame.id, html }, sessionId);
+    // Both typefaces and both pictures are ready before the photograph: a card in a fallback font is an error, not a result.
+    const ready = await send(
+      'Runtime.evaluate',
+      {
+        expression: `Promise.all([...document.fonts].map((font) => font.load()))
+          .then(() => Promise.all([...document.images].map((image) => image.decode())))
+          .then(() => document.fonts.size)`,
+        awaitPromise: true,
+      },
+      sessionId,
+    );
+    if (ready.exceptionDetails || ready.result.value !== FONTS.length) {
+      throw new Error(`Chrome could not load the card's fonts and pictures: ${JSON.stringify(ready.exceptionDetails ?? ready.result)}`);
+    }
+    const { data } = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
+    return Buffer.from(data, 'base64');
   };
-  const blocks = [];
-  for (let y = 0, start = -1; y <= info.height; y++) {
-    const on = y < info.height && inked(y);
-    if (on && start < 0) start = y;
-    if (!on && start >= 0) {
-      blocks.push({ top: start, bottom: y });
-      start = -1;
-    }
-  }
-  if (blocks.length !== 3) {
-    throw new Error(`Expected 3 stacked blocks in the wordmark, found ${blocks.length}.`);
-  }
 
-  const top = blocks[1].top;
-  const height = blocks[2].bottom - top;
-  const white = Buffer.alloc(info.width * height * 4, 255);
-  for (let i = 0; i < info.width * height; i++) {
-    white[i * 4 + 3] = data[(top * info.width + i) * 4 + 3];
+  let timer;
+  try {
+    return await Promise.race([
+      draw(),
+      exited.then((why) => {
+        throw why instanceof Error ? why : new Error(`Chrome stopped (exit code ${why}) before it had drawn the card.`);
+      }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Chrome did not draw the card within a minute.')), 60_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    chrome.kill();
+    await exited;
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
   }
-  return sharp(white, { raw: { width: info.width, height, channels: 4 } })
-    .resize({ width })
-    .png()
-    .toBuffer({ resolveWithObject: true });
 }
 
 async function buildShareCard() {
-  const lettering = await whiteLettering(LOCKUP.textWidth);
-  const mark = await sharp(markPath).resize(LOCKUP.markSize, LOCKUP.markSize).png().toBuffer();
+  const shot = await photograph(await cardPage());
+  const { width, height } = await sharp(shot).metadata();
+  if (width !== CARD.width * SCALE || height !== CARD.height * SCALE) {
+    throw new Error(`Chrome photographed the card at ${width}×${height}, expected ${CARD.width * SCALE}×${CARD.height * SCALE}.`);
+  }
+  const card = await sharp(shot).resize(CARD.width, CARD.height, { kernel: 'lanczos3' }).png().toBuffer();
 
-  const lockupWidth = LOCKUP.discSize + LOCKUP.gap + lettering.info.width;
-  const left = Math.round((CARD.width - lockupWidth) / 2);
-  const centerY = LOCKUP.top + LOCKUP.discSize / 2;
-  const discRadius = LOCKUP.discSize / 2;
-  const markInset = (LOCKUP.discSize - LOCKUP.markSize) / 2;
-
-  // Dark at the top where the lockup sits, clear by the time it reaches the
-  // pews, so faces keep their natural tone.
-  const overlay = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD.width}" height="${CARD.height}">
-      <defs>
-        <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="${SCRIM}" stop-opacity="0.92"/>
-          <stop offset="0.19" stop-color="${SCRIM}" stop-opacity="0.78"/>
-          <stop offset="0.3" stop-color="${SCRIM}" stop-opacity="0.28"/>
-          <stop offset="0.43" stop-color="${SCRIM}" stop-opacity="0"/>
-        </linearGradient>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#scrim)"/>
-      <circle cx="${left + discRadius}" cy="${centerY}" r="${discRadius}" fill="#fff"/>
-    </svg>`,
-  );
-
-  const card = await sharp(photoPath)
-    .extract(CROP)
-    .resize(CARD.width, CARD.height, { fit: 'cover' })
-    .composite([
-      { input: overlay, left: 0, top: 0 },
-      {
-        input: mark,
-        left: Math.round(left + markInset),
-        top: Math.round(LOCKUP.top + markInset),
-      },
-      {
-        input: lettering.data,
-        left: left + LOCKUP.discSize + LOCKUP.gap,
-        top: Math.round(centerY - lettering.info.height / 2),
-      },
-    ])
-    .png()
-    .toBuffer();
-
-  // Highest JPEG quality that fits the budget. Sharp writes no metadata
-  // unless asked to, so the result carries no EXIF.
-  for (let quality = 88; quality >= 60; quality -= 2) {
-    const jpeg = await sharp(card).jpeg({ quality, mozjpeg: true }).toBuffer();
+  // Highest JPEG quality that fits the budget. Colour is kept at full
+  // resolution (4:4:4): halved, as JPEG does by default, it smears the edges
+  // of orange lettering on cream. Sharp writes no metadata unless asked to,
+  // so the result carries no EXIF.
+  for (let quality = 92; quality >= 70; quality -= 2) {
+    const jpeg = await sharp(card).jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
     if (jpeg.length <= MAX_SHARE_BYTES) {
       await writeFile(sharePath, jpeg);
       return { bytes: jpeg.length, quality };
     }
   }
-  throw new Error('Share card does not fit in 300 KB even at quality 60.');
+  throw new Error('Share card does not fit in 300 KB even at quality 70.');
 }
 
 // ── favicon.ico ─────────────────────────────────────────────────────────────

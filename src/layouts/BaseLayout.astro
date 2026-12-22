@@ -16,10 +16,10 @@ import JsonLd from '../components/JsonLd.astro';
 import { site, service, schedule } from '../data/site';
 
 // Site-wide share card, built by scripts/build-share-assets.mjs: a 1200×630 JPEG
-// (many scrapers skip WebP).
+// (many scrapers skip WebP). The alt text says what is on the card.
 const shareImagePath = '/images/og-share.jpg';
 const shareImageAlt =
-  'The Christ Central East Bay congregation gathered in the sanctuary, with children seated in front. Christ Central East Bay logo at top.';
+  'The Christ Central East Bay logo and name, with the words “A place to belong, believe, and become” and “Sundays in Berkeley, CA”, beside a photo of the congregation gathered in the sanctuary, children seated in front.';
 
 interface Props {
   title?: string;
