@@ -40,3 +40,39 @@ jobs:
       - name: Bundle the rebuild Worker
         working-directory: workers/monthly-rebuild
         run: npx --yes wrangler@4 deploy --dry-run
+
+  # A separate job, so the token that can write to pull requests never reaches the steps that run the repository's code.
+  # Only after a merge: before one, Cloudflare's bot already comments on the pull request when a build fails.
+  notify:
+    name: Comment on the merged pull request
+    needs: build
+    if: ${{ failure() && needs.build.result == 'failure' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Comment with a link to the failed run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          # A commit pushed straight to main has no merged pull request, and the list comes back empty.
+          if ! number=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null)][0].number // empty'); then
+            echo "::warning::Could not look up the pull request for $GITHUB_SHA. Skipping the comment."
+            exit 0
+          fi
+          if [ -z "$number" ]; then
+            echo "::notice::No merged pull request is associated with $GITHUB_SHA. Skipping the comment."
+            exit 0
+          fi
+
+          body=":x: **Build failed.** The post-merge build on \`$GITHUB_REF_NAME\` failed at $GITHUB_SHA. [See the run logs]($RUN_URL) to debug."
+
+          # Best effort: the failed Build job already marks the run, so a refused comment is a warning and no more.
+          if gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$number/comments" -f body="$body" --silent; then
+            echo "Commented on pull request #$number."
+          else
+            echo "::warning::Could not comment on pull request #$number."
+          fi
