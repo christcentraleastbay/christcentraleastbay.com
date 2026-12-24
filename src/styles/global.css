@@ -3,9 +3,9 @@
 /*
  * "Sunrise" — the palette comes from the church logo: its amber → orange →
  * coral gradient (#f9b143 → #f07c3f → #eb503b) and its yellow arc (#fce450),
- * on warm cream, with deep navy as the dark anchor. The `stone`/`accent`
- * scales plus the two font families are the site-wide semantic tokens — pages
- * reference only these.
+ * on warm cream, with deep navy as the dark anchor. Pages use only the
+ * `stone` and `accent` scales, the colours named for their use under them,
+ * and the two font families.
  *
  * Contrast notes (WCAG AA): the raw logo colours are too light for text on
  * cream, so links and small accent text use accent-700. On the gradient,
@@ -50,6 +50,35 @@
 
   /* The yellow arc in the logo. Decorative only. */
   --color-sun: #fce450;
+
+  /*
+   * Colours named for their use. Each has its light value here and its dark
+   * value in the block below, so `text-muted` or `bg-surface` is right in
+   * both colour schemes and needs no `dark:` twin.
+   */
+  --color-page: var(--color-stone-50); /* the page itself */
+  --color-surface: #fff; /* a card on the page */
+  --color-tint: var(--color-stone-100); /* a sand panel, or a chip on a card */
+  --color-night: var(--color-stone-900); /* a navy card */
+  --color-ink: var(--color-stone-900); /* headings */
+  --color-strong: var(--color-stone-800); /* text that should stand out a little */
+  --color-muted: var(--color-stone-600); /* paragraphs under a heading */
+  --color-subtle: var(--color-stone-600); /* labels, dates and other small print */
+  --color-brand: var(--color-accent-700); /* accent-coloured text */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: var(--color-stone-950);
+    --color-surface: var(--color-stone-800);
+    --color-tint: var(--color-stone-900);
+    --color-night: var(--color-stone-800);
+    --color-ink: var(--color-stone-50);
+    --color-strong: var(--color-stone-100);
+    --color-muted: var(--color-stone-300);
+    --color-subtle: var(--color-stone-400);
+    --color-brand: var(--color-accent-200);
+  }
 }
 
 @layer base {
@@ -60,12 +89,12 @@
   }
 
   body {
-    @apply bg-stone-50 text-stone-800 antialiased;
+    @apply bg-page text-stone-800 antialiased;
   }
 
   @media (prefers-color-scheme: dark) {
     body {
-      @apply bg-stone-950 text-stone-200;
+      @apply text-stone-200;
     }
   }
 
@@ -79,6 +108,24 @@
   ::selection {
     @apply bg-accent-200 text-stone-900;
   }
+
+  /*
+   * One focus ring for whatever has the keyboard's focus, in the accent text
+   * colour: dark on cream, light in dark mode and on a navy surface (see
+   * `on-navy`). An element says only what is different about its own.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 4px;
+  }
+}
+
+/*
+ * For a navy surface, which is dark in both colour schemes: accent text and
+ * focus rings inside it take their light shade.
+ */
+@utility on-navy {
+  --color-brand: var(--color-accent-200);
 }
 
 @layer components {
@@ -97,41 +144,54 @@
   }
 
   .link-inline {
-    @apply font-semibold text-accent-700 underline decoration-accent-400/60 decoration-2 underline-offset-4 transition-colors hover:text-accent-900 hover:decoration-accent-500;
+    @apply font-semibold text-brand underline decoration-accent-400/60 decoration-2 underline-offset-4 transition-colors hover:text-accent-900 hover:decoration-accent-500;
   }
   @media (prefers-color-scheme: dark) {
     .link-inline {
-      @apply text-accent-200 hover:text-accent-100;
+      @apply hover:text-accent-100;
     }
   }
 
   /* Small label above a section heading, led by a short stroke of the logo gradient */
   .eyebrow {
-    @apply flex items-center gap-2.5 font-sans text-sm font-bold text-accent-700 before:h-1 before:w-7 before:rounded-full before:bg-linear-to-r before:from-accent-300 before:to-accent-500;
-  }
-  @media (prefers-color-scheme: dark) {
-    .eyebrow {
-      @apply text-accent-200;
-    }
+    @apply flex items-center gap-2.5 font-sans text-sm font-bold text-brand before:h-1 before:w-7 before:rounded-full before:bg-linear-to-r before:from-accent-300 before:to-accent-500;
   }
 
   /* White card on a cream or sand background */
   .card {
-    @apply rounded-3xl bg-white shadow-sm ring-1 shadow-stone-900/5 ring-stone-200;
+    @apply rounded-3xl bg-surface shadow-sm ring-1 shadow-stone-900/5 ring-stone-200;
   }
   @media (prefers-color-scheme: dark) {
     .card {
-      @apply bg-stone-800 ring-stone-700;
+      @apply ring-stone-700;
     }
   }
 
   /* Round badge that holds a line icon */
   .icon-badge {
-    @apply grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-100 text-accent-700;
+    @apply grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-100 text-brand;
   }
   @media (prefers-color-scheme: dark) {
     .icon-badge {
-      @apply bg-stone-700 text-accent-200;
+      @apply bg-stone-700;
+    }
+  }
+
+  /* A row with a round badge in its left gutter: an icon, or a step's number. */
+  .icon-row {
+    @apply relative min-h-11 pl-15;
+  }
+  .icon-row .icon-badge {
+    @apply absolute top-0 left-0;
+  }
+
+  /* A small link shaped like a pill: a page's sections under its heading, the pages on the 404 page. */
+  .pill {
+    @apply inline-block rounded-full bg-surface px-4 py-2 text-sm font-semibold text-strong ring-1 ring-stone-300 transition-colors hover:bg-accent-100 hover:ring-accent-300;
+  }
+  @media (prefers-color-scheme: dark) {
+    .pill {
+      @apply ring-stone-600 hover:bg-stone-700;
     }
   }
 

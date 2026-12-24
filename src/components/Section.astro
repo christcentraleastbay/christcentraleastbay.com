@@ -14,12 +14,12 @@ const { id, eyebrow, heading, tinted = false, center = false } = Astro.props;
 
 {/* scroll-mt clears the sticky header when the section is reached by its anchor. */}
 <section id={id} class:list={['scroll-mt-20', tinted && 'px-2 sm:px-4']}>
-  <div class:list={[tinted && 'rounded-[2rem] bg-stone-100 sm:rounded-[2.5rem] dark:bg-stone-900']}>
+  <div class:list={[tinted && 'rounded-[2rem] bg-tint sm:rounded-[2.5rem]']}>
     <div class:list={['mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20', tinted && 'max-sm:px-3', center && 'text-center']}>
       {eyebrow && <p class:list={['eyebrow', center && 'justify-center']}>{eyebrow}</p>}
       {
         heading && (
-          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-stone-900 sm:text-5xl dark:text-stone-50">{heading}</h2>
+          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-ink sm:text-5xl">{heading}</h2>
         )
       }
       <div class:list={[(eyebrow || heading) && 'mt-6']}>

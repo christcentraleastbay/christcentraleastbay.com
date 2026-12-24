@@ -38,7 +38,7 @@ import { mission, values, staff, links, classes, contact, origin, storyBeliefs, 
   <Section id="mission" tinted center>
     {/* A real heading, so the section is in the page's outline. .eyebrow gives it the look of the other section labels. */}
     <h2 class="eyebrow justify-center">Our Mission</h2>
-    <blockquote class="mx-auto mt-6 max-w-4xl text-2xl leading-snug font-medium text-pretty text-stone-900 sm:text-4xl sm:leading-snug dark:text-stone-50">
+    <blockquote class="mx-auto mt-6 max-w-4xl text-2xl leading-snug font-medium text-pretty text-ink sm:text-4xl sm:leading-snug">
       “{mission}”
     </blockquote>
   </Section>
@@ -58,16 +58,16 @@ import { mission, values, staff, links, classes, contact, origin, storyBeliefs, 
 
   {/* What we believe: a navy card, the page's one dark moment */}
   <section id="beliefs" class="scroll-mt-20 px-2 sm:px-4">
-    <div class="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-stone-900 px-6 py-14 sm:rounded-[2.5rem] sm:px-14 sm:py-20 dark:bg-stone-800">
+    <div class="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-night on-navy px-6 py-14 sm:rounded-[2.5rem] sm:px-14 sm:py-20">
       <Rings class="absolute -right-24 -bottom-28 -z-10 h-96 w-96 opacity-25" />
-      <p class="eyebrow text-accent-200">Beliefs</p>
+      <p class="eyebrow">Beliefs</p>
       <h2 class="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance text-white sm:text-5xl">
         What we believe
       </h2>
       <p class="mt-6 max-w-2xl text-lg leading-relaxed text-stone-200">{storyBeliefs}</p>
       <ExternalLink
         href={links.westminsterStandards}
-        class="mt-8 inline-flex items-center gap-2 rounded-full border-2 border-stone-300 px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-white hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-200"
+        class="mt-8 inline-flex items-center gap-2 rounded-full border-2 border-stone-300 px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-white hover:text-stone-900"
       >
         Read the Westminster Standards <Icon name="arrow" class="h-4 w-4" />
       </ExternalLink>
@@ -104,7 +104,7 @@ import { mission, values, staff, links, classes, contact, origin, storyBeliefs, 
             <dd class="mt-4">
               <ul class="flex flex-wrap gap-2">
                 {group.people.map((person) => (
-                  <li class="rounded-full bg-stone-100 px-3.5 py-1.5 font-semibold text-stone-800 dark:bg-stone-900 dark:text-stone-100">
+                  <li class="rounded-full bg-tint px-3.5 py-1.5 font-semibold text-strong">
                     {person}
                   </li>
                 ))}
@@ -121,7 +121,7 @@ import { mission, values, staff, links, classes, contact, origin, storyBeliefs, 
     it. Each class's date and registration link are in site.ts (`classes`).
   */}
   <Section id="membership" tinted eyebrow="Membership" heading="Become a Member">
-    <p class="max-w-2xl text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+    <p class="max-w-2xl text-lg leading-relaxed text-muted">
       Interested in becoming a member, or just want to learn more about our church? Our Membership
       Class is offered periodically and covers who we are, what we believe, and what it looks like
       to be part of our church family.
@@ -134,27 +134,27 @@ import { mission, values, staff, links, classes, contact, origin, storyBeliefs, 
           icons on the Visit page, and hidden from screen readers, which count the steps themselves.
         */}
         <ol role="list" class="space-y-6">
-          <li class="relative min-h-11 pl-15">
-            <span aria-hidden="true" class="icon-badge absolute top-0 left-0 font-display text-lg font-semibold">1</span>
-            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">Join a Membership Class</h3>
-            <p class="mt-1 text-stone-600 dark:text-stone-300">
+          <li class="icon-row">
+            <span aria-hidden="true" class="icon-badge font-display text-lg font-semibold">1</span>
+            <h3 class="text-lg font-semibold text-ink">Join a Membership Class</h3>
+            <p class="mt-1 text-muted">
               Classes meet on a Sunday after service with lunch provided.
               <ExternalLink href={classes.membership.registerUrl} class="link-inline">Register for our next Membership Class <span class="whitespace-nowrap">({classes.membership.date})</span></ExternalLink>, or watch our
               {/* The sign-up form on the This Week page: its "Newsletter" anchor. */}
               <a href="/this-week/#newsletter" class="link-inline">weekly newsletter</a> for upcoming dates.
             </p>
           </li>
-          <li class="relative min-h-11 pl-15">
-            <span aria-hidden="true" class="icon-badge absolute top-0 left-0 font-display text-lg font-semibold">2</span>
-            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">Meet with leadership</h3>
-            <p class="mt-1 text-stone-600 dark:text-stone-300">
+          <li class="icon-row">
+            <span aria-hidden="true" class="icon-badge font-display text-lg font-semibold">2</span>
+            <h3 class="text-lg font-semibold text-ink">Meet with leadership</h3>
+            <p class="mt-1 text-muted">
               After the class, you’ll have a short membership interview with our pastor and elders.
             </p>
           </li>
-          <li class="relative min-h-11 pl-15">
-            <span aria-hidden="true" class="icon-badge absolute top-0 left-0 font-display text-lg font-semibold">3</span>
-            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">Join during Sunday worship</h3>
-            <p class="mt-1 text-stone-600 dark:text-stone-300">
+          <li class="icon-row">
+            <span aria-hidden="true" class="icon-badge font-display text-lg font-semibold">3</span>
+            <h3 class="text-lg font-semibold text-ink">Join during Sunday worship</h3>
+            <p class="mt-1 text-muted">
               New members take membership vows and are welcomed into the church family during a
               Sunday service.
             </p>
@@ -169,10 +169,10 @@ import { mission, values, staff, links, classes, contact, origin, storyBeliefs, 
       */}
       <div class="grid grid-cols-1 gap-6">
         <div class="card p-6 sm:p-7">
-          <div class="relative min-h-11 pl-15">
-            <span class="icon-badge absolute top-0 left-0"><Icon name="book" class="h-5 w-5" /></span>
-            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">Baptism or confirmation</h3>
-            <p class="mt-1 text-stone-600 dark:text-stone-300">
+          <div class="icon-row">
+            <span class="icon-badge"><Icon name="book" class="h-5 w-5" /></span>
+            <h3 class="text-lg font-semibold text-ink">Baptism or confirmation</h3>
+            <p class="mt-1 text-muted">
               We also offer a Baptism &amp; Confirmation Class.
               <ExternalLink href={classes.baptismAndConfirmation.registerUrl} class="link-inline">Register for the upcoming class <span class="whitespace-nowrap">({classes.baptismAndConfirmation.date})</span></ExternalLink>, and a member of our team
               will follow up with next steps and upcoming dates.
@@ -180,12 +180,12 @@ import { mission, values, staff, links, classes, contact, origin, storyBeliefs, 
           </div>
         </div>
         <div class="card p-6 sm:p-7">
-          <div class="relative min-h-11 pl-15">
-            <span class="icon-badge absolute top-0 left-0"><Icon name="mail" class="h-5 w-5" /></span>
-            <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-50">
+          <div class="icon-row">
+            <span class="icon-badge"><Icon name="mail" class="h-5 w-5" /></span>
+            <h3 class="text-lg font-semibold text-ink">
               Transferring from another church or have questions?
             </h3>
-            <p class="mt-1 text-stone-600 dark:text-stone-300">
+            <p class="mt-1 text-muted">
               Email us at
               <a href={`mailto:${contact.email}`} class="link-inline break-words">{contact.email}</a>
               and we’ll help you get connected.

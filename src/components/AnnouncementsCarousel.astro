@@ -40,14 +40,11 @@ function sizes({ width, height }: AnnouncementGraphic) {
 // "(opens in new tab)" text (see ExternalLink.astro), which would otherwise be placed against the page
 // and not scroll with the strip.
 const frame = 'relative block overflow-hidden rounded-2xl shadow-md ring-1 shadow-stone-900/10 ring-stone-900/10 dark:ring-white/15';
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200';
 const controlButton = [
   'grid h-11 w-11 cursor-pointer place-items-center rounded-full border-2 border-stone-600 text-stone-700 transition-colors',
-  'hover:border-accent-700 hover:text-accent-700 dark:border-stone-400 dark:text-stone-200 dark:hover:border-accent-200 dark:hover:text-accent-200',
+  'hover:border-brand hover:text-brand dark:border-stone-400 dark:text-stone-200',
   'aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-stone-600 aria-disabled:hover:text-stone-700',
   'dark:aria-disabled:hover:border-stone-400 dark:aria-disabled:hover:text-stone-200',
-  focusRing,
 ];
 ---
 
@@ -61,7 +58,7 @@ const controlButton = [
   {/* Focusable, so the strip can be scrolled with the arrow keys. The negative margins (bleed) take it to the edges of the card around it. */}
   <div
     class:list={[
-      'carousel-viewport py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200',
+      'carousel-viewport py-3 focus-visible:-outline-offset-2',
       bleed,
     ]}
     role="group"
@@ -94,7 +91,7 @@ const controlButton = [
             data-carousel-slide
           >
             {graphic.href ? (
-              <ExternalLink href={graphic.href} class={`${frame} ${focusRing}`}>
+              <ExternalLink href={graphic.href} class={frame}>
                 {image}
               </ExternalLink>
             ) : (
@@ -114,7 +111,7 @@ const controlButton = [
         </svg>
       </button>
       <p
-        class="min-w-16 text-sm font-semibold tabular-nums text-stone-600 dark:text-stone-400"
+        class="min-w-16 text-sm font-semibold tabular-nums text-subtle"
         aria-live="polite"
         aria-atomic="true"
       >

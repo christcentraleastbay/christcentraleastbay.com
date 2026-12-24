@@ -26,7 +26,7 @@ const { announcements, columnWidth, bleed } = Astro.props;
 const { newest, graphics } = announcements;
 ---
 
-<p class="mt-2 text-sm font-semibold text-stone-600 dark:text-stone-400">
+<p class="mt-2 text-sm font-semibold text-subtle">
   {newest.title} · <time datetime={newest.datetime}>{newest.dateLabel}</time>
 </p>
 <AnnouncementsCarousel graphics={graphics} columnWidth={columnWidth} bleed={bleed} />

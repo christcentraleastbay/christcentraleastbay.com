@@ -34,8 +34,8 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
 
 <div class="card p-4 sm:p-6">
   <Heading class="eyebrow">Latest sermon</Heading>
-  <p class="mt-2 font-display text-2xl font-semibold tracking-tight text-balance wrap-anywhere text-stone-900 dark:text-stone-50">{sermon.title}</p>
-  <p class="mt-0.5 text-sm font-semibold text-stone-600 dark:text-stone-400">
+  <p class="mt-2 font-display text-2xl font-semibold tracking-tight text-balance wrap-anywhere text-ink">{sermon.title}</p>
+  <p class="mt-0.5 text-sm font-semibold text-subtle">
     <time datetime={sermon.date}>{sermon.dateLabel}</time>
   </p>
 
@@ -50,7 +50,7 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
       href={sermon.watchUrl}
       notice={false}
       aria-label={`Play ${name} on YouTube (opens in new tab)`}
-      class="media-frame group absolute inset-0 h-full w-full rounded-2xl bg-stone-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
+      class="media-frame group absolute inset-0 h-full w-full rounded-2xl bg-stone-900"
     >
       {/* Decorative: the link carries the label. object-cover trims the letterbox bars YouTube adds to this 4:3 thumbnail. */}
       <img

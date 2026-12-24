@@ -29,7 +29,7 @@ const { userId, audienceId } = Astro.props;
       autocomplete="email"
       required
       placeholder="you@example.com"
-      class="min-w-0 flex-1 rounded-full border border-stone-500 bg-white px-5 py-3 text-stone-900 shadow-sm placeholder:text-stone-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 dark:border-stone-400 dark:bg-stone-800 dark:text-white dark:placeholder:text-stone-300 dark:focus-visible:outline-accent-200"
+      class="min-w-0 flex-1 rounded-full border border-stone-500 bg-surface px-5 py-3 text-stone-900 shadow-sm placeholder:text-stone-600 focus-visible:outline-offset-2 dark:border-stone-400 dark:text-white dark:placeholder:text-stone-300"
     />
     <button type="submit" class="btn shrink-0">Sign up</button>
   </div>
@@ -39,7 +39,7 @@ const { userId, audienceId } = Astro.props;
     <input type="text" name={`b_${userId}_${audienceId}`} tabindex="-1" value="" autocomplete="off" />
   </div>
 
-  <p class="mt-3 text-sm text-stone-600 dark:text-stone-400">
+  <p class="mt-3 text-sm text-subtle">
     Mailchimp will open a confirmation page in a new tab.
   </p>
 </form>

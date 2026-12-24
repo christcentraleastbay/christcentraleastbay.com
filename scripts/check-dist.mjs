@@ -59,8 +59,8 @@ const spoken = (html) =>
     .replace(/\s+/g, ' ')
     .trim();
 const classes = (attributes) => (attribute(attributes, 'class') ?? '').split(/\s+/);
-/** Styled as a button: the .btn classes of global.css, or a pill. */
-const isButton = (attributes) => classes(attributes).some((name) => /^btn(-|$)/.test(name) || name === 'rounded-full');
+/** Styled as a button: the .btn and .pill classes of global.css, or anything else fully rounded. */
+const isButton = (attributes) => classes(attributes).some((name) => /^btn(-|$)/.test(name) || name === 'pill' || name === 'rounded-full');
 
 /** Null if a button's label is in sentence case, or the word that is not. */
 function capitalizedWord(label) {

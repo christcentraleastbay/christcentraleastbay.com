@@ -27,12 +27,12 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
         Welcome to {site.name}
       </p>
       {/* The tagline (site.tagline) set as a sentence, with its three verbs picked out. */}
-      <h1 class="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight text-balance text-stone-900 sm:text-6xl lg:text-7xl dark:text-stone-50">
+      <h1 class="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight text-balance text-ink sm:text-6xl lg:text-7xl">
         A place to <em class="text-accent-600 not-italic dark:text-accent-300">belong</em>,
         <em class="text-accent-600 not-italic dark:text-accent-300">believe</em>, and
         <em class="text-accent-600 not-italic dark:text-accent-300">become</em>.
       </h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed text-stone-600 sm:text-xl dark:text-stone-300">
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
         {site.subtext}
       </p>
       <div class="mt-9 flex flex-wrap gap-3">
@@ -48,36 +48,36 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
         <h2 id="sunday-card-heading" class="eyebrow">Join us this {service.day}</h2>
         {/* Each icon sits inside its <dt>, placed in the row's left gutter, so every group holds only its dt and dd. */}
         <dl class="mt-6 space-y-5">
-          <div class="relative min-h-11 pl-15">
-            <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">
-              <span class="icon-badge absolute top-0 left-0"><Icon name="clock" class="h-5 w-5" /></span>
+          <div class="icon-row">
+            <dt class="text-sm font-semibold text-subtle">
+              <span class="icon-badge"><Icon name="clock" class="h-5 w-5" /></span>
               Gather
             </dt>
             {
               schedule.variants.map((v) => (
-                <dd class:list={['font-display text-2xl font-semibold text-balance text-stone-900 dark:text-stone-50', v.toggleClass]}>
+                <dd class:list={['font-display text-2xl font-semibold text-balance text-ink', v.toggleClass]}>
                   {service.day}s · {v.times}
                 </dd>
               ))
             }
           </div>
-          <div class="relative min-h-11 pl-15">
-            <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">
-              <span class="icon-badge absolute top-0 left-0"><Icon name="pin" class="h-5 w-5" /></span>
+          <div class="icon-row">
+            <dt class="text-sm font-semibold text-subtle">
+              <span class="icon-badge"><Icon name="pin" class="h-5 w-5" /></span>
               Location
             </dt>
             <dd class="text-lg font-semibold text-balance">
               <ExternalLink href={service.mapsUrl} class="link-inline">{service.address}</ExternalLink>
             </dd>
           </div>
-          <div class="relative min-h-11 pl-15">
-            <dt class="text-sm font-semibold text-stone-600 dark:text-stone-400">
-              <span class="icon-badge absolute top-0 left-0"><Icon name="smile" class="h-5 w-5" /></span>
+          <div class="icon-row">
+            <dt class="text-sm font-semibold text-subtle">
+              <span class="icon-badge"><Icon name="smile" class="h-5 w-5" /></span>
               Kids
             </dt>
             {
               schedule.variants.map((v) => (
-                <dd class:list={['text-lg font-semibold text-balance text-stone-800 dark:text-stone-100', v.toggleClass]}>
+                <dd class:list={['text-lg font-semibold text-balance text-strong', v.toggleClass]}>
                   {v.kidsNote}
                 </dd>
               ))
@@ -102,7 +102,7 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
       <div aria-hidden="true" class="absolute inset-0 -rotate-2 rounded-[2rem] bg-linear-to-r from-accent-300 via-accent-400 to-accent-500"></div>
       <a
         href={congregationLarge.src}
-        class="relative block overflow-hidden rounded-[2rem] shadow-xl shadow-stone-900/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
+        class="relative block overflow-hidden rounded-[2rem] shadow-xl shadow-stone-900/15"
       >
         {/*
           Shown at most 1104 CSS px wide (the max-w-6xl column less its padding), so the
