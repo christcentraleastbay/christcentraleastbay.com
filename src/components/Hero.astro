@@ -15,10 +15,10 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
 ---
 
 <section class="relative isolate overflow-hidden">
-  {/* A soft sunrise glow behind the first screen. Decorative. */}
+  {/* A soft sunrise glow behind the first screen, in the colours of the hour in Berkeley (see "Motion" in global.css). Decorative. */}
   <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[46rem] overflow-hidden">
-    <div class="absolute -top-40 right-[-10rem] h-[34rem] w-[34rem] rounded-full bg-accent-300/25 blur-3xl dark:bg-accent-400/10"></div>
-    <div class="absolute top-40 -left-40 h-96 w-96 rounded-full bg-sun/20 blur-3xl dark:bg-accent-300/5"></div>
+    <div class="absolute -top-40 right-[-10rem] h-[34rem] w-[34rem] rounded-full bg-(--glow-a) blur-3xl"></div>
+    <div class="absolute top-40 -left-40 h-96 w-96 rounded-full bg-(--glow-b) blur-3xl"></div>
   </div>
 
   <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-16 lg:pt-20">

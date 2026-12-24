@@ -236,3 +236,101 @@ html:not([data-schedule="after"]) .schedule-after,
 html[data-schedule="after"] .schedule-before {
   display: none;
 }
+
+/*
+ * Motion. All of it is decoration, none of it runs for a visitor who has asked
+ * for less motion, and a browser that cannot do a part of it shows the page
+ * still, as it was before.
+ */
+
+/*
+ * The glow behind a page's heading (Hero.astro, PageHeader.astro) takes the
+ * colours of the hour in Berkeley, which a script in BaseLayout writes on
+ * <html>: amber at dawn, the logo's yellow by day, coral at dusk, a little
+ * navy at night. Dark mode keeps its own faint glow at every hour.
+ */
+:root {
+  --glow-a: color-mix(in oklab, var(--color-accent-300) 25%, transparent);
+  --glow-b: color-mix(in oklab, var(--color-sun) 20%, transparent);
+}
+[data-sky="dawn"] {
+  --glow-a: color-mix(in oklab, var(--color-accent-300) 32%, transparent);
+  --glow-b: color-mix(in oklab, var(--color-accent-200) 36%, transparent);
+}
+[data-sky="dusk"] {
+  --glow-a: color-mix(in oklab, var(--color-accent-500) 20%, transparent);
+  --glow-b: color-mix(in oklab, var(--color-accent-400) 22%, transparent);
+}
+[data-sky="night"] {
+  --glow-a: color-mix(in oklab, var(--color-accent-500) 13%, transparent);
+  --glow-b: color-mix(in oklab, var(--color-stone-600) 12%, transparent);
+}
+/* After the hours above, so that it holds at each of them. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glow-a: color-mix(in oklab, var(--color-accent-400) 10%, transparent);
+    --glow-b: color-mix(in oklab, var(--color-accent-300) 5%, transparent);
+  }
+}
+
+/* The arc of a ring with `sun` (Rings.astro): turned from its place in the logo to where the sun is. */
+.rings-sun {
+  transform-origin: center;
+  rotate: calc(var(--sun, 0) * 1deg);
+}
+
+@keyframes rings-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Going from one page of the site to another is a short cross-fade, under a header that stays where it is. */
+  @view-transition {
+    navigation: auto;
+  }
+  body > header {
+    view-transition-name: site-header;
+  }
+
+  /* The rings at the top of a page draw themselves in when it opens: the outer ring, the inner one, then the arc. */
+  main > section:first-child .rings > * {
+    animation: rings-draw 1.2s ease-out backwards;
+  }
+  main > section:first-child .rings > :nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  main > section:first-child .rings > :nth-child(3) {
+    animation-duration: 0.8s;
+    animation-delay: 0.8s;
+  }
+
+  @supports (animation-timeline: view()) {
+    /* The other rings draw themselves in as they are scrolled into view. */
+    main > section:not(:first-child) .rings > *,
+    footer .rings > * {
+      animation: rings-draw linear backwards;
+      animation-timeline: view();
+      animation-range: cover 5% cover 40%;
+    }
+
+    /* A section's contents rise into place over the first stretch of scrolling after its top edge comes into view. */
+    .reveal {
+      animation: reveal linear backwards;
+      animation-timeline: view();
+      animation-range: cover 0 cover 16rem;
+    }
+  }
+}

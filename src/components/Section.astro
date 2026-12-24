@@ -15,7 +15,8 @@ const { id, eyebrow, heading, tinted = false, center = false } = Astro.props;
 {/* scroll-mt clears the sticky header when the section is reached by its anchor. */}
 <section id={id} class:list={['scroll-mt-20', tinted && 'px-2 sm:px-4']}>
   <div class:list={[tinted && 'rounded-[2rem] bg-tint sm:rounded-[2.5rem]']}>
-    <div class:list={['mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20', tinted && 'max-sm:px-3', center && 'text-center']}>
+    {/* `reveal` fades the section's contents in as they are scrolled to (see "Motion" in global.css). */}
+    <div class:list={['reveal mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20', tinted && 'max-sm:px-3', center && 'text-center']}>
       {eyebrow && <p class:list={['eyebrow', center && 'justify-center']}>{eyebrow}</p>}
       {
         heading && (

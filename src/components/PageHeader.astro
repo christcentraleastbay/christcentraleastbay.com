@@ -21,8 +21,8 @@ const hasMedia = Astro.slots.has('media');
 <section class="relative isolate overflow-hidden">
   {/* The same soft sunrise glow as the home page's first screen. Decorative. */}
   <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-    <div class="absolute -top-40 right-[-10rem] h-[30rem] w-[30rem] rounded-full bg-accent-300/25 blur-3xl dark:bg-accent-400/10"></div>
-    <div class="absolute top-24 -left-40 h-80 w-80 rounded-full bg-sun/20 blur-3xl dark:bg-accent-300/5"></div>
+    <div class="absolute -top-40 right-[-10rem] h-[30rem] w-[30rem] rounded-full bg-(--glow-a) blur-3xl"></div>
+    <div class="absolute top-24 -left-40 h-80 w-80 rounded-full bg-(--glow-b) blur-3xl"></div>
   </div>
   {!hasMedia && <Rings class="absolute top-1/2 -right-28 -z-10 hidden h-96 w-96 -translate-y-1/2 opacity-70 lg:block dark:opacity-50" />}
 

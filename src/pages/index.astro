@@ -70,7 +70,7 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
   <Section>
     <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
       <div class="relative mx-auto aspect-square w-full max-w-md">
-        <Rings class="absolute inset-0 h-full w-full" />
+        <Rings sun class="absolute inset-0 h-full w-full" />
         {/* The clip is rounded itself, not clipped by its frame, so its pause button stays whole in the frame's corner. */}
         <div class="absolute inset-[14%]">
           <Video {...clips.community} class="rounded-full" />
