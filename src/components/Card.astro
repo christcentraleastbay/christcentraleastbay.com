@@ -2,11 +2,9 @@
 interface Props {
   title: string;
   subtitle?: string;
-  /** Title tag. Use 'h2' when the cards sit directly under the page h1 with no h2 in between. */
-  headingLevel?: 'h2' | 'h3';
 }
 
-const { title, subtitle, headingLevel: Heading = 'h3' } = Astro.props;
+const { title, subtitle } = Astro.props;
 /** An optional icon, passed in the `icon` slot, is shown in a round badge. */
 const hasIcon = Astro.slots.has('icon');
 ---
@@ -21,9 +19,9 @@ const hasIcon = Astro.slots.has('icon');
     )
   }
   <div>
-    <Heading class="text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">{title}</Heading>
-    {subtitle && <p class="mt-0.5 text-sm font-semibold text-accent-700 dark:text-accent-200">{subtitle}</p>}
-    <div class="mt-2 leading-relaxed text-stone-600 sm:mt-3 dark:text-stone-300">
+    <h3 class="text-xl font-semibold tracking-tight text-ink">{title}</h3>
+    {subtitle && <p class="mt-0.5 text-sm font-semibold text-brand">{subtitle}</p>}
+    <div class="mt-2 leading-relaxed text-muted sm:mt-3">
       <slot />
     </div>
   </div>

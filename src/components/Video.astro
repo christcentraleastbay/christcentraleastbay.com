@@ -3,17 +3,25 @@
  * Muted, looping ambient video (design-token agnostic — framing and
  * radius come from the parent).
  *
- * Expects `${base}.webm`, `${base}.mp4`, and `${base}-poster.webp` to exist
- * under public/. The clips are 1280×720 (scripts/encode-clip.sh has the
- * encoding settings). The poster is the clip's first frame at the clip's 16:9
- * aspect ratio, so nothing jumps when playback takes over from it. Posters
- * are 960×540, enough for the largest frame they fill (about 890 CSS px
- * wide); worship-poster.webp is still 1280×720.
+ * Expects `${base}.webm`, `${base}.mp4`, `${base}-480.mp4` and
+ * `${base}-poster.webp` to exist under public/ (scripts/encode-clip.sh makes
+ * all four). The clips are 1280×720; the 480 one is the same clip at 854×480,
+ * about half the size, and is what a phone plays. The poster is the clip's
+ * first frame at the clip's 16:9 aspect ratio, so nothing jumps when playback
+ * takes over from it. Posters are 960×540, enough for the largest frame they
+ * fill (about 890 CSS px wide).
  *
- * The markup alone is a static poster: `preload="none"` and no `autoplay`,
+ * The poster is an image under the clip, not the video's own `poster`: a
+ * browser fetches every `poster` on the page at once, and an image waits
+ * until it is scrolled near (pass `eager` for a clip at the top of a page).
+ * A video with no poster is see-through until its first frame is ready, so
+ * the image shows until then.
+ *
+ * The markup alone is that static image: `preload="none"` and no `autoplay`,
  * so without JS nothing is downloaded or played. The script below (which
  * Astro emits once per page, however many videos the page has) starts each
- * clip as it nears the viewport. Videos ship without audio tracks, which
+ * clip as it nears the viewport, unless the visitor has asked their device
+ * for less motion or less data. Videos ship without audio tracks, which
  * (with `muted`) also exempts them from browser autoplay blocking.
  *
  * Each clip has a pause/play button in its corner (WCAG 2.2.2), which the
@@ -24,23 +32,37 @@
 interface Props {
   base: string;
   label: string;
+  /** Load the poster with the page: for a clip on a page's first screen. */
+  eager?: boolean;
   class?: string;
 }
 
-const { base, label, class: className } = Astro.props;
+const { base, label, eager = false, class: className } = Astro.props;
 ---
 
 <div class="relative h-full w-full">
+  {/* Decorative: the video above it carries the label. */}
+  <img
+    src={`${base}-poster.webp`}
+    alt=""
+    width="960"
+    height="540"
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+    decoding="async"
+    class:list={['absolute inset-0 h-full w-full object-cover', className]}
+  />
   <video
     muted
     loop
     playsinline
     preload="none"
-    poster={`${base}-poster.webp`}
     aria-label={label}
     data-ambient-video
-    class:list={['h-full w-full object-cover', className]}
+    class:list={['relative h-full w-full object-cover', className]}
   >
+    {/* A browser plays the first source it can: the small one on a phone-sized screen, WebM where it is played, MP4 everywhere else. */}
+    <source src={`${base}-480.mp4`} type="video/mp4" media="(max-width: 640px)" />
     <source src={`${base}.webm`} type="video/webm" />
     <source src={`${base}.mp4`} type="video/mp4" />
   </video>
@@ -56,7 +78,7 @@ const { base, label, class: className } = Astro.props;
     aria-label={`Play video: ${label}`}
     data-video-toggle
     hidden
-    class="group/video absolute bottom-3 right-3 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-stone-950/70 text-white hover:bg-stone-950/90 focus-visible:ring-2 focus-visible:ring-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-200 pointer-coarse:h-11 pointer-coarse:w-11"
+    class="group/video absolute bottom-3 right-3 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-stone-950/70 text-white hover:bg-stone-950/90 focus-visible:ring-2 focus-visible:ring-stone-950 focus-visible:outline-offset-2 focus-visible:outline-accent-200 pointer-coarse:h-11 pointer-coarse:w-11"
   >
     <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current group-data-playing/video:hidden" aria-hidden="true">
       <path d="M8 5v14l11-7z"></path>
@@ -70,16 +92,18 @@ const { base, label, class: className } = Astro.props;
 <script>
   const videos = document.querySelectorAll<HTMLVideoElement>('video[data-ambient-video]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Data Saver, where the browser tells: a visitor who asked for less data gets the posters, and plays what they choose to.
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const nearViewport = new WeakSet<HTMLVideoElement>();
   // What a visitor last asked of a clip with its button. Until they use it,
-  // a clip plays on its own unless reduced motion is on.
+  // a clip plays on its own unless reduced motion or Data Saver is on.
   const choices = new WeakMap<HTMLVideoElement, 'play' | 'pause'>();
 
   const sync = (video: HTMLVideoElement) => {
     const choice = choices.get(video);
     // A visitor's choice wins either way: a clip they paused stays paused, and
-    // with reduced motion on, a clip plays only once they press play.
-    const wanted = choice ? choice === 'play' : !reducedMotion.matches;
+    // with reduced motion or Data Saver on, a clip plays only once they press play.
+    const wanted = choice ? choice === 'play' : !reducedMotion.matches && !saveData;
     if (wanted && nearViewport.has(video)) {
       // play() is also what starts the download. It rejects if the browser
       // refuses autoplay (e.g. iOS Low Power Mode) or a pause() interrupts it;

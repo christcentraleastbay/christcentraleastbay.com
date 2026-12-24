@@ -11,6 +11,7 @@ import { clips, ministries, links, contact } from '../data/site';
 ---
 
 <BaseLayout
+  card="ministries"
   title="Ministries"
   description="Life is better together. Explore the ministries of Christ Central East Bay — kids, youth, college, community groups, and outreach."
 >
@@ -20,7 +21,7 @@ import { clips, ministries, links, contact } from '../data/site';
     </p>
     <Fragment slot="media">
       <div class="media-frame aspect-video">
-        <Video {...clips.community} />
+        <Video {...clips.community} eager />
       </div>
     </Fragment>
   </PageHeader>
@@ -31,7 +32,7 @@ import { clips, ministries, links, contact } from '../data/site';
       {
         ministries.map((m) => (
           <div id={m.id} class="grid scroll-mt-24">
-            <Card title={m.name} headingLevel="h3" subtitle={'fullName' in m ? m.fullName : undefined}>
+            <Card title={m.name} subtitle={'fullName' in m ? m.fullName : undefined}>
               <Icon slot="icon" name={m.icon} class="h-5 w-5" />
               <p>{m.blurb}</p>
               {
@@ -46,7 +47,7 @@ import { clips, ministries, links, contact } from '../data/site';
         ))
       }
       {/* The one next step we can offer online, in the grid's last cell */}
-      <div class="flex flex-col justify-between gap-6 rounded-3xl bg-stone-900 p-6 text-stone-200 sm:p-7 dark:bg-stone-800">
+      <div class="flex flex-col justify-between gap-6 rounded-3xl bg-night on-navy p-6 text-stone-200 sm:p-7">
         <div>
           <h3 class="text-2xl leading-snug font-semibold text-white">Join a group</h3>
           <p class="mt-3 leading-relaxed">
@@ -67,7 +68,7 @@ import { clips, ministries, links, contact } from '../data/site';
     redirects here, the browser keeps the #reimbursements, and this points the way on.
   */}
   <Section center>
-    <p id="reimbursements" class="mx-auto max-w-2xl scroll-mt-24 text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+    <p id="reimbursements" class="mx-auto max-w-2xl scroll-mt-24 text-lg leading-relaxed text-muted">
       Already part of the church family? Announcements, Sunday’s songs, the newsletter and member
       reimbursements are on the This Week page.
     </p>

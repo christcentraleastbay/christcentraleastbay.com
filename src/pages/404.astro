@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Rings from '../components/Rings.astro';
 import Section from '../components/Section.astro';
 import { nav, visitHref } from '../data/site';
 
@@ -9,12 +10,15 @@ const pages = [{ label: 'Visit', href: visitHref }, ...nav];
 
 <BaseLayout title="Page Not Found" description="The page you're looking for doesn't exist." noindex>
   <Section center>
-    <p class="text-sm font-semibold uppercase tracking-widest text-accent-700 dark:text-accent-200">404</p>
-    <h1 class="mt-2 font-display text-4xl font-semibold tracking-tight text-stone-900 sm:text-5xl dark:text-stone-100">
-      Page not found
+    {/* The parable of the lost sheep (Luke 15:3–7), lightly: the page is the one that wandered off. */}
+    <Rings class="mx-auto h-20 w-20" />
+    <p class="mt-6 text-sm font-semibold uppercase tracking-widest text-brand">404</p>
+    <h1 class="mt-2 font-display text-4xl font-semibold tracking-tight text-balance text-ink sm:text-5xl">
+      This page has wandered off
     </h1>
-    <p class="mx-auto mt-6 max-w-xl text-lg text-stone-600 dark:text-stone-300">
-      The page you’re looking for doesn’t exist or may have moved.
+    <p class="mx-auto mt-6 max-w-xl text-lg text-pretty text-muted">
+      We’d leave the ninety-nine to go and find it. Until we do, the page you’re looking for isn’t
+      here, or may have moved. Let’s get you home.
     </p>
     <a
       href="/"
@@ -24,14 +28,14 @@ const pages = [{ label: 'Visit', href: visitHref }, ...nav];
     </a>
     {/* The same pills as the "On this page" links under a page's heading (PageHeader.astro). */}
     <nav aria-labelledby="not-found-pages" class="mt-10">
-      <p id="not-found-pages" class="text-stone-600 dark:text-stone-300">Or go straight to one of our pages:</p>
+      <p id="not-found-pages" class="text-muted">Or go straight to one of our pages:</p>
       <ul class="mt-4 flex flex-wrap justify-center gap-2">
         {
           pages.map((page) => (
             <li>
               <a
                 href={page.href}
-                class="inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-800 ring-1 ring-stone-300 transition-colors hover:bg-accent-100 hover:ring-accent-300 dark:bg-stone-800 dark:text-stone-100 dark:ring-stone-600 dark:hover:bg-stone-700"
+                class="pill"
               >
                 {page.label}
               </a>

@@ -1,18 +1,9 @@
-// What the site's build and the rebuild Worker (workers/monthly-rebuild/) have
-// to agree on: where the two feeds are, and which of their items count.
+// Where the site's two feeds are, and which of their items count: the sermon
+// recordings and the church emails the site shows are picked here when it is
+// built (for sermons.ts and announcements.ts).
 //
-// The site picks the sermon recordings and the church emails it shows when it
-// is built (sermons.ts and announcements.ts). Every hour the Worker picks the
-// newest of each and looks for it on the live home page. Both call the two
-// functions below, so the Worker asks for a rebuild only for an item the
-// build would show. A change to the rules here reaches the site with its next
-// build, and the Worker when it is next deployed (npx wrangler deploy in its
-// folder).
-//
-// The Worker bundles this file, and Node loads it as it is for the tests. So
-// it must stay free of dependencies and of anything only a build has (`process`,
-// the file system, the rest of the site's data), and it imports only the two
-// files that keep the same rule, with their extensions written out.
+// Node loads this file as it is for the tests, so its imports have their
+// extensions written out.
 import { mentionsExcludedName } from './excluded-name.mjs';
 import { text } from './xml.ts';
 

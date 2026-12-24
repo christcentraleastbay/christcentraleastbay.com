@@ -4,10 +4,8 @@
 // No dependencies and no network: run `npm test` in the repository root.
 //
 // Which videos count, and how a sermon's title is read from a video's, is
-// tested in feed-rules.test.mjs and through the Worker
-// (workers/monthly-rebuild/test/rebuild.test.js). The same failure with the
-// real reader under it, its retries and the local cache, is tested in
-// feed-cache.test.mjs.
+// tested in feed-rules.test.mjs. The same failure with the real reader under
+// it, its retries and the local cache, is tested in feed-cache.test.mjs.
 //
 // This file is not part of the site's build.
 
@@ -37,6 +35,7 @@ describe('how a sermon recording is shown', () => {
       watchUrl: 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
       embedUrl: 'https://www.youtube-nocookie.com/embed/aaaaaaaaaaa',
       thumbnailUrl: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg',
+      largeThumbnailUrl: 'https://i.ytimg.com/vi/aaaaaaaaaaa/maxresdefault.jpg',
     });
   });
 

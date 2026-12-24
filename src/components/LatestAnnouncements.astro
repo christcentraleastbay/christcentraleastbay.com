@@ -7,8 +7,7 @@
  *
  * A build without the feed, or without the newest email's graphics, fails
  * (see src/data/announcements.ts), so there is always a newest email and it
- * always has graphics. The list of recent emails below is what the card
- * showed when a build went on without graphics. No build reaches it now.
+ * always has graphics.
  */
 import AnnouncementsCarousel from './AnnouncementsCarousel.astro';
 import ExternalLink from './ExternalLink.astro';
@@ -21,72 +20,21 @@ interface Props {
   columnWidth: number;
   /** The carousel's negative side margins, when the card's padding is not the usual `p-4 sm:p-6` (see AnnouncementsCarousel.astro). */
   bleed?: string;
-  /** How many recent emails to list when there are no graphics, which no build is now (see above). */
-  listLimit?: number;
 }
 
-const { announcements, columnWidth, bleed, listLimit = 4 } = Astro.props;
-const { graphics } = announcements;
-const recent = announcements.recent.slice(0, listLimit);
-// Always the newest email, however short the list.
-const newest = announcements.recent.at(0);
+const { announcements, columnWidth, bleed } = Astro.props;
+const { newest, graphics } = announcements;
 ---
 
-{
-  newest && graphics.length > 0 && (
-    <>
-      <p class="mt-2 text-sm font-semibold text-stone-600 dark:text-stone-400">
-        {newest.title} · <time datetime={newest.datetime}>{newest.dateLabel}</time>
-      </p>
-      <AnnouncementsCarousel graphics={graphics} columnWidth={columnWidth} bleed={bleed} />
-    </>
-  )
-}
-
-{
-  /* No graphics: the recent emails, newest first. Not reached while a build without graphics fails. */
-  graphics.length === 0 && recent.length > 0 && (
-    <ul class="mt-4 space-y-2.5">
-      {recent.map((a) => (
-        <li>
-          {/* The date is inside the link so each link has its own name ("Wednesday, Dec 2 Weekly Newsletter"); only the title is styled as a link */}
-          <ExternalLink
-            href={a.href}
-            class="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-2xl bg-stone-100 px-4 py-3 transition-colors hover:bg-accent-100 dark:bg-stone-900 dark:hover:bg-stone-700"
-          >
-            <time datetime={a.datetime} class="text-sm font-semibold text-stone-600 dark:text-stone-400">
-              {a.dateLabel}
-            </time>{' '}
-            <span class="link-inline group-hover:text-accent-900 dark:group-hover:text-accent-100">{a.title}</span>
-          </ExternalLink>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-{
-  !newest && (
-    <p class="mt-3 text-stone-600 dark:text-stone-300">Read our latest announcements in the archive.</p>
-  )
-}
+<p class="mt-2 text-sm font-semibold text-subtle">
+  {newest.title} · <time datetime={newest.datetime}>{newest.dateLabel}</time>
+</p>
+<AnnouncementsCarousel graphics={graphics} columnWidth={columnWidth} bleed={bleed} />
 
 <p class="mt-3 flex flex-wrap items-center gap-x-8">
-  {/*
-    KEEP THIS LINK, and keep it outside the conditions above. The rebuild Worker
-    (workers/monthly-rebuild/src/content-check.js) decides every hour whether to
-    rebuild the site by looking in this page for the newest email's link, written
-    exactly as the feed gives it, in an href. Without it here the Worker would
-    rebuild the site again and again. It is rendered on every page that is built.
-  */}
-  {
-    newest && (
-      <ExternalLink href={newest.href} class="link-inline inline-flex items-center gap-1.5 py-2">
-        {graphics.length > 0 ? 'Read the full newsletter' : 'Read the latest email'}
-        <Icon name="arrow" class="h-4 w-4" />
-      </ExternalLink>
-    )
-  }
+  <ExternalLink href={newest.href} class="link-inline inline-flex items-center gap-1.5 py-2">
+    Read the full newsletter <Icon name="arrow" class="h-4 w-4" />
+  </ExternalLink>
   <ExternalLink href={ANNOUNCEMENTS_ARCHIVE_URL} class="link-inline inline-flex items-center gap-1.5 py-2">
     See all announcements <Icon name="arrow" class="h-4 w-4" />
   </ExternalLink>

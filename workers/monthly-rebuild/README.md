@@ -1,28 +1,25 @@
 # Scheduled rebuild Worker
 
-Calls the site's Workers Builds deploy hook, so that what the site works out
-when it is built (the latest sermon, the newest announcements, the coming
-Sundays, the service times) does not go stale. What it checks, how it retries
-and how it avoids rebuilding in a loop are written in `src/content-check.js`
-and held in place by `test/rebuild.test.js` (`npm test` at the repository's
-root). The schedule is `triggers.crons` in `wrangler.jsonc`, in UTC: a `*` in
-the hour field is a content check, a fixed hour always rebuilds.
+Calls the site's Workers Builds deploy hook every three hours, so that what
+the site works out when it is built (the latest sermon, the newest
+announcements, the coming Sundays, the service times) does not go stale. It
+looks at nothing first: every run starts a build. The schedule is
+`triggers.crons` in `wrangler.jsonc`, in UTC.
 
 It was once a monthly rebuild. The name stays, because renaming a deployed
 Worker would break its setup.
 
 ## Deploying
 
-**Nothing here is deployed by merging to `main`.** A change to this folder, to
-its cron triggers, or to the files it bundles from the site (`src/data/feed-rules.ts`,
-`xml.ts`, `excluded-name.mjs`) is live only after:
+**Nothing here is deployed by merging to `main`.** A change to this folder or
+to its cron triggers is live only after:
 
 ```bash
 cd workers/monthly-rebuild
 npx wrangler deploy
 ```
 
-Until then the Worker goes on checking by the old rules.
+Until then the Worker that was deployed last goes on as it was.
 
 ## One-time setup
 
@@ -39,24 +36,21 @@ again.
 ## Checking it works
 
 - The Worker's logs (Workers & Pages > `christcentraleastbay-monthly-rebuild`)
-  show what each hourly run found and decided. A line such as
-  `Sermon feed: could not be read (Error: HTTP 403), after 4 tries` every hour
-  means YouTube, Mailchimp, or a security rule on the site's own zone is
-  turning the Worker away. YouTube's feed does fail now and then; a run or two
-  like that is normal.
-- The same item reported missing day after day means the site's build is
-  failing (see the build history), or this Worker was not redeployed after the
-  last change to `src/data/feed-rules.ts`.
-- `npx wrangler dev --test-scheduled`, then
-  `http://localhost:8787/__scheduled?cron=37+*+*+*+*`, runs the content check
-  against the real feeds and the real site; with no `cron` it rebuilds. **With
-  the real secret available locally (in `.dev.vars`, say), either one can
-  start a real production build.**
+  show a `Rebuild triggered` line for each run, and the site's build history
+  shows the build it started.
+- A new sermon or email that is still not on the site after three hours means
+  the site's build is failing: see the build history, and "When a build fails
+  for a feed" in the repository's README.
+- `npx wrangler dev --test-scheduled`, then `http://localhost:8787/__scheduled`,
+  runs it. **With the real secret available locally (in `.dev.vars`, say),
+  that starts a real production build.**
+
+Eight builds a day is about 240 a month. Workers Builds counts build minutes
+against the plan's monthly allowance; if that ever runs short, make the
+interval longer in `wrangler.jsonc` and deploy again.
 
 On the Workers Free plan an account has 5 cron triggers, of which this Worker
-uses 3, and a cron run has 10 ms of CPU time. The check needs a few
-milliseconds, most of it for the 1 MB announcement feed. Runs that end with a
-CPU limit error mean it has outgrown that.
+uses 2.
 
 The January 31 trigger is for the 2027 schedule change. Cron has no year, so
 it fires every January 31; remove it once that change has gone out.

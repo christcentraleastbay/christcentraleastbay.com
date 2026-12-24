@@ -50,36 +50,6 @@ describe('leadership lists', () => {
   }
 });
 
-describe('what the rebuild Worker bundles', () => {
-  // wrangler bundles these into the Worker, and Node loads them as they are
-  // for the tests. Neither has a build step or node_modules behind it.
-  const SHARED = ['src/data/feed-rules.ts', 'src/data/xml.ts', 'src/data/excluded-name.mjs'];
-
-  for (const file of SHARED) {
-    test(`${file} imports only the other shared files, by their full names`, () => {
-      const code = source(file);
-      for (const [, specifier] of code.matchAll(/\b(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]/g)) {
-        const target = path.posix.join(path.posix.dirname(file), specifier);
-        assert.ok(
-          specifier.startsWith('.') && SHARED.includes(target),
-          `${file} imports "${specifier}". It may import only ${SHARED.join(', ')}, with the file extension written out: the Worker bundles it and has no packages.`,
-        );
-      }
-      assert.doesNotMatch(code, /\bimport\s*\(/, `${file} has a dynamic import.`);
-    });
-
-    test(`${file} uses nothing only a build has`, () => {
-      // Comments may name these; code may not.
-      const code = source(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-      assert.doesNotMatch(
-        code,
-        /\bprocess\.|\bimport\.meta\.env\b|\bBuffer\b|\brequire\s*\(|\bAstro\b/,
-        `${file} is also run in the rebuild Worker, which has no process, file system or Astro.`,
-      );
-    });
-  }
-});
-
 describe('a change to the Sunday schedule', () => {
   // A page built before the change shows the old times as text for search engines until it is rebuilt.
   test('has a cron trigger in the rebuild Worker that rebuilds the site that morning', () => {
@@ -186,7 +156,7 @@ describe('ambient clips in public/media/', () => {
   const HEIGHT = 720;
   const MAX_BYTES = 2 * 1024 * 1024;
   const media = files('public/media');
-  const names = media.filter((file) => file.endsWith('.mp4')).map((file) => path.basename(file, '.mp4'));
+  const names = media.filter((file) => file.endsWith('.webm')).map((file) => path.basename(file, '.webm'));
   const remedy = 'Encode it with scripts/encode-clip.sh.';
 
   /** The width and height of an MP4's video track, from its tkhd box, and whether it has a sound track. */
@@ -205,12 +175,12 @@ describe('ambient clips in public/media/', () => {
     return { width, height, sound: bytes.includes('soun') || bytes.includes('mp4a') };
   }
 
-  test('every file is a clip’s MP4, WebM or poster', () => {
-    const expected = names.flatMap((name) => [`${name}.mp4`, `${name}.webm`, `${name}-poster.webp`]).sort();
+  test('every file is a clip’s MP4, WebM, phone-sized MP4 or poster', () => {
+    const expected = names.flatMap((name) => [`${name}.mp4`, `${name}.webm`, `${name}-480.mp4`, `${name}-poster.webp`]).sort();
     assert.deepEqual(
       media.map((file) => path.basename(file)).sort(),
       expected,
-      `Each clip is three files: name.mp4, name.webm and name-poster.webp. ${remedy}`,
+      `Each clip is four files: name.mp4, name.webm, name-480.mp4 and name-poster.webp. ${remedy}`,
     );
   });
 
@@ -233,6 +203,15 @@ describe('ambient clips in public/media/', () => {
         const { size } = statSync(path.join(root, `public/media/${name}.${extension}`));
         assert.ok(size <= MAX_BYTES, `${name}.${extension} is ${size} bytes; a 720p ambient clip is under ${MAX_BYTES}. ${remedy}`);
       }
+
+      // The clip a phone plays: smaller in both senses, or there is no reason to have it.
+      const phone = mp4(`public/media/${name}-480.mp4`);
+      // Shown 16:9 like the clip: 854 px are stored, and the file says to show them 853⅓ wide.
+      assert.ok(phone.height === 480 && Math.abs(phone.width - (480 * 16) / 9) < 1, `${name}-480.mp4 is not 16:9 at 480 px tall. ${remedy}`);
+      assert.equal(phone.sound, false, `${name}-480.mp4 has an audio track. ${remedy}`);
+      const small = statSync(path.join(root, `public/media/${name}-480.mp4`)).size;
+      const smallest = Math.min(...['mp4', 'webm'].map((extension) => statSync(path.join(root, `public/media/${name}.${extension}`)).size));
+      assert.ok(small < smallest, `${name}-480.mp4 is ${small} bytes, no smaller than the 720p clip (${smallest}). ${remedy}`);
     });
   }
 });

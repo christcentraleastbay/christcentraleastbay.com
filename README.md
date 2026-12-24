@@ -10,6 +10,7 @@ code cannot say.
 npm ci                           # Node 24, see .nvmrc
 npm run dev
 npm test                         # no network
+npm run typecheck
 npm run build && npm run check   # reads the YouTube and Mailchimp feeds
 ```
 
@@ -49,9 +50,9 @@ and fails without them, on purpose: a failed build deploys nothing, and the
 site that is live keeps its sermons and announcements. A build that went on
 without the YouTube feed once deployed a site with no sermons.
 
-- **The feed could not be read** (`HTTP 503`): build again once it answers. A
-  build the rebuild Worker started is started again by its later runs. A
-  build for a push to `main` is not: run it again from the Cloudflare
+- **The feed could not be read** (`HTTP 503`): build again once it answers. The
+  rebuild Worker's next run, within three hours, does that by itself; to have
+  a push to `main` live sooner, run its build again from the Cloudflare
   dashboard. On GitHub, run the CI check again; nothing is wrong with the
   pull request.
 - **The feed was read and nothing in it counts**: the feed has changed. See
@@ -80,5 +81,5 @@ repository. `/images/` and `/media/` are cached for 30 days
 it at once.
 
 The Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/) rebuilds
-the site when a new sermon or email is published, and weekly. It is deployed
-by hand: see its README.
+the site every three hours, which is how a new sermon or email reaches it. It
+is deployed by hand: see its README.

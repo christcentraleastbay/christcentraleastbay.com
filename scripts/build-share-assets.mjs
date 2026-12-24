@@ -1,28 +1,32 @@
 /**
- * Rebuilds the two generated brand assets from what is already in the repo:
+ * Rebuilds the generated brand assets from what is already in the repo:
  *
- *   public/images/og-share.jpg  1200×630 social share card (og:image / twitter:image)
+ *   public/images/og-*.jpg      1200×630 social share cards (og:image / twitter:image),
+ *                               one for each entry of `shareCards` in src/data/site.ts
  *   public/favicon.ico          16/32/48 px icon for clients that fetch /favicon.ico
+ *   public/images/app-icon-*.png and apple-touch-icon.png
+ *                               the mark on cream, for a phone's home screen
+ *                               (public/manifest.webmanifest, BaseLayout.astro)
  *
  * Run from the repo root after `npm ci`:
  *
  *   node scripts/build-share-assets.mjs
  *
- * The share card is a small web page in the site's own look, photographed by
+ * A share card is a small web page in the site's own look, photographed by
  * headless Chrome, so it needs Chrome or Chromium on the machine
  * (CHROME_PATH=/path/to/chrome if it is not found). Nothing else is installed
  * for it: the colours are read from the @theme block of src/styles/global.css,
  * the typefaces are the font files the site serves (@fontsource-variable), the
- * name and the town come from src/data/site.ts, and the pictures are the logo
- * mark and the congregation photo. Fonts installed on the machine are not
+ * name and each card's words come from src/data/site.ts, and the pictures are
+ * the logo mark and the congregation photo. Fonts installed on the machine are not
  * used. Sharp (which ships with Astro) resizes the photo, encodes the JPEG and
  * makes the favicon.
  *
  * The card is a JPEG because several scrapers do not accept WebP, and a PNG
  * with a photograph in it does not fit the 300 KB budget. Look at the result
  * at full size and at a quarter of it, which is about the smallest a chat app
- * shows it. If what the card shows changes, so does `shareImageAlt` in
- * src/layouts/BaseLayout.astro. /images/ is cached for 30 days
+ * shows it. If what the cards show beside their words changes, so does
+ * `shareImageAlt` in src/layouts/BaseLayout.astro. /images/ is cached for 30 days
  * (public/_headers) and share scrapers keep their own copies, so a new card
  * takes a while to be seen everywhere.
  */
@@ -34,7 +38,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 
-import { service, site } from '../src/data/site.ts';
+import { shareCards, site } from '../src/data/site.ts';
 
 const run = promisify(execFile);
 const root = new URL('../', import.meta.url);
@@ -43,7 +47,6 @@ const file = (relative) => fileURLToPath(new URL(relative, root));
 const photoPath = file('src/assets/congregation.webp');
 const markPath = file('public/images/cceb-logo-mark.png');
 const themePath = file('src/styles/global.css');
-const sharePath = file('public/images/og-share.jpg');
 const icoPath = file('public/favicon.ico');
 /** The Latin subsets of the site's two typefaces, as BaseLayout.astro preloads them. */
 const FONTS = [
@@ -66,16 +69,15 @@ const PHOTO = { width: 680, height: 340 };
 const dataUrl = (type, bytes) => `data:${type};base64,${bytes.toString('base64')}`;
 
 /**
- * The card as a web page. It is laid out like the top of the home page: the
- * header's lockup (mark and name), the tagline as the home page sets it, with
- * its three verbs picked out, and the congregation photo on a tilted sheet of
- * the logo gradient with the logo's rings behind it (Hero.astro, Rings.astro),
- * all on cream with the sunrise glow. It has few words and sets them large,
- * because a chat app shows the card a quarter of this size. The service times
- * are left off: they change (`sundayScheduleChanges` in src/data/site.ts), and
- * a card that has been shared stays as it was.
+ * A card as a web page. It is laid out like the top of the home page: the
+ * header's lockup (mark and name), the card's heading set as the home page
+ * sets its tagline, with some words picked out, and the congregation photo on
+ * a tilted sheet of the logo gradient with the logo's rings behind it
+ * (Hero.astro, Rings.astro), all on cream with the sunrise glow. It has few
+ * words and sets them large, because a chat app shows the card a quarter of
+ * this size.
  */
-async function cardPage() {
+async function cardPage({ heading, label }) {
   // The site's colour and font tokens, under the names the site gives them.
   const theme = /@theme\s*\{([\s\S]*?)\n\}/.exec(await readFile(themePath, 'utf8'));
   if (!theme) throw new Error('No @theme block found in src/styles/global.css.');
@@ -86,8 +88,9 @@ async function cardPage() {
         `@font-face { font-family: "${family}"; font-weight: ${weights}; src: url(${dataUrl('font/woff2', await readFile(woff2))}) format("woff2"); }`,
     ),
   );
-  const { addressLocality, addressRegion } = service.postalAddress;
-  const town = `${addressLocality}, ${addressRegion}`;
+  // The words are the site's own, but they are written into HTML here, so they are escaped; then *word* is picked out.
+  const escape = (text) => text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const lines = heading.map((line) => escape(line).replace(/\*([^*]+)\*/g, '<em>$1</em>')).join('<br>');
   const mark = dataUrl('image/png', await readFile(markPath));
   const photo = dataUrl(
     'image/png',
@@ -125,7 +128,8 @@ async function cardPage() {
   .lockup img { width: 84px; height: 84px; }
   .lockup span { font: 600 46px/1 var(--font-display); letter-spacing: -0.025em; }
 
-  .tagline { position: absolute; top: 199px; left: 56px; }
+  /* Centred on the photo's middle, however many lines the heading has. */
+  .tagline { position: absolute; top: 150px; bottom: 30px; left: 56px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
   h1 { font: 600 62px/1.06 var(--font-display); letter-spacing: -0.025em; }
   h1 em { color: var(--color-accent-600); font-style: normal; }
   .where {
@@ -150,8 +154,8 @@ async function cardPage() {
 <div class="glow glow-sun"></div>
 <div class="lockup"><img src="${mark}" alt=""><span>${site.name}</span></div>
 <div class="tagline">
-  <h1>A place to<br><em>belong</em>,<br><em>believe</em>,<br>and <em>become</em>.</h1>
-  <p class="where">${service.day}s in ${town}</p>
+  <h1>${lines}</h1>
+  <p class="where">${escape(label)}</p>
 </div>
 <figure>
   <!-- The geometry of Rings.astro. -->
@@ -272,20 +276,21 @@ async function photograph(html) {
   }
 }
 
-async function buildShareCard() {
-  const shot = await photograph(await cardPage());
+async function buildShareCard(card) {
+  const sharePath = file(`public/images/${card.file}`);
+  const shot = await photograph(await cardPage(card));
   const { width, height } = await sharp(shot).metadata();
   if (width !== CARD.width * SCALE || height !== CARD.height * SCALE) {
     throw new Error(`Chrome photographed the card at ${width}×${height}, expected ${CARD.width * SCALE}×${CARD.height * SCALE}.`);
   }
-  const card = await sharp(shot).resize(CARD.width, CARD.height, { kernel: 'lanczos3' }).png().toBuffer();
+  const drawn = await sharp(shot).resize(CARD.width, CARD.height, { kernel: 'lanczos3' }).png().toBuffer();
 
   // Highest JPEG quality that fits the budget. Colour is kept at full
   // resolution (4:4:4): halved, as JPEG does by default, it smears the edges
   // of orange lettering on cream. Sharp writes no metadata unless asked to,
   // so the result carries no EXIF.
   for (let quality = 92; quality >= 70; quality -= 2) {
-    const jpeg = await sharp(card).jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
+    const jpeg = await sharp(drawn).jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
     if (jpeg.length <= MAX_SHARE_BYTES) {
       await writeFile(sharePath, jpeg);
       return { bytes: jpeg.length, quality };
@@ -345,16 +350,56 @@ async function buildFavicon() {
   return { bytes: ico.length };
 }
 
+// ── Home-screen icons ───────────────────────────────────────────────────────
+
+/** Square PNGs, by their width in px. The 180 px one is what iOS asks for. */
+const APP_ICONS = [
+  { size: 192, path: file('public/images/app-icon-192.png') },
+  { size: 512, path: file('public/images/app-icon-512.png') },
+  { size: 180, path: file('public/images/apple-touch-icon.png') },
+];
+/**
+ * The mark at this share of the icon's width. A home screen crops an icon to
+ * its own shape, a circle at the tightest, and promises to keep only the
+ * middle four fifths, so the mark stays well inside that.
+ */
+const APP_ICON_MARK = 0.62;
+
+/**
+ * The mark on the page's cream, with nothing see-through: iOS paints a
+ * transparent icon black. The mark is 192 px, so the 512 px icon enlarges it;
+ * a phone shows that icon far smaller than it is drawn.
+ */
+async function buildAppIcons() {
+  const cream = /--color-stone-50:\s*(#[0-9a-f]{6})/i.exec(await readFile(themePath, 'utf8'))?.[1];
+  if (!cream) throw new Error('No --color-stone-50 found in src/styles/global.css.');
+  for (const { size, path: iconPath } of APP_ICONS) {
+    const mark = await sharp(markPath)
+      .resize(Math.round(size * APP_ICON_MARK), null, { kernel: 'lanczos3' })
+      .png()
+      .toBuffer();
+    await sharp({ create: { width: size, height: size, channels: 3, background: cream } })
+      .composite([{ input: mark, gravity: 'centre' }])
+      .png({ compressionLevel: 9 })
+      .toFile(iconPath);
+  }
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────
 
-const share = await buildShareCard();
-const shareMeta = await sharp(sharePath).metadata();
-if (shareMeta.width !== CARD.width || shareMeta.height !== CARD.height) {
-  throw new Error(`Share card is ${shareMeta.width}×${shareMeta.height}, expected 1200×630.`);
+for (const card of Object.values(shareCards)) {
+  const share = await buildShareCard(card);
+  const shareMeta = await sharp(file(`public/images/${card.file}`)).metadata();
+  if (shareMeta.width !== CARD.width || shareMeta.height !== CARD.height) {
+    throw new Error(`Share card ${card.file} is ${shareMeta.width}×${shareMeta.height}, expected 1200×630.`);
+  }
+  console.log(
+    `public/images/${card.file}  ${shareMeta.width}×${shareMeta.height}  ${share.bytes} bytes  (JPEG quality ${share.quality})`,
+  );
 }
-console.log(
-  `public/images/og-share.jpg  ${shareMeta.width}×${shareMeta.height}  ${share.bytes} bytes  (JPEG quality ${share.quality})`,
-);
 
 const favicon = await buildFavicon();
 console.log(`public/favicon.ico  ${ICO_SIZES.join('/')} px  ${favicon.bytes} bytes`);
+
+await buildAppIcons();
+console.log(`public/images/app-icon-*.png and apple-touch-icon.png  ${APP_ICONS.map(({ size }) => size).join('/')} px`);

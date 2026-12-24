@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets';
+import wordmark from '../assets/cceb-wordmark.png';
 import { site, service, schedule, contact, nav, memberNav, visitHref } from '../data/site';
 import ExternalLink from './ExternalLink.astro';
 import Rings from './Rings.astro';
@@ -12,18 +14,12 @@ const link = 'underline decoration-white/30 underline-offset-4 hover:text-accent
 ---
 
 {/* Navy in both colour schemes, with the wordmark straight on it: the logo's oranges need no backing here. */}
-<footer class="relative isolate mt-2 overflow-hidden rounded-t-[2rem] bg-stone-900 text-stone-300 sm:mt-4 sm:rounded-t-[2.5rem]">
+<footer class="relative isolate mt-2 overflow-hidden rounded-t-[2rem] bg-stone-900 on-navy text-stone-300 sm:mt-4 sm:rounded-t-[2.5rem]">
   <Rings class="absolute -right-44 -bottom-48 -z-10 h-96 w-96 opacity-15" />
   <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 sm:px-6 sm:py-16 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
     <div>
-      <img
-        src="/images/cceb-wordmark.png"
-        alt={site.name}
-        width="800"
-        height="480"
-        class="h-auto w-52"
-        loading="lazy"
-      />
+      {/* Shown 208 CSS px wide, so it is resized to that and to twice that for high-density screens. PNG keeps its thin lines exact, like the header's mark. */}
+      <Image src={wordmark} alt={site.name} width={208} densities={[1, 2]} format="png" loading="lazy" class="h-auto w-52" />
       <p class="mt-5 max-w-xs font-display text-lg font-medium text-stone-200">{site.tagline}</p>
     </div>
 

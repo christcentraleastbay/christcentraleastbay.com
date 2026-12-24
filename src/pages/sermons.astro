@@ -5,9 +5,8 @@ import Section from '../components/Section.astro';
 import CTA from '../components/CTA.astro';
 import ExternalLink from '../components/ExternalLink.astro';
 import Icon from '../components/Icon.astro';
-import Video from '../components/Video.astro';
 import LatestSermon from '../components/LatestSermon.astro';
-import { clips, contact } from '../data/site';
+import { contact } from '../data/site';
 import { getRecentSermons, SERMON_PLAYLIST_URL } from '../data/sermons';
 
 // Read from the YouTube playlist feed at build time. Never empty: a build without the feed fails (see src/data/sermons.ts).
@@ -15,6 +14,7 @@ const [latest, ...earlier] = await getRecentSermons();
 ---
 
 <BaseLayout
+  card="sermons"
   title="Sermons"
   description="Watch or listen to the latest sermons from Christ Central East Bay. Our weekly Sunday worship services are recorded and posted to our YouTube channel."
 >
@@ -28,18 +28,9 @@ const [latest, ...earlier] = await getRecentSermons();
     </p>
   </PageHeader>
 
-  {/* The preaching clip in the sermon card's place is left from when a build went on without the feed. */}
   <Section tinted>
     <div class="mx-auto max-w-4xl">
-      {
-        latest ? (
-          <LatestSermon sermon={latest} headingLevel="h2" />
-        ) : (
-          <div class="media-frame aspect-video">
-            <Video {...clips.preaching} />
-          </div>
-        )
-      }
+      <LatestSermon sermon={latest} headingLevel="h2" />
     </div>
   </Section>
 
@@ -52,7 +43,7 @@ const [latest, ...earlier] = await getRecentSermons();
             <li>
               <ExternalLink
                 href={sermon.watchUrl}
-                class="card group flex h-full items-center overflow-hidden transition-shadow hover:shadow-lg focus-visible:outline-2 sm:block focus-visible:outline-offset-4 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-200"
+                class="card group flex h-full items-center overflow-hidden transition-shadow hover:shadow-lg sm:block"
               >
                 {/* Decorative: the text beside it names the link. object-cover trims the letterbox bars YouTube adds to this 4:3 thumbnail. A small thumbnail beside the text on small screens, a full-width one above it from sm up. */}
                 <img
@@ -66,10 +57,10 @@ const [latest, ...earlier] = await getRecentSermons();
                 />
                 <span class="flex flex-1 items-center justify-between gap-3 p-4 sm:gap-4 sm:p-5">
                   <span class="min-w-0">
-                    <span class="block font-display text-lg font-semibold text-stone-900 sm:text-xl dark:text-stone-50">
+                    <span class="block font-display text-lg font-semibold text-ink sm:text-xl">
                       <time datetime={sermon.date}>{sermon.dateLabel}</time>
                     </span>
-                    <span class="mt-0.5 block text-sm font-semibold wrap-anywhere text-stone-600 dark:text-stone-400">{sermon.title}</span>
+                    <span class="mt-0.5 block text-sm font-semibold wrap-anywhere text-subtle">{sermon.title}</span>
                   </span>
                   <span class="icon-badge transition-colors group-hover:bg-accent-200 max-sm:hidden dark:group-hover:bg-stone-600">
                     <Icon name="arrow" class="h-5 w-5" />

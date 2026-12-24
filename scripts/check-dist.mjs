@@ -59,8 +59,8 @@ const spoken = (html) =>
     .replace(/\s+/g, ' ')
     .trim();
 const classes = (attributes) => (attribute(attributes, 'class') ?? '').split(/\s+/);
-/** Styled as a button: the .btn classes of global.css, or a pill. */
-const isButton = (attributes) => classes(attributes).some((name) => /^btn(-|$)/.test(name) || name === 'rounded-full');
+/** Styled as a button: the .btn and .pill classes of global.css, or anything else fully rounded. */
+const isButton = (attributes) => classes(attributes).some((name) => /^btn(-|$)/.test(name) || name === 'pill' || name === 'rounded-full');
 
 /** Null if a button's label is in sentence case, or the word that is not. */
 function capitalizedWord(label) {
@@ -123,21 +123,6 @@ export function checkPage(html) {
   return problems;
 }
 
-/**
- * The home page is what the rebuild Worker reads to decide whether the newest
- * sermon and the newest church email are on the site (workers/monthly-rebuild/).
- */
-export function checkHomePage(html) {
-  const problems = [];
-  if (!/youtube\.com\/watch\?v=[\w-]{11}(?![\w-])/.test(html)) {
-    problems.push('The home page has no link to the latest sermon on YouTube. The rebuild Worker looks for its video ID there.');
-  }
-  if (!/<a\b[^>]*\shref="https:\/\/mailchi\.mp\/[^"]+"/.test(html)) {
-    problems.push('The home page has no link to the newest church email (an href to mailchi.mp). The rebuild Worker looks for it there.');
-  }
-  return problems;
-}
-
 function pages(folder) {
   return readdirSync(folder).flatMap((name) => {
     const file = path.join(folder, name);
@@ -163,7 +148,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const file of built) {
     const html = readFileSync(file, 'utf8');
     const problems = checkPage(html);
-    if (path.relative(dist, file) === 'index.html') problems.push(...checkHomePage(html));
     for (const problem of new Set(problems)) console.error(`${path.relative(dist, file)}: ${problem}`);
     failed += problems.length;
   }

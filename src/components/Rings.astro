@@ -4,22 +4,31 @@
  * cards and photos, and in the call-to-action band. Size and position it with
  * `class`. `tone="light"` is for use on the gradient, where the brand colours
  * would disappear.
+ *
+ * The rings draw themselves in, once: with the page for the ones at its top,
+ * and as they are scrolled to for the others, in browsers that can tie an
+ * animation to scrolling (see "Motion" in global.css; each shape's
+ * pathLength of 1 is what that draws along). With `sun`, the arc also sits
+ * where the sun is over Berkeley at that hour, not where the logo has it:
+ * for a ring that is shown whole.
  */
 interface Props {
   tone?: 'brand' | 'light';
+  sun?: boolean;
   class?: string;
 }
 
-const { tone = 'brand', class: className } = Astro.props;
+const { tone = 'brand', sun = false, class: className } = Astro.props;
 const stroke =
   tone === 'brand'
     ? { outer: 'stroke-accent-400', inner: 'stroke-accent-300', arc: 'stroke-sun' }
     : { outer: 'stroke-white/45', inner: 'stroke-white/45', arc: 'stroke-sun' };
 ---
 
-<svg viewBox="0 0 200 200" fill="none" aria-hidden="true" class:list={['pointer-events-none', className]}>
-  <circle cx="100" cy="100" r="95" stroke-width="8" class={stroke.outer}></circle>
-  <circle cx="100" cy="100" r="74" stroke-width="8" class={stroke.inner}></circle>
+<svg viewBox="0 0 200 200" fill="none" aria-hidden="true" class:list={['rings pointer-events-none', className]}>
+  {/* Turned a quarter back, so that each ring is drawn from its top. */}
+  <circle cx="100" cy="100" r="95" stroke-width="8" pathLength="1" transform="rotate(-90 100 100)" class={stroke.outer}></circle>
+  <circle cx="100" cy="100" r="74" stroke-width="8" pathLength="1" transform="rotate(-90 100 100)" class={stroke.inner}></circle>
   {/* The arc covers the inner ring's right-hand side, from about 1 to 5 o'clock, as in the logo. */}
-  <path d="M147.6 43.3A74 74 0 0 1 147.6 156.7" stroke-width="8" class={stroke.arc}></path>
+  <path d="M147.6 43.3A74 74 0 0 1 147.6 156.7" stroke-width="8" pathLength="1" class:list={[stroke.arc, sun && 'rings-sun']}></path>
 </svg>

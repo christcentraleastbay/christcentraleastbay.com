@@ -40,6 +40,8 @@ export interface Sermon {
   embedUrl: string;
   /** 480×360 thumbnail, which YouTube makes for every video; a 16:9 video is letterboxed in it. */
   thumbnailUrl: string;
+  /** 1280×720 thumbnail, which YouTube makes for most videos but not all. Where there is none, this address answers with a 120×90 placeholder. */
+  largeThumbnailUrl: string;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -58,7 +60,7 @@ const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
 /**
  * The feed's sermon recordings as the pages show them, newest service first.
  * Which videos count, and their order, is decided by sermonRecordings() in
- * feed-rules.ts, which the rebuild Worker uses too.
+ * feed-rules.ts.
  */
 export function sermonsInFeed(xml: string, now = new Date()): Sermon[] {
   return sermonRecordings(xml, now).map(({ videoId, date, sermonTitle }) => {
@@ -74,6 +76,7 @@ export function sermonsInFeed(xml: string, now = new Date()): Sermon[] {
       watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
       embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
       thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      largeThumbnailUrl: `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
     };
   });
 }
@@ -115,11 +118,7 @@ export function getRecentSermons(): Promise<Sermon[]> {
   return (sermons ??= readSermons());
 }
 
-/**
- * The most recent sermon recording. Rejects as getRecentSermons does. A build
- * no longer gets null here; the type and the pages' preaching clip in the
- * card's place are left from when a build went on without the feed.
- */
-export async function getLatestSermon(): Promise<Sermon | null> {
-  return (await getRecentSermons())[0] ?? null;
+/** The most recent sermon recording. Rejects as getRecentSermons does. */
+export async function getLatestSermon(): Promise<Sermon> {
+  return (await getRecentSermons())[0];
 }

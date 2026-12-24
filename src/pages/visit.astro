@@ -6,14 +6,15 @@ import CTA from '../components/CTA.astro';
 import ExternalLink from '../components/ExternalLink.astro';
 import Icon from '../components/Icon.astro';
 import Video from '../components/Video.astro';
-import GoogleMap from '../components/GoogleMap.astro';
+import VisitMap from '../components/VisitMap.astro';
 import SisterChurchNote from '../components/SisterChurchNote.astro';
-import { site, service, schedule, contact, ministries, sundayMoments } from '../data/site';
+import { service, schedule, contact, ministries, sundayMoments, comingSunday } from '../data/site';
 
 const kidsMinistry = ministries.find((m) => m.id === 'kids');
 ---
 
 <BaseLayout
+  card="visit"
   title="Plan Your Visit"
   description="Planning your first visit to Christ Central East Bay? Here's everything you need to know — service times, location, parking, transit, accessibility, and kids check-in."
 >
@@ -36,12 +37,12 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
         <div class="card p-6 sm:p-7">
           {/* Each icon sits inside its <dt>, placed in the row's left gutter, so every group holds only its dt and dd. */}
           <dl class="space-y-6">
-            <div class="relative min-h-11 pl-15">
-              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
-                <span class="icon-badge absolute top-0 left-0"><Icon name="clock" class="h-5 w-5" /></span>
+            <div class="icon-row">
+              <dt class="font-display text-lg font-semibold text-ink">
+                <span class="icon-badge"><Icon name="clock" class="h-5 w-5" /></span>
                 Service Times
               </dt>
-              <dd class="mt-1 text-stone-600 dark:text-stone-300">
+              <dd class="mt-1 text-muted">
                 {
                   schedule.variants.map((v) =>
                     v.services.length === 1 ? (
@@ -73,39 +74,39 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
                 }
               </dd>
             </div>
-            <div class="relative min-h-11 pl-15">
-              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
-                <span class="icon-badge absolute top-0 left-0"><Icon name="pin" class="h-5 w-5" /></span>
+            <div class="icon-row">
+              <dt class="font-display text-lg font-semibold text-ink">
+                <span class="icon-badge"><Icon name="pin" class="h-5 w-5" /></span>
                 Location
               </dt>
-              <dd class="mt-1 text-stone-600 dark:text-stone-300">
+              <dd class="mt-1 text-muted">
                 <ExternalLink href={service.mapsUrl} class="link-inline">{service.address}</ExternalLink>
                 <br />
                 {service.locationNote}
               </dd>
             </div>
-            <div class="relative min-h-11 pl-15">
-              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
-                <span class="icon-badge absolute top-0 left-0"><Icon name="compass" class="h-5 w-5" /></span>
+            <div class="icon-row">
+              <dt class="font-display text-lg font-semibold text-ink">
+                <span class="icon-badge"><Icon name="compass" class="h-5 w-5" /></span>
                 Parking
               </dt>
-              <dd class="mt-1 text-stone-600 dark:text-stone-300">{service.parkingNote}</dd>
+              <dd class="mt-1 text-muted">{service.parkingNote}</dd>
             </div>
-            <div class="relative min-h-11 pl-15">
-              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
-                <span class="icon-badge absolute top-0 left-0"><Icon name="bus" class="h-5 w-5" /></span>
+            <div class="icon-row">
+              <dt class="font-display text-lg font-semibold text-ink">
+                <span class="icon-badge"><Icon name="bus" class="h-5 w-5" /></span>
                 Getting here by BART or bus
               </dt>
-              <dd class="mt-1 space-y-2 text-stone-600 dark:text-stone-300">
+              <dd class="mt-1 space-y-2 text-muted">
                 {service.transitNotes.map((note) => <p>{note}</p>)}
               </dd>
             </div>
-            <div class="relative min-h-11 pl-15">
-              <dt class="font-display text-lg font-semibold text-stone-900 dark:text-stone-50">
-                <span class="icon-badge absolute top-0 left-0"><Icon name="accessibility" class="h-5 w-5" /></span>
+            <div class="icon-row">
+              <dt class="font-display text-lg font-semibold text-ink">
+                <span class="icon-badge"><Icon name="accessibility" class="h-5 w-5" /></span>
                 Accessibility
               </dt>
-              <dd class="mt-1 text-stone-600 dark:text-stone-300">
+              <dd class="mt-1 text-muted">
                 {service.accessibilityNote} If you need help getting in, email us at{' '}
                 <a href={`mailto:${contact.email}`} class="link-inline break-words">{contact.email}</a> and we’ll gladly
                 meet you.
@@ -115,7 +116,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
         </div>
 
         {/* The one thing to act on, so it gets the navy card */}
-        <aside class="rounded-3xl bg-stone-900 p-6 text-stone-200 sm:p-7 dark:bg-stone-800">
+        <aside class="rounded-3xl bg-night on-navy p-6 text-stone-200 sm:p-7">
           <h3 class="text-xl font-semibold tracking-tight text-white">When to Arrive</h3>
           <p class="mt-4 text-sm font-semibold text-accent-200">Recommended arrival</p>
           {
@@ -144,12 +145,25 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
           <ExternalLink href={service.mapsUrl} class="btn mt-6">
             Get directions
           </ExternalLink>
+          {/* A calendar file for each service of the coming Sunday, made with the site (src/pages/visit/[service].ics.ts). */}
+          <ul class="mt-5 space-y-1 text-sm">
+            {
+              comingSunday.services.map((sunday) => (
+                <li>
+                  <a href={`/visit/${sunday.file}`} class="inline-flex items-center gap-2 py-1 underline decoration-white/30 underline-offset-4 hover:text-accent-200 hover:decoration-accent-200">
+                    <Icon name="clock" class="h-4 w-4" />
+                    {sunday.linkText}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
         </aside>
       </div>
 
       {/* Beside the details the map keeps to the height of the window and stays in view while they scroll past. */}
-      <div class="media-frame min-h-96 lg:sticky lg:top-24 lg:col-span-3 lg:h-[calc(100svh-7.5rem)] lg:max-h-176 lg:self-start">
-        <GoogleMap query={site.name} label={`${site.name} at ${service.address}`} />
+      <div class="media-frame relative min-h-96 lg:sticky lg:top-24 lg:col-span-3 lg:h-[calc(100svh-7.5rem)] lg:max-h-176 lg:self-start">
+        <VisitMap />
       </div>
     </div>
     <div class="mt-6">
@@ -166,8 +180,8 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
             <div class="media-frame aspect-video sm:aspect-4/5 sm:rounded-t-full">
               <Video {...moment.clip} />
             </div>
-            <h3 class="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">{moment.title}</h3>
-            <p class="mt-1 leading-relaxed text-stone-600 dark:text-stone-300">
+            <h3 class="mt-5 text-xl font-semibold tracking-tight text-ink">{moment.title}</h3>
+            <p class="mt-1 leading-relaxed text-muted">
               {/* The moments and their clips are in site.ts. This page says where to go, and points to the songs. */}
               {moment.id === 'welcome' && `${moment.text} ${service.locationNote}`}
               {
@@ -191,10 +205,10 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
       <span class="icon-badge h-14 w-14 max-sm:mb-4"><Icon name="smile" class="h-7 w-7" /></span>
       <div>
         <p class="eyebrow">For families</p>
-        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl dark:text-stone-50">
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           Kids Check-In
         </h2>
-        <p class="mt-4 text-lg leading-relaxed text-stone-600 dark:text-stone-300">
+        <p class="mt-4 text-lg leading-relaxed text-muted">
           Our secure check-in system ensures your child’s safety while they enjoy a fun, engaging
           experience.
           {
@@ -203,7 +217,7 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
             ))
           }
         </p>
-        {kidsMinistry && <p class="mt-3 leading-relaxed text-stone-600 dark:text-stone-300">{kidsMinistry.blurb}</p>}
+        {kidsMinistry && <p class="mt-3 leading-relaxed text-muted">{kidsMinistry.blurb}</p>}
         <a href="/ministries/#kids" class="link-inline mt-5 inline-flex items-center gap-1.5 py-1">
           See all our ministries <Icon name="arrow" class="h-4 w-4" />
         </a>

@@ -1,11 +1,9 @@
 // A small reader for the build-time feeds (feed-rules.ts), and the site's one
 // decoder of HTML and XML character references: the feeds, the newsletter
-// emails (newsletter.ts) and the rebuild Worker's reading of the live page
-// (workers/monthly-rebuild/) all use decodeEntities(). The feeds are simple
+// emails (newsletter.ts) and the check of the built pages
+// (scripts/check-dist.mjs) all use decodeEntities(). The feeds are simple
 // and well-formed, so a regular expression is enough and the site needs no
 // XML parser dependency.
-//
-// The Worker bundles this file, so it must stay free of dependencies.
 
 // The names that are decoded. Everything else can only be written as a number
 // (&#8217; or &#x2019;). A Map, so only these names are decoded: a plain

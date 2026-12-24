@@ -13,22 +13,23 @@ import figtreeLatin from '@fontsource-variable/figtree/files/figtree-latin-wght-
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import JsonLd from '../components/JsonLd.astro';
-import { site, service, schedule } from '../data/site';
-
-// Site-wide share card, built by scripts/build-share-assets.mjs: a 1200×630 JPEG
-// (many scrapers skip WebP). The alt text says what is on the card.
-const shareImagePath = '/images/og-share.jpg';
-const shareImageAlt =
-  'The Christ Central East Bay logo and name, with the words “A place to belong, believe, and become” and “Sundays in Berkeley, CA”, beside a photo of the congregation gathered in the sanctuary, children seated in front.';
+import { site, service, schedule, shareCards } from '../data/site';
 
 interface Props {
   title?: string;
   description?: string;
+  /** The page's share card, from `shareCards` in src/data/site.ts. The home page's stands for a page with none of its own. */
+  card?: keyof typeof shareCards;
   /** Ask search engines not to index this page (e.g. the 404 page). */
   noindex?: boolean;
 }
 
-const { title, description = site.description, noindex = false } = Astro.props;
+const { title, description = site.description, card = 'home', noindex = false } = Astro.props;
+// The share card, drawn by scripts/build-share-assets.mjs: a 1200×630 JPEG (many scrapers
+// skip WebP). The alt text says what is on the card, in the card's own words.
+const { file: shareImageFile, heading, label } = shareCards[card];
+const shareImagePath = `/images/${shareImageFile}`;
+const shareImageAlt = `The ${site.name} logo and name, with the words “${heading.join(' ').replaceAll('*', '').replace(/\.$/, '')}” and “${label}”, beside a photo of the congregation gathered in the sanctuary, children seated in front.`;
 const pageTitle = title ? `${title} · ${site.name}` : site.homeTitle;
 // Share scrapers need absolute URLs, so resolve everything against the
 // production origin (`site` in astro.config.mjs).
@@ -45,6 +46,32 @@ const shareImage = new URL(shareImagePath, origin);
 const scheduleSwitchScript =
   schedule.upcoming &&
   `try{let p={};new Intl.DateTimeFormat("en-US",{timeZone:${JSON.stringify(service.timeZone)},year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});if(p.year+"-"+p.month+"-"+p.day>=${JSON.stringify(schedule.upcoming.from)})document.documentElement.setAttribute("data-schedule","after")}catch(e){}`;
+
+// The hour in Berkeley, for the glow behind a page's heading and the arc of the home page's
+// large ring (see "Motion" in global.css). Runs in <head>, before first paint: it marks <html>
+// with the part of the day, and sets --sun to the angle the sun has moved from its place in
+// the logo, which it reaches at 6 PM (15 degrees an hour). Without it the page is as at midday.
+const skyScript = `try{var p={};new Intl.DateTimeFormat("en-US",{timeZone:${JSON.stringify(service.timeZone)},hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).forEach(function(x){p[x.type]=+x.value});var h=p.hour+p.minute/60,d=document.documentElement;d.setAttribute("data-sky",h<5||h>=20?"night":h<9?"dawn":h<16?"day":"dusk");d.style.setProperty("--sun",Math.round((h-18)*15))}catch(e){}`;
+
+// Browsers that read speculation rules (Chrome and Edge) load a page of the site in the
+// background once a visitor rests the pointer on a link to it or starts to press it, so the
+// page is there the moment they let go. Others ignore the block. Left out: /give, which is a
+// redirect to another website, and files, which are not pages.
+const speculationRules = {
+  prerender: [
+    {
+      where: {
+        and: [
+          { href_matches: '/*' },
+          { not: { href_matches: '/give*' } },
+          { not: { href_matches: '/_astro/*' } },
+          { not: { href_matches: '/*.ics' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+};
 ---
 
 <html lang="en">
@@ -52,6 +79,7 @@ const scheduleSwitchScript =
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {scheduleSwitchScript && <script is:inline set:html={scheduleSwitchScript} />}
+    <script is:inline set:html={skyScript} />
     {/*
       Fetched at once, not when the stylesheet has been read and text is about to be drawn, so the
       headings and text are not drawn in a fallback font first and then again when these arrive.
@@ -85,8 +113,11 @@ const scheduleSwitchScript =
     {/* Multi-size .ico for clients that only fetch /favicon.ico; browsers prefer the PNG after it. */}
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/images/cceb-logo-mark.png" />
+    {/* For a visitor who adds the site to their home screen: the mark on the page's cream (iOS paints a transparent icon black), and the name, colours and shortcuts an Android phone gives it. */}
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <JsonLd />
+    <script is:inline type="speculationrules" set:html={JSON.stringify(speculationRules)} />
   </head>
   <body class="flex min-h-screen flex-col">
     <a

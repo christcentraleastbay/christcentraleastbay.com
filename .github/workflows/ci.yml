@@ -30,16 +30,14 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Check types
+        run: npm run typecheck
+
       - name: Build
         run: npm run build
 
       - name: Check the built pages
         run: npm run check
-
-      # The rebuild Worker imports src/data/feed-rules.ts; this bundles it as a deploy would, and deploys nothing.
-      - name: Bundle the rebuild Worker
-        working-directory: workers/monthly-rebuild
-        run: npx --yes wrangler@4 deploy --dry-run
 
   # A separate job, so the token that can write to pull requests never reaches the steps that run the repository's code.
   # Only after a merge: before one, Cloudflare's bot already comments on the pull request when a build fails.

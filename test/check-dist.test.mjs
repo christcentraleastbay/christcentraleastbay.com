@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { checkHomePage, checkPage } from '../scripts/check-dist.mjs';
+import { checkPage } from '../scripts/check-dist.mjs';
 
 const NOTICE = '<span class="sr-only"> (opens in new tab)</span>';
 const external = (inside, attributes = '') =>
@@ -91,14 +91,3 @@ describe('images', () => {
   });
 });
 
-describe('the home page', () => {
-  const sermon = '<a href="https://www.youtube.com/watch?v=fyN3-sZGta4">Watch</a>';
-  const email = '<a class="link-inline" href="https://mailchi.mp/54f6a0113e29/newsletter">Read the full newsletter</a>';
-
-  test('holds what the rebuild Worker looks for', () => {
-    assert.deepEqual(checkHomePage(sermon + email), []);
-    assert.match(checkHomePage(email).join(), /latest sermon/);
-    assert.match(checkHomePage(sermon).join(), /newest church email/);
-    assert.equal(checkHomePage('<p>Nothing this week.</p>').length, 2);
-  });
-});

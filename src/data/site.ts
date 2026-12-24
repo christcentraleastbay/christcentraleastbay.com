@@ -5,8 +5,9 @@
  */
 
 import { TIME_ZONE } from './feed-rules.ts';
+import { servicesFor, type SundaySchedule, type SundayService } from './sunday.ts';
 
-// Defined in feed-rules.ts, which the rebuild Worker shares with the site, so the two cannot disagree.
+// Defined in feed-rules.ts, beside the rules for the feeds, which read their dates in it.
 const serviceTimeZone = TIME_ZONE;
 /** How many minutes before a service starts we suggest arriving. */
 const arrivalLeadMinutes = 15;
@@ -50,9 +51,6 @@ export const service = {
   locationNote: 'We are located in the main sanctuary.',
 } as const;
 
-/** One Sunday service. Times are local 24-hour "HH:MM" (Pacific). */
-type SundayService = { label: string; start: string; end: string; kids: boolean };
-
 /** The Sunday schedule until the first entry in `sundayScheduleChanges`. */
 const baseSundayServices: ReadonlyArray<SundayService> = [
   { label: 'Worship Service', start: '10:00', end: '11:30', kids: true },
@@ -80,11 +78,15 @@ export const sundayScheduleChanges: ReadonlyArray<{
   },
 ];
 
+/** The whole Sunday schedule, for what works the services out from the clock (src/data/sunday.ts). */
+export const sundaySchedule: SundaySchedule = {
+  timeZone: serviceTimeZone,
+  services: baseSundayServices,
+  changes: sundayScheduleChanges,
+};
+
 /** The Sunday services on a given date ("YYYY-MM-DD"), schedule changes applied. */
-export function servicesOn(date: string) {
-  const change = [...sundayScheduleChanges].reverse().find((c) => c.from <= date);
-  return change?.services ?? baseSundayServices;
-}
+export const servicesOn = (date: string) => servicesFor(sundaySchedule, date);
 
 /**
  * The build date as "YYYY-MM-DD" in Pacific time (not UTC, which is already
@@ -154,6 +156,34 @@ const twoServices = {
 };
 
 const buildDate = resolveBuildDate();
+
+/**
+ * "YYYY-MM-DD" for the next `count` Sundays, counted from the build date (a
+ * Pacific calendar date; UTC here is only for the day arithmetic). A build
+ * on a Sunday counts that Sunday.
+ */
+export function upcomingSundays(count: number) {
+  const today = new Date(`${buildDate}T00:00:00Z`);
+  const daysToSunday = (7 - today.getUTCDay()) % 7;
+  return Array.from({ length: count }, (_, i) =>
+    new Date(today.getTime() + (daysToSunday + 7 * i) * 864e5).toISOString().slice(0, 10),
+  );
+}
+
+const [nextSunday] = upcomingSundays(1);
+/**
+ * The coming Sunday and its services, for the Visit page's "Add to your
+ * calendar" links: each service with the calendar file that holds it
+ * (src/pages/visit/[service].ics.ts) and the link's words.
+ */
+export const comingSunday = {
+  date: nextSunday,
+  services: servicesOn(nextSunday).map((s, _, all) => ({
+    ...s,
+    file: `sunday-${s.start.replace(':', '')}.ics`,
+    linkText: `Add ${all.length > 1 ? `the ${formatTime(s.start).replace(/\s*[AP]M$/, '')} service` : 'this Sunday'} to your calendar`,
+  })),
+};
 const changeIsAhead = buildDate < scheduleChange.from;
 // "January 31". The change is less than a year away, so the year is left out.
 const changeDay = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(
@@ -202,6 +232,34 @@ export const site = {
       ? `${compact(only.time).replace(':00', '')} — kids programs available`
       : `${firstClock} and ${compact(second.time)} — children’s ministry at the ${firstClock} service`
   }.`,
+} as const;
+
+/**
+ * The picture a link to each page is shared with (its og:image): one card,
+ * with that page's words on it. `heading` is the card's large lines, the
+ * words between asterisks picked out in the accent colour, and `label` is the
+ * pill under them. The service times are left off: they change, and a card
+ * that has been shared stays as it was.
+ *
+ * scripts/build-share-assets.mjs draws each into public/images/ as `file`.
+ * Run it again when the words here change. A page names its card with
+ * BaseLayout's `card`.
+ */
+export const shareCards = {
+  home: {
+    file: 'og-share.jpg',
+    heading: ['A place to', '*belong*,', '*believe*,', 'and *become*.'],
+    label: `${service.day}s in ${service.postalAddress.addressLocality}, ${service.postalAddress.addressRegion}`,
+  },
+  visit: {
+    file: 'og-visit.jpg',
+    heading: ['We can’t', 'wait to', '*meet you*.'],
+    label: `${service.postalAddress.streetAddress}, ${service.postalAddress.addressLocality}`,
+  },
+  about: { file: 'og-about.jpg', heading: ['Our *story*,', 'our *mission*,', 'our *people*.'], label: 'About us' },
+  ministries: { file: 'og-ministries.jpg', heading: ['Life is', '*better*', '*together*.'], label: 'Our ministries' },
+  sermons: { file: 'og-sermons.jpg', heading: ['Hear', 'the *Word*.'], label: 'A new sermon every week' },
+  thisWeek: { file: 'og-this-week.jpg', heading: ['Catch up,', 'and get ready', 'for *Sunday*.'], label: 'This week at church' },
 } as const;
 
 export const contact = {
@@ -265,7 +323,7 @@ export const origin = {
   presbytery: 'and the North America Presbytery West (KAPC).',
 } as const;
 /** The origin as one sentence, and the shorter one that names only the parent church. */
-export const storyOrigin = `${origin.lead} ${origin.parentChurch} ${origin.parentChurchSuffix} ${origin.presbytery}`;
+const storyOrigin = `${origin.lead} ${origin.parentChurch} ${origin.parentChurchSuffix} ${origin.presbytery}`;
 export const storyOriginShort = `${origin.lead} ${origin.parentChurch} ${origin.parentChurchSuffix}.`;
 /** The second sentence of `story`, which the About page shows on its own. */
 export const storyBeliefs =
@@ -370,7 +428,6 @@ export const clips = {
   worship: { base: '/media/worship', label: 'Sunday worship' },
   refreshments: { base: '/media/refreshments', label: 'Refreshments before and after service' },
   community: { base: '/media/community', label: 'Community groups and fellowship' },
-  preaching: { base: '/media/preaching', label: 'Preaching at Christ Central East Bay' },
 } as const;
 
 /**

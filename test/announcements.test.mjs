@@ -34,10 +34,7 @@ const rss = (...items) => `<rss><channel>${items.join('')}</channel></rss>`;
 
 const OLDER = item('dec-2', 'Wed, 02 Dec 2026 19:00:00 +0000', newsletter('bake-sale'));
 const withNewest = (html) => rss(OLDER, item('dec-9', 'Wed, 09 Dec 2026 19:00:00 +0000', html));
-const RECENT = [
-  { title: 'Newsletter dec-9', href: 'https://mailchi.mp/example/dec-9', datetime: '2026-12-09T19:00:00.000Z', dateLabel: 'Wednesday, Dec 9' },
-  { title: 'Newsletter dec-2', href: 'https://mailchi.mp/example/dec-2', datetime: '2026-12-02T19:00:00.000Z', dateLabel: 'Wednesday, Dec 2' },
-];
+const NEWEST_EMAIL = { title: 'Newsletter dec-9', href: 'https://mailchi.mp/example/dec-9', datetime: '2026-12-09T19:00:00.000Z', dateLabel: 'Wednesday, Dec 9' };
 
 /** Stands in for the download and Sharp: one small file for each graphic, named after it. */
 async function prepare(url) {
@@ -109,7 +106,7 @@ describe('a build without the announcements feed fails', () => {
 describe('a build without the newest email’s graphics fails', () => {
   test('the feed is read from the archive’s address, and the newest email’s graphics prepared', async () => {
     const asked = [];
-    const { recent, graphics, files } = await readAnnouncements({
+    const { newest, graphics, files } = await readAnnouncements({
       readFeed: async (...args) => {
         asked.push(args);
         return withNewest(newsletter('christmas-service', 'potluck'));
@@ -117,7 +114,7 @@ describe('a build without the newest email’s graphics fails', () => {
       prepare,
     });
     assert.deepEqual(asked, [[ANNOUNCEMENT_FEED_URL, 'announcements']]);
-    assert.deepEqual(recent, RECENT);
+    assert.deepEqual(newest, NEWEST_EMAIL);
     // Only the newest email's, and not the logo above the heading.
     assert.deepEqual(
       graphics.map(({ alt, src }) => [alt, src]),
@@ -242,7 +239,7 @@ describe('a build without the newest email’s graphics fails', () => {
       readFeed: async (url) => (url === NEWEST ? newsletter('christmas-service') : feed),
       prepare,
     });
-    assert.deepEqual(read.recent, RECENT);
+    assert.deepEqual(read.newest, NEWEST_EMAIL);
     assert.equal(read.graphics.length, 1);
 
     const asked = [];

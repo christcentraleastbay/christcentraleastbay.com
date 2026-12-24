@@ -14,7 +14,7 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
   on the header, which turns the list into the collapsed dropdown panel.
 -->
 <header
-  class="group top-0 z-40 border-b border-stone-200 bg-stone-50/90 text-stone-800 backdrop-blur-md data-js:sticky md:sticky dark:border-stone-800 dark:bg-stone-950/90 dark:text-stone-100"
+  class="group top-0 z-40 border-b border-stone-200 bg-page/90 text-strong backdrop-blur-md data-js:sticky md:sticky dark:border-stone-800"
 >
   <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 md:flex-nowrap">
     <a href="/" class="flex shrink-0 items-center gap-3" aria-label={`${site.name} home`}>
@@ -41,7 +41,7 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
     <button
       type="button"
       id="nav-toggle"
-      class="peer cursor-pointer rounded-full p-2 hover:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 md:hidden dark:hover:bg-stone-800 dark:focus-visible:outline-accent-200"
+      class="peer cursor-pointer rounded-full p-2 hover:bg-stone-200 focus-visible:outline-offset-2 md:hidden dark:hover:bg-stone-800"
       aria-label="Menu"
       aria-expanded="false"
       aria-controls="site-nav"
@@ -76,8 +76,8 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
                 class:list={[
                   'block rounded px-3 py-2 font-semibold transition-colors md:px-1 md:py-1 md:text-[0.95rem]',
                   current === item.href
-                    ? 'text-accent-700 underline decoration-accent-400 decoration-2 underline-offset-8 dark:text-accent-200'
-                    : 'text-stone-700 hover:text-accent-700 dark:text-stone-300 dark:hover:text-accent-200',
+                    ? 'text-brand underline decoration-accent-400 decoration-2 underline-offset-8'
+                    : 'text-stone-700 hover:text-brand dark:text-stone-300',
                 ]}
               >
                 {item.label}
