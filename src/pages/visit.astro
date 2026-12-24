@@ -6,7 +6,7 @@ import CTA from '../components/CTA.astro';
 import ExternalLink from '../components/ExternalLink.astro';
 import Icon from '../components/Icon.astro';
 import Video from '../components/Video.astro';
-import GoogleMap from '../components/GoogleMap.astro';
+import VisitMap from '../components/VisitMap.astro';
 import SisterChurchNote from '../components/SisterChurchNote.astro';
 import { site, service, schedule, contact, ministries, sundayMoments } from '../data/site';
 
@@ -148,8 +148,8 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
       </div>
 
       {/* Beside the details the map keeps to the height of the window and stays in view while they scroll past. */}
-      <div class="media-frame min-h-96 lg:sticky lg:top-24 lg:col-span-3 lg:h-[calc(100svh-7.5rem)] lg:max-h-176 lg:self-start">
-        <GoogleMap query={site.name} label={`${site.name} at ${service.address}`} />
+      <div class="media-frame relative min-h-96 lg:sticky lg:top-24 lg:col-span-3 lg:h-[calc(100svh-7.5rem)] lg:max-h-176 lg:self-start">
+        <VisitMap />
       </div>
     </div>
     <div class="mt-6">

@@ -1,0 +1,64 @@
+---
+/**
+ * The map on the Visit page: the streets around the church, drawn in the
+ * site's colours (src/assets/visit-map.svg), with the church marked by the
+ * logo's rings and the nearest bus stops by their line numbers.
+ *
+ * Google's map is not loaded with the page: it is nearly 2 MB of script that
+ * most visitors never touch. The button swaps it in, in place, for a visitor
+ * who wants to move the map about. The script below shows the button, so
+ * without JavaScript there is the drawing alone; the address and "Get
+ * directions" beside it open Google Maps either way.
+ *
+ * The drawing is one unit to the metre and is shown at one CSS pixel to the
+ * unit, centred on the church, whatever the size of the frame: a phone sees
+ * the nearest block or two, a desktop the neighbourhood. The parent sizes the
+ * frame and must be `relative`.
+ */
+import MapArt from '../assets/visit-map.svg';
+import ExternalLink from './ExternalLink.astro';
+import Rings from './Rings.astro';
+import { site, service } from '../data/site';
+
+// Searches for the church as Google Maps lists it, which shows its own pin and details.
+const embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(site.name)}&output=embed`;
+const centred = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2';
+---
+
+<div class="visit-map absolute inset-0 overflow-hidden" data-visit-map data-embed-url={embedUrl} data-title={`${site.name} at ${service.address}`}>
+  <div role="img" aria-label={`Drawn map of the streets around ${site.name} at ${service.address}, with the nearest bus stops marked.`}>
+    <MapArt aria-hidden="true" class:list={[centred, 'max-w-none']} />
+    <Rings class:list={[centred, 'h-16 w-16 rounded-full bg-surface p-1.5 shadow-lg']} />
+    <p class:list={[centred, 'mt-13 rounded-full bg-(--map-stop) px-3 py-1 text-xs font-bold whitespace-nowrap text-(--map-stop-text) shadow-md']}>
+      {site.name}
+    </p>
+  </div>
+  <p class="absolute top-3 left-3 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-muted">
+    Numbers mark bus stops, by line
+  </p>
+  {/* Shown by the script below, which is what makes it work. */}
+  <button type="button" class="btn absolute bottom-4 left-4 px-5 py-2.5" hidden data-map-load>Open interactive map</button>
+  {/* OpenStreetMap's licence asks for this credit wherever its map data is shown. */}
+  <p class="absolute right-0 bottom-0 rounded-tl-lg bg-surface/80 px-2 py-0.5 text-[0.6875rem] text-muted">
+    © <ExternalLink href="https://www.openstreetmap.org/copyright" class="underline">OpenStreetMap</ExternalLink>
+  </p>
+</div>
+
+{/* Inline and dependency-free: it runs right after the markup above and is only on the page when the map is. */}
+<script is:inline>
+  document.querySelectorAll('[data-visit-map]').forEach(function (map) {
+    var button = map.querySelector('[data-map-load]');
+    button.hidden = false;
+    button.addEventListener('click', function () {
+      var iframe = document.createElement('iframe');
+      iframe.src = map.getAttribute('data-embed-url');
+      iframe.title = map.getAttribute('data-title');
+      iframe.className = 'absolute inset-0 h-full w-full border-0';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      map.replaceChildren(iframe);
+      // Keep keyboard focus on the map instead of losing it with the removed button.
+      iframe.focus();
+    });
+  });
+</script>

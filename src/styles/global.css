@@ -195,6 +195,29 @@
     }
   }
 
+  /* The colours of the Visit page's drawn map (src/assets/visit-map.svg, in VisitMap.astro). */
+  .visit-map {
+    --map-land: var(--color-stone-200);
+    --map-street: #fff;
+    --map-park: color-mix(in srgb, var(--color-sun) 45%, var(--color-stone-200));
+    --map-lot: var(--color-accent-200);
+    --map-label: var(--color-stone-600);
+    --map-stop: var(--color-stone-900);
+    --map-stop-text: #fff;
+    background-color: var(--map-land);
+  }
+  @media (prefers-color-scheme: dark) {
+    .visit-map {
+      --map-land: var(--color-stone-800);
+      --map-street: var(--color-stone-700);
+      --map-park: color-mix(in srgb, var(--color-sun) 14%, var(--color-stone-800));
+      --map-lot: color-mix(in srgb, var(--color-accent-400) 45%, var(--color-stone-800));
+      --map-label: var(--color-stone-300);
+      --map-stop: var(--color-stone-100);
+      --map-stop-text: var(--color-stone-900);
+    }
+  }
+
   /* Framing for site media: generously rounded, soft warm shadow */
   .media-frame {
     @apply overflow-hidden rounded-3xl shadow-xl shadow-stone-900/10;
