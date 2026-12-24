@@ -5,7 +5,8 @@
 #
 # writes public/media/welcome.mp4 (H.264), welcome.webm (VP9) and
 # welcome-poster.webp (the first frame), all 1280x720 at 30 fps with no audio
-# and no metadata. The clips fill frames up to about 430 CSS px tall or 980
+# and no metadata, and welcome-480.mp4, the same clip at 854x480 for phones
+# (see Video.astro). The clips fill frames up to about 430 CSS px tall or 980
 # CSS px wide, so 720p is enough. A source that is not 16:9 is refused: crop
 # it first, so that nothing is cropped or stretched here. `npm test` checks
 # what is in public/media/.
@@ -34,15 +35,16 @@ if (( width * 9 != height * 16 )); then
   exit 1
 fi
 
-common=(-hide_banner -loglevel error -y -i "$source_file" -an -map_metadata -1
-  -vf "scale=1280:720:flags=lanczos,fps=30" -pix_fmt yuv420p)
+input=(-hide_banner -loglevel error -y -i "$source_file" -an -map_metadata -1 -pix_fmt yuv420p)
+common=("${input[@]}" -vf "scale=1280:720:flags=lanczos,fps=30")
 passlog="$(mktemp -d)"
 trap 'rm -rf "$passlog"' EXIT
 
 ffmpeg "${common[@]}" -c:v libx264 -preset veryslow -crf 24 -profile:v high -movflags +faststart "$out/$name.mp4"
+ffmpeg "${input[@]}" -vf "scale=854:480:flags=lanczos,fps=30" -c:v libx264 -preset veryslow -crf 25 -profile:v high -movflags +faststart "$out/$name-480.mp4"
 vp9=(-c:v libvpx-vp9 -crf 34 -b:v 0 -deadline good -cpu-used 1 -passlogfile "$passlog/vp9")
 ffmpeg "${common[@]}" "${vp9[@]}" -pass 1 -f null /dev/null
 ffmpeg "${common[@]}" "${vp9[@]}" -pass 2 "$out/$name.webm"
 ffmpeg -hide_banner -loglevel error -y -i "$out/$name.mp4" -frames:v 1 -c:v libwebp -quality 80 "$out/$name-poster.webp"
 
-ls -l "$out/$name.mp4" "$out/$name.webm" "$out/$name-poster.webp"
+ls -l "$out/$name.mp4" "$out/$name-480.mp4" "$out/$name.webm" "$out/$name-poster.webp"

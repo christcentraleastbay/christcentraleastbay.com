@@ -186,7 +186,7 @@ describe('ambient clips in public/media/', () => {
   const HEIGHT = 720;
   const MAX_BYTES = 2 * 1024 * 1024;
   const media = files('public/media');
-  const names = media.filter((file) => file.endsWith('.mp4')).map((file) => path.basename(file, '.mp4'));
+  const names = media.filter((file) => file.endsWith('.webm')).map((file) => path.basename(file, '.webm'));
   const remedy = 'Encode it with scripts/encode-clip.sh.';
 
   /** The width and height of an MP4's video track, from its tkhd box, and whether it has a sound track. */
@@ -205,12 +205,12 @@ describe('ambient clips in public/media/', () => {
     return { width, height, sound: bytes.includes('soun') || bytes.includes('mp4a') };
   }
 
-  test('every file is a clip’s MP4, WebM or poster', () => {
-    const expected = names.flatMap((name) => [`${name}.mp4`, `${name}.webm`, `${name}-poster.webp`]).sort();
+  test('every file is a clip’s MP4, WebM, phone-sized MP4 or poster', () => {
+    const expected = names.flatMap((name) => [`${name}.mp4`, `${name}.webm`, `${name}-480.mp4`, `${name}-poster.webp`]).sort();
     assert.deepEqual(
       media.map((file) => path.basename(file)).sort(),
       expected,
-      `Each clip is three files: name.mp4, name.webm and name-poster.webp. ${remedy}`,
+      `Each clip is four files: name.mp4, name.webm, name-480.mp4 and name-poster.webp. ${remedy}`,
     );
   });
 
@@ -233,6 +233,15 @@ describe('ambient clips in public/media/', () => {
         const { size } = statSync(path.join(root, `public/media/${name}.${extension}`));
         assert.ok(size <= MAX_BYTES, `${name}.${extension} is ${size} bytes; a 720p ambient clip is under ${MAX_BYTES}. ${remedy}`);
       }
+
+      // The clip a phone plays: smaller in both senses, or there is no reason to have it.
+      const phone = mp4(`public/media/${name}-480.mp4`);
+      // Shown 16:9 like the clip: 854 px are stored, and the file says to show them 853⅓ wide.
+      assert.ok(phone.height === 480 && Math.abs(phone.width - (480 * 16) / 9) < 1, `${name}-480.mp4 is not 16:9 at 480 px tall. ${remedy}`);
+      assert.equal(phone.sound, false, `${name}-480.mp4 has an audio track. ${remedy}`);
+      const small = statSync(path.join(root, `public/media/${name}-480.mp4`)).size;
+      const smallest = Math.min(...['mp4', 'webm'].map((extension) => statSync(path.join(root, `public/media/${name}.${extension}`)).size));
+      assert.ok(small < smallest, `${name}-480.mp4 is ${small} bytes, no smaller than the 720p clip (${smallest}). ${remedy}`);
     });
   }
 });
