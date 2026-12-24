@@ -7,7 +7,7 @@
 import { TIME_ZONE } from './feed-rules.ts';
 import { servicesFor, type SundaySchedule, type SundayService } from './sunday.ts';
 
-// Defined in feed-rules.ts, which the rebuild Worker shares with the site, so the two cannot disagree.
+// Defined in feed-rules.ts, beside the rules for the feeds, which read their dates in it.
 const serviceTimeZone = TIME_ZONE;
 /** How many minutes before a service starts we suggest arriving. */
 const arrivalLeadMinutes = 15;

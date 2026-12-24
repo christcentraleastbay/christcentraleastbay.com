@@ -23,12 +23,8 @@
 // The one graphic that is left out without failing anything is one that
 // mentions the excluded name: that is a rule, not a failure.
 //
-// THE REBUILD WORKER DEPENDS ON THIS FILE (workers/monthly-rebuild/). Every
-// hour it picks the newest email and looks for that email's link in the live
-// home page. So `newest.href` must be on every page that is built (see
-// LatestAnnouncements.astro).
 // Which emails count, and their order, is decided by churchEmails() in
-// feed-rules.ts, which the Worker uses too.
+// feed-rules.ts.
 //
 // The imports have their extensions written out so that Node can load this
 // file as it is for the tests (test/announcements.test.mjs).

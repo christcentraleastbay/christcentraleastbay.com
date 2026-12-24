@@ -60,7 +60,7 @@ const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
 /**
  * The feed's sermon recordings as the pages show them, newest service first.
  * Which videos count, and their order, is decided by sermonRecordings() in
- * feed-rules.ts, which the rebuild Worker uses too.
+ * feed-rules.ts.
  */
 export function sermonsInFeed(xml: string, now = new Date()): Sermon[] {
   return sermonRecordings(xml, now).map(({ videoId, date, sermonTitle }) => {

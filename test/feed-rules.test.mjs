@@ -1,11 +1,6 @@
-// Tests for what the site's build and the rebuild Worker share: the feed
-// rules (src/data/feed-rules.ts) and the reader and decoder under them
-// (src/data/xml.ts). No dependencies and no network: run `npm test` in the
-// repository root.
-//
-// The rules for choosing the newest sermon and announcement are tested
-// through the Worker (workers/monthly-rebuild/test/rebuild.test.js), which
-// calls the same functions. This file covers what those tests do not.
+// Tests for the feed rules (src/data/feed-rules.ts) and the reader and
+// decoder under them (src/data/xml.ts). No dependencies and no network: run
+// `npm test` in the repository root.
 //
 // This file is not part of the site's build.
 
@@ -339,27 +334,223 @@ describe('sermon titles', () => {
 });
 
 describe('one copy of the rules', () => {
-  // The site and the Worker once each had their own copy, kept alike by hand.
-  test('the site’s readers and the Worker take the rules and the addresses from feed-rules.ts', () => {
-    const worker = source('../workers/monthly-rebuild/src/content-check.js');
+  test('the site’s readers take the rules and the addresses from feed-rules.ts', () => {
     const sermons = source('../src/data/sermons.ts');
     const announcements = source('../src/data/announcements.ts');
-    for (const file of [worker, sermons, announcements]) {
-      assert.match(file, /from ["'][./]*(src\/data\/)?feed-rules\.ts["']/);
+    for (const file of [sermons, announcements]) {
+      assert.match(file, /from ["']\.\/feed-rules\.ts["']/);
       // No address, id or title pattern of its own.
       assert.doesNotMatch(file, /campaign-archive\.com|feeds\/videos\.xml|Sunday Service\/|mailchi\\\.mp/);
     }
-    assert.match(worker, /sermonRecordings\(/);
     assert.match(sermons, /sermonRecordings\(/);
-    assert.match(worker, /churchEmails\(/);
     assert.match(announcements, /churchEmails\(/);
   });
 
   test('nothing but xml.ts decodes character references', () => {
-    for (const path of ['../src/data/newsletter.ts', '../workers/monthly-rebuild/src/content-check.js']) {
-      const file = source(path);
-      assert.match(file, /import \{[^}]*\bdecodeEntities\b[^}]*\} from ["'][./]*(src\/data\/)?xml\.ts["']/);
-      assert.doesNotMatch(file, /fromCodePoint|&#x|\['amp'|\["amp"/);
-    }
+    const file = source('../src/data/newsletter.ts');
+    assert.match(file, /import \{[^}]*\bdecodeEntities\b[^}]*\} from ["']\.\/xml\.ts["']/);
+    assert.doesNotMatch(file, /fromCodePoint|&#x|\['amp'|\["amp"/);
   });
 });
+
+// --- Which sermon and which email are the newest ---
+//
+// What the home page shows as the latest of each. Written against whole feeds,
+// in the order and with the mistakes a feed can have.
+
+const NOW = Date.UTC(2026, 11, 16, 20, 37);
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+const OLD_VIDEO = 'aaaaaaaaaaa';
+const NEW_VIDEO = 'bbbbbbbbb-_';
+const OLD_LINK = 'https://mailchi.mp/abc123/newsletter-1';
+const NEW_LINK = 'https://mailchi.mp/abc123/newsletter-2';
+
+// --- Fixtures ---
+
+function entry({ id, title, published = NOW - 10 * DAY, description = '' }) {
+  return `<entry>
+  <id>yt:video:${id}</id>
+  <yt:videoId>${id}</yt:videoId>
+  <title>${title}</title>
+  <published>${new Date(published).toISOString()}</published>
+  <media:group>
+   <media:title>${title}</media:title>
+   <media:description>${description}</media:description>
+  </media:group>
+ </entry>`;
+}
+
+function sermonFeed(...entries) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<feed><title>Channel</title>${entries.map(entry).join('\n')}</feed>`;
+}
+
+function item({ link, title = 'Weekly Newsletter', published = NOW - 10 * DAY, description = '<p>Hello</p>' }) {
+  const pubDate = typeof published === 'string' ? published : new Date(published).toUTCString();
+  return `<item>
+  <title>${title}</title>
+  <link>${link}</link>
+  <description><![CDATA[${description}]]></description>
+  <pubDate>${pubDate}</pubDate>
+ </item>`;
+}
+
+function announcementFeed(...items) {
+  return `<?xml version="1.0"?><rss><channel><title>Archive</title>
+<link>https://example.com/archive</link>${items.map(item).join('\n')}</channel></rss>`;
+}
+
+const OLD_SERMON = { id: OLD_VIDEO, title: '2026-12-06 Sunday Service', published: NOW - 9 * DAY };
+
+/** The sermon the site shows as its latest, or null if the feed has none. */
+const newestSermon = (xml, now) => sermonRecordings(xml, now)[0] ?? null;
+/** The church email the site shows as its newest, as its link and the moment it was sent, or null. */
+function newestAnnouncement(xml) {
+  const [newest] = churchEmails(xml);
+  return newest ? { href: newest.href, published: newest.date.getTime() } : null;
+}
+
+describe('the latest sermon', () => {
+  const now = new Date(NOW);
+  const pick = (...entries) => newestSermon(sermonFeed(...entries), now);
+
+  test('the newest service date wins, not the newest upload', () => {
+    const sermon = pick(
+      { id: OLD_VIDEO, title: '2026-11-29 Sunday Service', published: NOW - HOUR },
+      { id: NEW_VIDEO, title: '2026-12-13 Sunday Service', published: NOW - 3 * DAY },
+    );
+    assert.deepEqual(sermon, { videoId: NEW_VIDEO, date: '2026-12-13', sermonTitle: '', published: NOW - 3 * DAY });
+  });
+
+  test('two recordings of one service: the later upload wins', () => {
+    const sermon = pick(
+      { id: NEW_VIDEO, title: '2026-12-13 Sunday Service (fixed audio)', published: NOW - DAY },
+      { id: OLD_VIDEO, title: '2026-12-13 Sunday Service', published: NOW - 3 * DAY },
+    );
+    assert.equal(sermon.videoId, NEW_VIDEO);
+  });
+
+  describe('titles with the sermon’s title after a |', () => {
+    const ADVENT = 'Advent - Sent to bring us home';
+
+    test('such a recording is picked like any other, with its date, video ID and sermon title', () => {
+      const sermon = pick(
+        { id: OLD_VIDEO, title: '2026-12-06 Sunday Service | Advent - Promised long ago', published: NOW - 9 * DAY },
+        { id: NEW_VIDEO, title: `2026-12-13 Sunday Service | ${ADVENT}`, published: NOW - 2 * DAY },
+      );
+      assert.deepEqual(sermon, { videoId: NEW_VIDEO, date: '2026-12-13', sermonTitle: ADVENT, published: NOW - 2 * DAY });
+    });
+
+    test('old and new titles together: the newest service date wins, whichever way it is titled', () => {
+      // The channel as it will be while the older weeks keep their titles.
+      const titled = pick(
+        { id: 'ccccccccccc', title: '2026-11-29 Sunday Service', published: NOW - 16 * DAY },
+        { id: NEW_VIDEO, title: `2026-12-13 Sunday Service | ${ADVENT}`, published: NOW - 2 * DAY },
+        { id: 'ddddddddddd', title: '2026-12-13 Christmas Presentation', published: NOW - HOUR },
+        OLD_SERMON,
+      );
+      assert.equal(titled.videoId, NEW_VIDEO);
+      assert.equal(titled.sermonTitle, ADVENT);
+
+      // And the other way round: an older week was given its title, the newest has none yet.
+      const untitled = pick(
+        { id: OLD_VIDEO, title: '2026-12-06 Sunday Service | Advent - Promised long ago', published: NOW - HOUR },
+        { id: NEW_VIDEO, title: '2026-12-13 Sunday Service', published: NOW - 2 * DAY },
+      );
+      assert.deepEqual(untitled, { videoId: NEW_VIDEO, date: '2026-12-13', sermonTitle: '', published: NOW - 2 * DAY });
+    });
+
+    test('two recordings of one service, titled differently: the later upload still wins', () => {
+      const reupload = pick(
+        { id: OLD_VIDEO, title: '2026-12-13 Sunday Service', published: NOW - 3 * DAY },
+        { id: NEW_VIDEO, title: `2026-12-13 Sunday Service | ${ADVENT}`, published: NOW - DAY },
+      );
+      assert.equal(reupload.videoId, NEW_VIDEO);
+      const earlierIsTitled = pick(
+        { id: OLD_VIDEO, title: `2026-12-13 Sunday Service | ${ADVENT}`, published: NOW - 3 * DAY },
+        { id: NEW_VIDEO, title: '2026-12-13 Sunday Service (fixed audio)', published: NOW - DAY },
+      );
+      assert.equal(earlierIsTitled.videoId, NEW_VIDEO);
+      assert.equal(earlierIsTitled.sermonTitle, '');
+    });
+
+    test('the date, video ID and tomorrow checks apply to them too', () => {
+      assert.equal(pick({ id: NEW_VIDEO, title: `2026-12-17 Sunday Service | ${ADVENT}` }).videoId, NEW_VIDEO);
+      assert.equal(pick({ id: NEW_VIDEO, title: `2026-12-18 Sunday Service | ${ADVENT}` }), null);
+      assert.equal(pick({ id: NEW_VIDEO, title: `2026-02-30 Sunday Service | ${ADVENT}` }), null);
+      assert.equal(pick({ id: 'short', title: `2026-12-13 Sunday Service | ${ADVENT}` }), null);
+      assert.equal(pick({ id: NEW_VIDEO, title: `2027-12-12 Sunday Service | ${ADVENT}` }, OLD_SERMON).videoId, OLD_VIDEO);
+    });
+
+    test('an & in the sermon’s title, written as the feed writes it, does not get in the way', () => {
+      const sermon = pick({ id: NEW_VIDEO, title: '2026-12-13 Sunday Service | Grace &amp; Truth | Part 2' }, OLD_SERMON);
+      assert.equal(sermon.videoId, NEW_VIDEO);
+      assert.equal(sermon.sermonTitle, 'Grace & Truth | Part 2');
+    });
+  });
+
+  test('the title match ignores case and needs the date first', () => {
+    assert.equal(pick({ id: NEW_VIDEO, title: '2026-12-13 sunday service' }).videoId, NEW_VIDEO);
+    assert.equal(pick({ id: NEW_VIDEO, title: 'Recording: 2026-12-13 Sunday Service' }), null);
+    assert.equal(pick({ id: NEW_VIDEO, title: '2026-12-13 Christmas Concert' }), null);
+  });
+
+  test('a video ID that is not 11 letters, digits, _ or - is skipped', () => {
+    assert.equal(pick({ id: 'short', title: '2026-12-13 Sunday Service' }), null);
+    assert.equal(pick({ id: 'aaaa/aaaaaa', title: '2026-12-13 Sunday Service' }), null);
+  });
+
+  test('a date that does not exist is skipped', () => {
+    assert.equal(pick({ id: NEW_VIDEO, title: '2026-02-30 Sunday Service' }), null);
+    assert.equal(pick({ id: NEW_VIDEO, title: '2026-13-01 Sunday Service' }), null);
+  });
+
+  test('a date later than tomorrow in Pacific time is skipped', () => {
+    // NOW is December 16 in Pacific time, so December 17 is allowed and December 18 is not.
+    assert.equal(pick({ id: NEW_VIDEO, title: '2026-12-17 Sunday Service' }).videoId, NEW_VIDEO);
+    assert.equal(pick({ id: NEW_VIDEO, title: '2026-12-18 Sunday Service' }), null);
+    assert.equal(pick({ id: NEW_VIDEO, title: '2027-12-13 Sunday Service' }, OLD_SERMON).videoId, OLD_VIDEO);
+  });
+
+  test('tomorrow is counted in Pacific time, not UTC', () => {
+    // 05:00 UTC on December 17 is still 9 PM on December 16 in the Bay Area.
+    const evening = new Date(Date.UTC(2026, 11, 17, 5));
+    const feed = sermonFeed({ id: NEW_VIDEO, title: '2026-12-18 Sunday Service' });
+    assert.equal(newestSermon(feed, evening), null);
+  });
+});
+
+describe('the newest church email', () => {
+  const pick = (...items) => newestAnnouncement(announcementFeed(...items));
+
+  test('the newest by date wins, whatever the order in the feed', () => {
+    const announcement = pick(
+      { link: OLD_LINK, published: NOW - 7 * DAY },
+      { link: NEW_LINK, published: 'Wed, 16 Dec 2026 19:48:32 +0000' },
+      { link: 'https://mailchi.mp/abc123/newsletter-0', published: NOW - 14 * DAY },
+    );
+    assert.deepEqual(announcement, { href: NEW_LINK, published: Date.UTC(2026, 11, 16, 19, 48, 32) });
+  });
+
+  test('only https links to mailchi.mp count', () => {
+    assert.equal(pick({ link: 'https://example.com/newsletter' }), null);
+    assert.equal(pick({ link: 'http://mailchi.mp/abc123/newsletter' }), null);
+    assert.equal(pick({ link: 'https://notmailchi.mp/abc123/newsletter' }), null);
+    assert.equal(pick({ link: 'not a link' }), null);
+    assert.equal(pick({ link: 'https://eepurl.mailchi.mp/x' }).href, 'https://eepurl.mailchi.mp/x');
+  });
+
+  test('an item with no title or no readable date is skipped', () => {
+    assert.equal(pick({ link: NEW_LINK, title: '' }), null);
+    assert.equal(pick({ link: NEW_LINK, published: 'someday' }), null);
+  });
+
+  test('tags inside the email’s own HTML are not read as the item’s', () => {
+    const description = `<title>Inner</title><link>https://mailchi.mp/inner/page</link><pubDate>${new Date(NOW).toUTCString()}</pubDate>`;
+    const feed = `<rss><channel><item><description>${description}</description><title>Outer</title><link>${OLD_LINK}</link><pubDate>${new Date(NOW - DAY).toUTCString()}</pubDate></item></channel></rss>`;
+    assert.deepEqual(newestAnnouncement(feed), { href: OLD_LINK, published: NOW - DAY });
+  });
+});
+

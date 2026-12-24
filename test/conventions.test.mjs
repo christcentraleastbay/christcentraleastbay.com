@@ -50,36 +50,6 @@ describe('leadership lists', () => {
   }
 });
 
-describe('what the rebuild Worker bundles', () => {
-  // wrangler bundles these into the Worker, and Node loads them as they are
-  // for the tests. Neither has a build step or node_modules behind it.
-  const SHARED = ['src/data/feed-rules.ts', 'src/data/xml.ts', 'src/data/excluded-name.mjs'];
-
-  for (const file of SHARED) {
-    test(`${file} imports only the other shared files, by their full names`, () => {
-      const code = source(file);
-      for (const [, specifier] of code.matchAll(/\b(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]/g)) {
-        const target = path.posix.join(path.posix.dirname(file), specifier);
-        assert.ok(
-          specifier.startsWith('.') && SHARED.includes(target),
-          `${file} imports "${specifier}". It may import only ${SHARED.join(', ')}, with the file extension written out: the Worker bundles it and has no packages.`,
-        );
-      }
-      assert.doesNotMatch(code, /\bimport\s*\(/, `${file} has a dynamic import.`);
-    });
-
-    test(`${file} uses nothing only a build has`, () => {
-      // Comments may name these; code may not.
-      const code = source(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-      assert.doesNotMatch(
-        code,
-        /\bprocess\.|\bimport\.meta\.env\b|\bBuffer\b|\brequire\s*\(|\bAstro\b/,
-        `${file} is also run in the rebuild Worker, which has no process, file system or Astro.`,
-      );
-    });
-  }
-});
-
 describe('a change to the Sunday schedule', () => {
   // A page built before the change shows the old times as text for search engines until it is rebuilt.
   test('has a cron trigger in the rebuild Worker that rebuilds the site that morning', () => {
