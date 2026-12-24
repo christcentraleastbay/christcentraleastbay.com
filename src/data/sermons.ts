@@ -40,6 +40,8 @@ export interface Sermon {
   embedUrl: string;
   /** 480×360 thumbnail, which YouTube makes for every video; a 16:9 video is letterboxed in it. */
   thumbnailUrl: string;
+  /** 1280×720 thumbnail, which YouTube makes for most videos but not all. Where there is none, this address answers with a 120×90 placeholder. */
+  largeThumbnailUrl: string;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -74,6 +76,7 @@ export function sermonsInFeed(xml: string, now = new Date()): Sermon[] {
       watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
       embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
       thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      largeThumbnailUrl: `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
     };
   });
 }

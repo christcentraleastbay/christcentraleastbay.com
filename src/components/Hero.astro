@@ -3,11 +3,12 @@
  * Home page hero: the welcome and the Sunday facts side by side, then the
  * congregation photo at full width and its natural 2:1 shape.
  */
-import { Image, getImage } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import congregation from '../assets/congregation.webp';
 import { site, service, schedule, visitHref } from '../data/site';
 import ExternalLink from './ExternalLink.astro';
 import Icon from './Icon.astro';
+import Photo from './Photo.astro';
 import Rings from './Rings.astro';
 
 const congregationLarge = await getImage({ src: congregation, width: 2800, format: 'webp', quality: 85 });
@@ -105,23 +106,15 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
         class="relative block overflow-hidden rounded-[2rem] shadow-xl shadow-stone-900/15"
       >
         {/*
-          Shown at most 1104 CSS px wide (the max-w-6xl column less its padding), so the
-          widest file is twice that for high-density screens; `width` is the 1x fallback.
-          It is near the top of the page and the largest thing on it, so it loads eagerly
-          and ahead of the page's other images (fetchpriority). The link's name is the alt
-          text followed by the hidden "(view larger)".
+          Near the top of the page and the largest thing on it, so it loads eagerly and
+          ahead of the page's other images. The link's name is the alt text followed by
+          the hidden "(view larger)".
         */}
-        <Image
+        <Photo
           src={congregation}
           alt="The Christ Central East Bay congregation gathered together in the sanctuary, with children seated in front."
-          width={1104}
           widths={[480, 640, 960, 1104, 1440, 1920, 2208]}
-          sizes="(min-width: 1152px) 1104px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
-          format="webp"
-          quality={85}
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
+          eager
           class="block h-auto w-full"
         />{' '}
         <span class="sr-only">(view larger)</span>

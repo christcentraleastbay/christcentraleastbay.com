@@ -37,6 +37,7 @@ describe('how a sermon recording is shown', () => {
       watchUrl: 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
       embedUrl: 'https://www.youtube-nocookie.com/embed/aaaaaaaaaaa',
       thumbnailUrl: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg',
+      largeThumbnailUrl: 'https://i.ytimg.com/vi/aaaaaaaaaaa/maxresdefault.jpg',
     });
   });
 

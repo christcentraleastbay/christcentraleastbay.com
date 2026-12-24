@@ -1,8 +1,8 @@
 ---
-import { Image } from 'astro:assets';
 import staffPhoto from '../assets/staff-leadership.webp';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import Photo from '../components/Photo.astro';
 import Section from '../components/Section.astro';
 import Card from '../components/Card.astro';
 import CTA from '../components/CTA.astro';
@@ -77,22 +77,11 @@ import { mission, values, staff, links, classes, contact, origin, storyBeliefs, 
   <Section id="leadership" eyebrow="Leadership" heading="Meet the Staff">
     <figure class="relative mt-10">
       <div aria-hidden="true" class="absolute inset-0 -rotate-1 rounded-[2rem] bg-linear-to-r from-accent-300 via-accent-400 to-accent-500"></div>
-      {/*
-        Shown at most 1104 CSS px wide (the max-w-6xl column less its padding), like the home
-        page's photo. The prepared photo is 1680 px wide, so that is the widest file: a
-        high-density desktop screen gets it as it did before, and smaller screens get a file
-        near their own size. Nothing is cropped; `width` is the 1x fallback.
-      */}
-      <Image
+      {/* The prepared photo is 1680 px wide, so that is the widest file. */}
+      <Photo
         src={staffPhoto}
         alt="Christ Central East Bay staff and leadership"
-        width={1104}
         widths={[480, 640, 960, 1104, 1440, 1680]}
-        sizes="(min-width: 1152px) 1104px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
-        format="webp"
-        quality={85}
-        loading="lazy"
-        decoding="async"
         class="relative h-auto w-full rounded-[2rem] shadow-xl shadow-stone-900/15"
       />
     </figure>

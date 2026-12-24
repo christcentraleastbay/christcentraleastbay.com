@@ -45,6 +45,26 @@ const shareImage = new URL(shareImagePath, origin);
 const scheduleSwitchScript =
   schedule.upcoming &&
   `try{let p={};new Intl.DateTimeFormat("en-US",{timeZone:${JSON.stringify(service.timeZone)},year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});if(p.year+"-"+p.month+"-"+p.day>=${JSON.stringify(schedule.upcoming.from)})document.documentElement.setAttribute("data-schedule","after")}catch(e){}`;
+
+// Browsers that read speculation rules (Chrome and Edge) load a page of the site in the
+// background once a visitor rests the pointer on a link to it or starts to press it, so the
+// page is there the moment they let go. Others ignore the block. Left out: /give, which is a
+// redirect to another website, and files, which are not pages.
+const speculationRules = {
+  prerender: [
+    {
+      where: {
+        and: [
+          { href_matches: '/*' },
+          { not: { href_matches: '/give*' } },
+          { not: { href_matches: '/_astro/*' } },
+          { not: { href_matches: '/*.ics' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+};
 ---
 
 <html lang="en">
@@ -87,6 +107,7 @@ const scheduleSwitchScript =
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/images/cceb-logo-mark.png" />
     <JsonLd />
+    <script is:inline type="speculationrules" set:html={JSON.stringify(speculationRules)} />
   </head>
   <body class="flex min-h-screen flex-col">
     <a

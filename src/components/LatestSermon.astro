@@ -9,7 +9,9 @@
  * breaks instead of running out of it, and it is written with {…} only,
  * which Astro escapes.
  *
- * The markup alone loads only YouTube's thumbnail image. The play control is
+ * The markup alone loads only YouTube's 480 px thumbnail, which every video
+ * has. Where the card is drawn larger than that, the script below swaps in
+ * the 1280 px one once it has checked the video has it. The play control is
  * a link to the video on YouTube, so it works without JavaScript: like every
  * link to another website it opens in a new tab, and its name says so. The
  * script below upgrades it to swap in the privacy-enhanced
@@ -43,6 +45,7 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
     class="relative mt-5 aspect-video"
     data-sermon-player
     data-embed-url={sermon.embedUrl}
+    data-large-thumbnail={sermon.largeThumbnailUrl}
     data-title={name}
   >
     {/* A link, so it still plays the video (on YouTube, in a new tab, like the link below) without JavaScript. Its aria-label is its whole name, so the label says where it opens; the script below renames it "Play …". The frame is on the link itself, so its focus outline is not clipped. */}
@@ -86,6 +89,20 @@ const name = `${sermon.title}, ${sermon.shortDateLabel}`;
   document.querySelectorAll('[data-sermon-player]').forEach(function (player) {
     var link = player.querySelector('a');
     if (!link) return;
+    // The thumbnail in the markup is 480 px wide. Where it is drawn with more device pixels than that,
+    // fetch the 1280 px one and show it if the video has one: what answers in its place is 120 px wide.
+    var thumbnail = link.querySelector('img');
+    function sharpen() {
+      if (thumbnail.clientWidth * (window.devicePixelRatio || 1) <= 480) return;
+      var large = new Image();
+      large.onload = function () {
+        if (large.naturalWidth >= 1280) thumbnail.src = large.src;
+      };
+      large.src = player.getAttribute('data-large-thumbnail');
+    }
+    if (thumbnail.complete) sharpen();
+    else thumbnail.addEventListener('load', sharpen, { once: true });
+
     // From here on a plain click plays the video in place, so the link's name no longer says "opens in new tab".
     link.setAttribute('aria-label', 'Play ' + player.getAttribute('data-title'));
     link.addEventListener('click', function (event) {
