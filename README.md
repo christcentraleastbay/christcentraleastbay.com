@@ -10,6 +10,7 @@ code cannot say.
 npm ci                           # Node 24, see .nvmrc
 npm run dev
 npm test                         # no network
+npm run typecheck
 npm run build && npm run check   # reads the YouTube and Mailchimp feeds
 ```
 

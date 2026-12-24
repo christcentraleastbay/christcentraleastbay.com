@@ -4,5 +4,6 @@ The conventions that can be checked are checks, and their failure messages say w
 
 ```bash
 npm test
+npm run typecheck
 npm run build && npm run check
 ```

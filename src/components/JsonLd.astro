@@ -5,12 +5,16 @@
  * and hours) and list the upcoming Sunday services as events on the Visit page.
  * All values come from src/data/site.ts; nothing is hardcoded here.
  */
+import { getImage } from 'astro:assets';
+import staffPhoto from '../assets/staff-leadership.webp';
 import { site, service, contact, links, schedule, servicesOn, visitHref } from '../data/site';
 
 const origin = Astro.site ?? new URL(Astro.url.origin);
 const absolute = (path: string) => new URL(path, origin).href;
 const churchId = absolute('/#church');
 const organizationId = absolute('/#organization');
+// The About page's photo, as a JPEG: several readers of structured data do not accept WebP.
+const photo = absolute((await getImage({ src: staffPhoto, width: 1200, format: 'jpeg' })).src);
 
 /**
  * "YYYY-MM-DD" for the next `count` Sundays, counted from the build date
@@ -40,7 +44,7 @@ const church = {
       '@id': churchId,
       name: site.name,
       url: absolute('/'),
-      image: absolute('/images/staff-leadership.jpg'),
+      image: photo,
       description: site.description,
       address: { '@type': 'PostalAddress', ...service.postalAddress },
       geo: { '@type': 'GeoCoordinates', ...service.geo },
@@ -62,7 +66,7 @@ const church = {
       alternateName: site.shortName,
       url: absolute('/'),
       logo: absolute('/images/cceb-logo-mark.png'),
-      image: absolute('/images/staff-leadership.jpg'),
+      image: photo,
       description: site.description,
       email: contact.email,
       address: { '@type': 'PostalAddress', ...service.postalAddress },
@@ -75,12 +79,13 @@ const church = {
       },
     },
     // Google needs a startDate on every Event and doesn't read eventSchedule,
-    // so the Visit page lists the next few Sundays, counted from the build.
+    // so the Visit page lists the next six Sundays, counted from the build.
+    // The site is rebuilt at least once a week, so that is always enough.
     // Times have no UTC offset, so Google reads them in the location's time
     // zone (Pacific, daylight saving included).
     // A Sunday with more than one service gets one Event per service.
     ...(Astro.url.pathname === visitHref
-      ? upcomingSundays(12).flatMap((date) =>
+      ? upcomingSundays(6).flatMap((date) =>
           servicesOn(date).map((s, _, all) => ({ date, ...s, multi: all.length > 1 })),
         )
       : []
@@ -94,7 +99,7 @@ const church = {
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       eventStatus: 'https://schema.org/EventScheduled',
       isAccessibleForFree: true,
-      image: absolute('/images/staff-leadership.jpg'),
+      image: photo,
       location: {
         '@type': 'Church',
         '@id': churchId,

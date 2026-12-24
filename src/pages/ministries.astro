@@ -31,7 +31,7 @@ import { clips, ministries, links, contact } from '../data/site';
       {
         ministries.map((m) => (
           <div id={m.id} class="grid scroll-mt-24">
-            <Card title={m.name} headingLevel="h3" subtitle={'fullName' in m ? m.fullName : undefined}>
+            <Card title={m.name} subtitle={'fullName' in m ? m.fullName : undefined}>
               <Icon slot="icon" name={m.icon} class="h-5 w-5" />
               <p>{m.blurb}</p>
               {

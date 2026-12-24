@@ -265,7 +265,7 @@ export const origin = {
   presbytery: 'and the North America Presbytery West (KAPC).',
 } as const;
 /** The origin as one sentence, and the shorter one that names only the parent church. */
-export const storyOrigin = `${origin.lead} ${origin.parentChurch} ${origin.parentChurchSuffix} ${origin.presbytery}`;
+const storyOrigin = `${origin.lead} ${origin.parentChurch} ${origin.parentChurchSuffix} ${origin.presbytery}`;
 export const storyOriginShort = `${origin.lead} ${origin.parentChurch} ${origin.parentChurchSuffix}.`;
 /** The second sentence of `story`, which the About page shows on its own. */
 export const storyBeliefs =
