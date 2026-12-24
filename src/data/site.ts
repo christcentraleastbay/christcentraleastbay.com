@@ -370,7 +370,6 @@ export const clips = {
   worship: { base: '/media/worship', label: 'Sunday worship' },
   refreshments: { base: '/media/refreshments', label: 'Refreshments before and after service' },
   community: { base: '/media/community', label: 'Community groups and fellowship' },
-  preaching: { base: '/media/preaching', label: 'Preaching at Christ Central East Bay' },
 } as const;
 
 /**

@@ -5,9 +5,8 @@ import Section from '../components/Section.astro';
 import CTA from '../components/CTA.astro';
 import ExternalLink from '../components/ExternalLink.astro';
 import Icon from '../components/Icon.astro';
-import Video from '../components/Video.astro';
 import LatestSermon from '../components/LatestSermon.astro';
-import { clips, contact } from '../data/site';
+import { contact } from '../data/site';
 import { getRecentSermons, SERMON_PLAYLIST_URL } from '../data/sermons';
 
 // Read from the YouTube playlist feed at build time. Never empty: a build without the feed fails (see src/data/sermons.ts).
@@ -28,18 +27,9 @@ const [latest, ...earlier] = await getRecentSermons();
     </p>
   </PageHeader>
 
-  {/* The preaching clip in the sermon card's place is left from when a build went on without the feed. */}
   <Section tinted>
     <div class="mx-auto max-w-4xl">
-      {
-        latest ? (
-          <LatestSermon sermon={latest} headingLevel="h2" />
-        ) : (
-          <div class="media-frame aspect-video">
-            <Video {...clips.preaching} />
-          </div>
-        )
-      }
+      <LatestSermon sermon={latest} headingLevel="h2" />
     </div>
   </Section>
 

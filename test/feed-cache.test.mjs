@@ -360,7 +360,7 @@ describe('a build while a feed is down', () => {
     test(`${name}: the build fails, whatever an earlier build saved`, async () => {
       answerEach({ [SERMON_FEED_URL]: { body: SERMONS }, [ANNOUNCEMENT_FEED_URL]: { body: EMAILS } });
       assert.equal((await readSermons(readFeed)).length, 1);
-      assert.equal((await readAnnouncements({ readFeed, prepare })).recent.length, 1);
+      assert.equal((await readAnnouncements({ readFeed, prepare })).newest.href, 'https://mailchi.mp/example/dec-9');
       assert.equal((await cacheFiles()).length, 4);
 
       Object.assign(process.env, env);
@@ -378,7 +378,7 @@ describe('a build while a feed is down', () => {
       Object.assign(process.env, env);
       answerEach({ [SERMON_FEED_URL]: DOWN, [ANNOUNCEMENT_FEED_URL]: { body: EMAILS } });
       await assert.rejects(readSermons(readFeed), /YouTube playlist feed could not be read/);
-      assert.equal((await readAnnouncements({ readFeed, prepare })).recent[0].href, 'https://mailchi.mp/example/dec-9');
+      assert.equal((await readAnnouncements({ readFeed, prepare })).newest.href, 'https://mailchi.mp/example/dec-9');
     });
   }
 
@@ -414,7 +414,7 @@ describe('a build while a feed is down', () => {
     answerEach({ [SERMON_FEED_URL]: DOWN, [ANNOUNCEMENT_FEED_URL]: DOWN });
     warnings.length = 0;
     assert.deepEqual((await readSermons(readFeed)).map((sermon) => sermon.date), ['2026-12-06']);
-    assert.equal((await readAnnouncements({ readFeed, prepare })).recent[0].href, 'https://mailchi.mp/example/dec-9');
+    assert.equal((await readAnnouncements({ readFeed, prepare })).newest.href, 'https://mailchi.mp/example/dec-9');
     assert.equal(warnings.filter((warning) => /using the copy read less than a minute ago/.test(warning)).length, 2);
   });
 

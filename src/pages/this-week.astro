@@ -12,7 +12,7 @@ import { MAILCHIMP_AUDIENCE_ID, MAILCHIMP_USER_ID } from '../data/feed-rules.ts'
 import { getAnnouncements } from '../data/announcements';
 import { getLatestSermon } from '../data/sermons';
 
-// Both are read from their feeds at build time; neither read ever throws.
+// Both are read from their feeds at build time. A build without either fails (see src/data/).
 const [announcements, latestSermon] = await Promise.all([getAnnouncements(), getLatestSermon()]);
 ---
 
@@ -47,7 +47,7 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
         <h2 class="mt-2 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl dark:text-stone-50">
           Latest announcements
         </h2>
-        <LatestAnnouncements announcements={announcements} columnWidth={634} bleed="-mx-5 sm:-mx-7" listLimit={6} />
+        <LatestAnnouncements announcements={announcements} columnWidth={634} bleed="-mx-5 sm:-mx-7" />
       </div>
 
       {/* This Sunday's songs — the church's Spotify playlist; the worship team keeps the coming Sunday's four songs at the top. The player grows to match the card beside it. */}
@@ -72,7 +72,7 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
           <span>
             <span class="block font-display text-lg font-semibold text-stone-900 dark:text-stone-50">Latest sermon</span>
             <span class="block text-sm text-stone-600 dark:text-stone-400">
-              {latestSermon ? <time datetime={latestSermon.date}>{latestSermon.dateLabel}</time> : 'Watch or listen anytime'}
+              <time datetime={latestSermon.date}>{latestSermon.dateLabel}</time>
             </span>
           </span>
         </a>

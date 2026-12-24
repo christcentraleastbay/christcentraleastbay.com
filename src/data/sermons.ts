@@ -115,11 +115,7 @@ export function getRecentSermons(): Promise<Sermon[]> {
   return (sermons ??= readSermons());
 }
 
-/**
- * The most recent sermon recording. Rejects as getRecentSermons does. A build
- * no longer gets null here; the type and the pages' preaching clip in the
- * card's place are left from when a build went on without the feed.
- */
-export async function getLatestSermon(): Promise<Sermon | null> {
-  return (await getRecentSermons())[0] ?? null;
+/** The most recent sermon recording. Rejects as getRecentSermons does. */
+export async function getLatestSermon(): Promise<Sermon> {
+  return (await getRecentSermons())[0];
 }

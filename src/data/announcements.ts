@@ -25,7 +25,7 @@
 //
 // THE REBUILD WORKER DEPENDS ON THIS FILE (workers/monthly-rebuild/). Every
 // hour it picks the newest email and looks for that email's link in the live
-// home page. So `recent[0].href` must be on every page that is built (see
+// home page. So `newest.href` must be on every page that is built (see
 // LatestAnnouncements.astro).
 // Which emails count, and their order, is decided by churchEmails() in
 // feed-rules.ts, which the Worker uses too.
@@ -41,9 +41,6 @@ import { service } from './site.ts';
 import { text } from './xml.ts';
 
 export { ANNOUNCEMENTS_ARCHIVE_URL } from './feed-rules.ts';
-
-/** How many emails are kept, newest first. The pages show `recent[0]`. The rest are for the list in LatestAnnouncements.astro, which no build reaches while a build without graphics fails. */
-const RECENT_LIMIT = 6;
 
 export interface Announcement {
   title: string;
@@ -67,9 +64,9 @@ export interface AnnouncementGraphic {
 }
 
 export interface Announcements {
-  /** The most recent emails, newest first, and never empty: a build with none fails (see readAnnouncements). */
-  recent: Announcement[];
-  /** The announcement graphics in `recent[0]`, all of them (but see the excluded name), and never empty: a build without them fails (see readAnnouncements). */
+  /** The newest church email. There always is one: a build with none fails (see readAnnouncements). */
+  newest: Announcement;
+  /** The announcement graphics in `newest`, all of them (but see the excluded name), and never empty: a build without them fails (see readAnnouncements). */
   graphics: AnnouncementGraphic[];
 }
 
@@ -181,8 +178,8 @@ async function loadGraphics(newest: ChurchEmail, dateLabel: string, { readFeed =
  * Reads the feed, and the newest email's graphics. Rejects, which fails the
  * build, if the feed cannot be read or has no church email in it, and also if
  * the newest email has no announcement graphics or any one of them cannot be
- * downloaded or prepared (see loadGraphics). It never resolves with an empty
- * `recent` or an empty `graphics`. `readers` is for the tests.
+ * downloaded or prepared (see loadGraphics). It never resolves without a
+ * newest email or with an empty `graphics`. `readers` is for the tests.
  */
 export async function readAnnouncements(readers: Readers = {}): Promise<Announcements & { files: Map<string, Buffer> }> {
   const { readFeed = fetchFeed } = readers;
@@ -202,21 +199,22 @@ export async function readAnnouncements(readers: Readers = {}): Promise<Announce
     );
   }
 
-  const recent = items.slice(0, RECENT_LIMIT).map(({ title, href, date }) => ({
+  const { title, href, date } = items[0];
+  const newest = {
     title: title === 'Christ Central East Bay Weekly Newsletter!' ? 'Weekly Newsletter' : title,
     href,
     datetime: date.toISOString(),
     dateLabel: dateFormatter.format(date),
-  }));
+  };
   // Not caught: a failure here fails the build, as the feed's does.
-  return { recent, ...(await loadGraphics(items[0], recent[0].dateLabel, readers)) };
+  return { newest, ...(await loadGraphics(items[0], newest.dateLabel, readers)) };
 }
 
 // Read once per build, however many pages ask: the home page, the This Week page and the route
 // that publishes the image files share the result, so every page shows the same announcements.
 let loaded: ReturnType<typeof readAnnouncements> | undefined;
 
-/** The recent emails and the newest one's graphics. Rejects, which fails the build, if the feed or any of the graphics is unavailable (see readAnnouncements). */
+/** The newest email and its graphics. Rejects, which fails the build, if the feed or any of the graphics is unavailable (see readAnnouncements). */
 export function getAnnouncements(): Promise<Announcements> {
   return (loaded ??= readAnnouncements());
 }
