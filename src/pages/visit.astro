@@ -8,12 +8,13 @@ import Icon from '../components/Icon.astro';
 import Video from '../components/Video.astro';
 import VisitMap from '../components/VisitMap.astro';
 import SisterChurchNote from '../components/SisterChurchNote.astro';
-import { site, service, schedule, contact, ministries, sundayMoments } from '../data/site';
+import { service, schedule, contact, ministries, sundayMoments, comingSunday } from '../data/site';
 
 const kidsMinistry = ministries.find((m) => m.id === 'kids');
 ---
 
 <BaseLayout
+  card="visit"
   title="Plan Your Visit"
   description="Planning your first visit to Christ Central East Bay? Here's everything you need to know — service times, location, parking, transit, accessibility, and kids check-in."
 >
@@ -144,6 +145,19 @@ const kidsMinistry = ministries.find((m) => m.id === 'kids');
           <ExternalLink href={service.mapsUrl} class="btn mt-6">
             Get directions
           </ExternalLink>
+          {/* A calendar file for each service of the coming Sunday, made with the site (src/pages/visit/[service].ics.ts). */}
+          <ul class="mt-5 space-y-1 text-sm">
+            {
+              comingSunday.services.map((sunday) => (
+                <li>
+                  <a href={`/visit/${sunday.file}`} class="inline-flex items-center gap-2 py-1 underline decoration-white/30 underline-offset-4 hover:text-accent-200 hover:decoration-accent-200">
+                    <Icon name="clock" class="h-4 w-4" />
+                    {sunday.linkText}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
         </aside>
       </div>
 

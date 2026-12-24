@@ -156,6 +156,34 @@ const twoServices = {
 };
 
 const buildDate = resolveBuildDate();
+
+/**
+ * "YYYY-MM-DD" for the next `count` Sundays, counted from the build date (a
+ * Pacific calendar date; UTC here is only for the day arithmetic). A build
+ * on a Sunday counts that Sunday.
+ */
+export function upcomingSundays(count: number) {
+  const today = new Date(`${buildDate}T00:00:00Z`);
+  const daysToSunday = (7 - today.getUTCDay()) % 7;
+  return Array.from({ length: count }, (_, i) =>
+    new Date(today.getTime() + (daysToSunday + 7 * i) * 864e5).toISOString().slice(0, 10),
+  );
+}
+
+const [nextSunday] = upcomingSundays(1);
+/**
+ * The coming Sunday and its services, for the Visit page's "Add to your
+ * calendar" links: each service with the calendar file that holds it
+ * (src/pages/visit/[service].ics.ts) and the link's words.
+ */
+export const comingSunday = {
+  date: nextSunday,
+  services: servicesOn(nextSunday).map((s, _, all) => ({
+    ...s,
+    file: `sunday-${s.start.replace(':', '')}.ics`,
+    linkText: `Add ${all.length > 1 ? `the ${formatTime(s.start).replace(/\s*[AP]M$/, '')} service` : 'this Sunday'} to your calendar`,
+  })),
+};
 const changeIsAhead = buildDate < scheduleChange.from;
 // "January 31". The change is less than a year away, so the year is left out.
 const changeDay = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(
@@ -204,6 +232,34 @@ export const site = {
       ? `${compact(only.time).replace(':00', '')} — kids programs available`
       : `${firstClock} and ${compact(second.time)} — children’s ministry at the ${firstClock} service`
   }.`,
+} as const;
+
+/**
+ * The picture a link to each page is shared with (its og:image): one card,
+ * with that page's words on it. `heading` is the card's large lines, the
+ * words between asterisks picked out in the accent colour, and `label` is the
+ * pill under them. The service times are left off: they change, and a card
+ * that has been shared stays as it was.
+ *
+ * scripts/build-share-assets.mjs draws each into public/images/ as `file`.
+ * Run it again when the words here change. A page names its card with
+ * BaseLayout's `card`.
+ */
+export const shareCards = {
+  home: {
+    file: 'og-share.jpg',
+    heading: ['A place to', '*belong*,', '*believe*,', 'and *become*.'],
+    label: `${service.day}s in ${service.postalAddress.addressLocality}, ${service.postalAddress.addressRegion}`,
+  },
+  visit: {
+    file: 'og-visit.jpg',
+    heading: ['We can’t', 'wait to', '*meet you*.'],
+    label: `${service.postalAddress.streetAddress}, ${service.postalAddress.addressLocality}`,
+  },
+  about: { file: 'og-about.jpg', heading: ['Our *story*,', 'our *mission*,', 'our *people*.'], label: 'About us' },
+  ministries: { file: 'og-ministries.jpg', heading: ['Life is', '*better*', '*together*.'], label: 'Our ministries' },
+  sermons: { file: 'og-sermons.jpg', heading: ['Hear', 'the *Word*.'], label: 'A new sermon every week' },
+  thisWeek: { file: 'og-this-week.jpg', heading: ['Catch up,', 'and get ready', 'for *Sunday*.'], label: 'This week at church' },
 } as const;
 
 export const contact = {

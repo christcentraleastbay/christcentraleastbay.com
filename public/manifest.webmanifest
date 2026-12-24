@@ -1,0 +1,18 @@
+{
+  "name": "Christ Central East Bay",
+  "short_name": "CCEB",
+  "start_url": "/",
+  "display": "minimal-ui",
+  "background_color": "#fffaf3",
+  "theme_color": "#fffaf3",
+  "icons": [
+    { "src": "/images/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "This Week", "url": "/this-week/" },
+    { "name": "Sermons", "url": "/sermons/" },
+    { "name": "Give", "url": "/give" }
+  ]
+}

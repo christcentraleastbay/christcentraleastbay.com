@@ -7,7 +7,7 @@
  */
 import { getImage } from 'astro:assets';
 import staffPhoto from '../assets/staff-leadership.webp';
-import { site, service, contact, links, schedule, servicesOn, visitHref } from '../data/site';
+import { site, service, contact, links, schedule, servicesOn, upcomingSundays, visitHref } from '../data/site';
 
 const origin = Astro.site ?? new URL(Astro.url.origin);
 const absolute = (path: string) => new URL(path, origin).href;
@@ -15,18 +15,6 @@ const churchId = absolute('/#church');
 const organizationId = absolute('/#organization');
 // The About page's photo, as a JPEG: several readers of structured data do not accept WebP.
 const photo = absolute((await getImage({ src: staffPhoto, width: 1200, format: 'jpeg' })).src);
-
-/**
- * "YYYY-MM-DD" for the next `count` Sundays, counted from the build date
- * (a Pacific calendar date; UTC here is only for the day arithmetic).
- */
-function upcomingSundays(count: number) {
-  const today = new Date(`${schedule.buildDate}T00:00:00Z`);
-  const daysToSunday = (7 - today.getUTCDay()) % 7;
-  return Array.from({ length: count }, (_, i) =>
-    new Date(today.getTime() + (daysToSunday + 7 * i) * 864e5).toISOString().slice(0, 10),
-  );
-}
 
 // Sunday hours on the build date: first service start to last service end.
 // Local "HH:MM" strings sort in time order.

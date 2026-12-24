@@ -13,22 +13,23 @@ import figtreeLatin from '@fontsource-variable/figtree/files/figtree-latin-wght-
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import JsonLd from '../components/JsonLd.astro';
-import { site, service, schedule } from '../data/site';
-
-// Site-wide share card, built by scripts/build-share-assets.mjs: a 1200×630 JPEG
-// (many scrapers skip WebP). The alt text says what is on the card.
-const shareImagePath = '/images/og-share.jpg';
-const shareImageAlt =
-  'The Christ Central East Bay logo and name, with the words “A place to belong, believe, and become” and “Sundays in Berkeley, CA”, beside a photo of the congregation gathered in the sanctuary, children seated in front.';
+import { site, service, schedule, shareCards } from '../data/site';
 
 interface Props {
   title?: string;
   description?: string;
+  /** The page's share card, from `shareCards` in src/data/site.ts. The home page's stands for a page with none of its own. */
+  card?: keyof typeof shareCards;
   /** Ask search engines not to index this page (e.g. the 404 page). */
   noindex?: boolean;
 }
 
-const { title, description = site.description, noindex = false } = Astro.props;
+const { title, description = site.description, card = 'home', noindex = false } = Astro.props;
+// The share card, drawn by scripts/build-share-assets.mjs: a 1200×630 JPEG (many scrapers
+// skip WebP). The alt text says what is on the card, in the card's own words.
+const { file: shareImageFile, heading, label } = shareCards[card];
+const shareImagePath = `/images/${shareImageFile}`;
+const shareImageAlt = `The ${site.name} logo and name, with the words “${heading.join(' ').replaceAll('*', '').replace(/\.$/, '')}” and “${label}”, beside a photo of the congregation gathered in the sanctuary, children seated in front.`;
 const pageTitle = title ? `${title} · ${site.name}` : site.homeTitle;
 // Share scrapers need absolute URLs, so resolve everything against the
 // production origin (`site` in astro.config.mjs).
@@ -112,7 +113,9 @@ const speculationRules = {
     {/* Multi-size .ico for clients that only fetch /favicon.ico; browsers prefer the PNG after it. */}
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/images/cceb-logo-mark.png" />
+    {/* For a visitor who adds the site to their home screen: the mark on the page's cream (iOS paints a transparent icon black), and the name, colours and shortcuts an Android phone gives it. */}
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <JsonLd />
     <script is:inline type="speculationrules" set:html={JSON.stringify(speculationRules)} />
   </head>
