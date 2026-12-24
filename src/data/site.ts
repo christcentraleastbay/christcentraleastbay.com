@@ -5,6 +5,7 @@
  */
 
 import { TIME_ZONE } from './feed-rules.ts';
+import { servicesFor, type SundaySchedule, type SundayService } from './sunday.ts';
 
 // Defined in feed-rules.ts, which the rebuild Worker shares with the site, so the two cannot disagree.
 const serviceTimeZone = TIME_ZONE;
@@ -50,9 +51,6 @@ export const service = {
   locationNote: 'We are located in the main sanctuary.',
 } as const;
 
-/** One Sunday service. Times are local 24-hour "HH:MM" (Pacific). */
-type SundayService = { label: string; start: string; end: string; kids: boolean };
-
 /** The Sunday schedule until the first entry in `sundayScheduleChanges`. */
 const baseSundayServices: ReadonlyArray<SundayService> = [
   { label: 'Worship Service', start: '10:00', end: '11:30', kids: true },
@@ -80,11 +78,15 @@ export const sundayScheduleChanges: ReadonlyArray<{
   },
 ];
 
+/** The whole Sunday schedule, for what works the services out from the clock (src/data/sunday.ts). */
+export const sundaySchedule: SundaySchedule = {
+  timeZone: serviceTimeZone,
+  services: baseSundayServices,
+  changes: sundayScheduleChanges,
+};
+
 /** The Sunday services on a given date ("YYYY-MM-DD"), schedule changes applied. */
-export function servicesOn(date: string) {
-  const change = [...sundayScheduleChanges].reverse().find((c) => c.from <= date);
-  return change?.services ?? baseSundayServices;
-}
+export const servicesOn = (date: string) => servicesFor(sundaySchedule, date);
 
 /**
  * The build date as "YYYY-MM-DD" in Pacific time (not UTC, which is already

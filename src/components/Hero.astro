@@ -5,13 +5,19 @@
  */
 import { getImage } from 'astro:assets';
 import congregation from '../assets/congregation.webp';
-import { site, service, schedule, visitHref } from '../data/site';
+import { site, service, schedule, sundaySchedule, visitHref } from '../data/site';
 import ExternalLink from './ExternalLink.astro';
 import Icon from './Icon.astro';
 import Photo from './Photo.astro';
 import Rings from './Rings.astro';
 
 const congregationLarge = await getImage({ src: congregation, width: 2800, format: 'webp', quality: 85 });
+// Each link's name begins with the word it shows, and goes on to say where it leads.
+const tagline = [
+  { verb: 'belong', href: '/ministries/', label: 'Belong: find your people in our ministries', after: ', ' },
+  { verb: 'believe', href: '/about/#beliefs', label: 'Believe: what we believe', after: ', and ' },
+  { verb: 'become', href: '/about/#membership', label: 'Become: becoming a member', after: '.' },
+];
 ---
 
 <section class="relative isolate overflow-hidden">
@@ -23,15 +29,30 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
 
   <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-16 lg:pt-20">
     <div>
-      <p class="inline-flex items-center gap-2 rounded-full bg-accent-100 px-4 py-1.5 text-sm font-bold text-accent-800 dark:bg-stone-800 dark:text-accent-200">
-        <span aria-hidden="true" class="h-2 w-2 rounded-full bg-accent-500"></span>
-        Welcome to {site.name}
+      {/*
+        The script at the bottom of this file rewrites the pill by the clock in Berkeley: a
+        countdown on Sunday morning, "gathering right now" while a service is on (its dot
+        then pulses), a greeting in Advent, at Christmas and at Easter. The words are in
+        src/data/sunday.ts. Without the script it says welcome, as here.
+      */}
+      <p
+        class="group inline-flex items-center gap-2 rounded-full bg-accent-100 px-4 py-1.5 text-sm font-bold text-accent-800 dark:bg-stone-800 dark:text-accent-200"
+        data-welcome
+        data-schedule={JSON.stringify(sundaySchedule)}
+      >
+        <span aria-hidden="true" class="h-2 w-2 rounded-full bg-accent-500 group-data-live:motion-safe:animate-ping"></span>
+        <span data-welcome-text>Welcome to {site.name}</span>
       </p>
-      {/* The tagline (site.tagline) set as a sentence, with its three verbs picked out. */}
+      {/* The tagline (site.tagline) set as a sentence. Each of its three verbs is a link to where that begins. */}
       <h1 class="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight text-balance text-ink sm:text-6xl lg:text-7xl">
-        A place to <em class="text-accent-600 not-italic dark:text-accent-300">belong</em>,
-        <em class="text-accent-600 not-italic dark:text-accent-300">believe</em>, and
-        <em class="text-accent-600 not-italic dark:text-accent-300">become</em>.
+        A place to
+        {
+          tagline.map(({ verb, href, label, after }) => (
+            <>
+              <a href={href} aria-label={label} class="text-accent-600 underline decoration-accent-300/70 decoration-4 underline-offset-8 transition-colors hover:decoration-accent-500 dark:text-accent-300">{verb}</a>{after}
+            </>
+          ))
+        }
       </h1>
       <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
         {site.subtext}
@@ -122,3 +143,22 @@ const congregationLarge = await getImage({ src: congregation, width: 2800, forma
     </figure>
   </div>
 </section>
+
+<script>
+  import { welcomeMessage, type SundaySchedule } from '../data/sunday.ts';
+
+  const pill = document.querySelector<HTMLElement>('[data-welcome]');
+  const text = pill?.querySelector('[data-welcome-text]');
+  if (pill && text) {
+    const schedule: SundaySchedule = JSON.parse(pill.dataset.schedule ?? '');
+    const welcome = text.textContent;
+    const update = () => {
+      const message = welcomeMessage(new Date(), schedule);
+      text.textContent = message?.text ?? welcome;
+      pill.toggleAttribute('data-live', message?.live ?? false);
+    };
+    update();
+    // Often enough for a countdown in minutes.
+    setInterval(update, 20_000);
+  }
+</script>
