@@ -22,6 +22,15 @@
 // it. That part is extra: a log that cannot be read (no token, a refusal, a
 // timeout) costs the post its quote and nothing else.
 //
+// A failure that has been posted would otherwise be the channel's last word
+// until somebody looked. So the queue carries the site's successful builds
+// too, and the first build of main to succeed after one or more that failed
+// is posted as well, with how many failed before it. Nothing here remembers
+// the earlier builds: the handler asks Cloudflare's API for the site's recent
+// builds and counts. A build that succeeds after one that succeeded is the
+// ordinary case, eight times a day, and is passed over in silence. So is one
+// whose history cannot be read: better no post than a recovery from nothing.
+//
 // (The Worker is still named "monthly-rebuild" because it began as a monthly
 // rebuild.)
 //
@@ -30,7 +39,7 @@
 // first can trigger builds, anyone who has the second can post to the
 // channel, and anyone who has the third can read the account's build logs.
 // The third is optional: without it Slack is told of a failure all the same,
-// with a link to the log and no quote from it.
+// with a link to the log and no quote from it, and is not told of a recovery.
 
 const HOOK_TIMEOUT_MS = 30000;
 /** For the whole of a build's log, however many pages it comes in. */
@@ -43,53 +52,101 @@ const MAX_LOG_PAGES = 10;
  */
 const MAX_REASON_LINES = 6;
 const MAX_REASON_CHARS = 700;
+/** For the list of the site's builds. */
+const BUILDS_TIMEOUT_MS = 10000;
+/**
+ * How many of the site's builds are asked for, newest first and previews
+ * included. A run of failed builds that goes back further is counted as far
+ * as these go, and Slack is told "at least" that many.
+ */
+const BUILDS_ASKED_FOR = 100;
 const API = "https://api.cloudflare.com/client/v4";
 /** The site's Worker, whose builds these are. */
 const SITE = "christcentraleastbay";
+/** The same Worker by its tag, which is how the Builds API knows it. A tag never changes, and is not a secret. */
+const SITE_TAG = "ceb469403a1143388fbba0ac6c264879";
+const LIVE_SITE = "https://www.christcentraleastbay.com/";
+const FAILED = "cf.workersBuilds.worker.build.failed";
+const SUCCEEDED = "cf.workersBuilds.worker.build.succeeded";
 const WHAT_TO_DO = "https://github.com/christcentraleastbay/christcentraleastbay.com#when-a-build-fails-for-a-feed";
 
 /**
  * The build a Workers Builds event is about, or null for an event that needs
- * no message. Only a failed build of the live site does: a preview build for
- * a pull request is reported on the pull request, and anything else the queue
- * may one day carry is passed over.
+ * no message. Only a build of the live site that failed or succeeded may need
+ * one: a preview build for a pull request is reported on the pull request,
+ * and anything else the queue may one day carry is passed over.
  *
  * @param {any} event The body of a queue message.
  */
-function failedBuild(event) {
-  if (event?.type !== "cf.workersBuilds.worker.build.failed" || event.source?.workerName !== SITE) return null;
+function mainBuild(event) {
+  if ((event?.type !== FAILED && event?.type !== SUCCEEDED) || event.source?.workerName !== SITE) return null;
   const { buildUuid, buildTriggerMetadata: trigger = {} } = event.payload ?? {};
   if (trigger.branch && trigger.branch !== "main") return null;
-  return { accountId: event.metadata?.accountId, buildUuid, trigger };
+  return { failed: event.type === FAILED, accountId: event.metadata?.accountId, buildUuid, trigger };
 }
 
 /**
- * What to tell Slack about a Workers Builds event, or null for one that needs
- * no message (see failedBuild).
+ * Who or what started a build, in words.
+ *
+ * @param {any} trigger The event's buildTriggerMetadata.
+ */
+function startedBy(trigger) {
+  return trigger.buildTriggerSource === "deploy_hook"
+    ? "the rebuild timer"
+    : trigger.buildTriggerSource === "push_event"
+      ? `a push to main${trigger.commitHash ? ` (commit ${trigger.commitHash.slice(0, 7)})` : ""}`
+      : "someone, by hand";
+}
+
+/**
+ * A build's page in Cloudflare's dashboard, which shows its log.
+ *
+ * @param {{ accountId?: string, buildUuid?: string }} build
+ */
+const logPage = ({ accountId, buildUuid }) => `https://dash.cloudflare.com/${accountId}/workers/services/view/${SITE}/production/builds/${buildUuid}`;
+
+/**
+ * What to tell Slack about a failed build, or null for an event that is not
+ * one (see mainBuild).
  *
  * @param {any} event The body of a queue message.
  * @param {{ found: string, text: string } | null} [reason] What the build's log says, from failureReason.
  * @returns {string | null} Slack's own markup: *bold*, <address|words>, ```as written```.
  */
 export function failureMessage(event, reason = null) {
-  const build = failedBuild(event);
-  if (!build) return null;
-  const { accountId, buildUuid, trigger } = build;
+  const build = mainBuild(event);
+  if (!build?.failed) return null;
 
-  const startedBy =
-    trigger.buildTriggerSource === "deploy_hook"
-      ? "the rebuild timer"
-      : trigger.buildTriggerSource === "push_event"
-        ? `a push to main${trigger.commitHash ? ` (commit ${trigger.commitHash.slice(0, 7)})` : ""}`
-        : "someone, by hand";
-  const log = `https://dash.cloudflare.com/${accountId}/workers/services/view/${SITE}/production/builds/${buildUuid}`;
+  const log = logPage(build);
   return [
     ":red_circle: *The website’s build failed*, so nothing new was published. The site is still up, showing what it showed before.",
-    `• Started by ${startedBy}`,
+    `• Started by ${startedBy(build.trigger)}`,
     reason
       ? `• <${log}|The build’s log> says why. Its ${reason.found}:\n\`\`\`${asWritten(reason.text)}\`\`\``
       : `• <${log}|The build’s log> says why`,
     `• <${WHAT_TO_DO}|The usual reasons, and what to do about each>`,
+  ].join("\n");
+}
+
+/**
+ * What to tell Slack about a build that succeeded after builds that failed,
+ * or null for an event that is not a successful build of the live site, and
+ * for one that no failed build came before: that is every ordinary build.
+ *
+ * @param {any} event The body of a queue message.
+ * @param {{ failed: number, orMore: boolean } | null} before The failed builds before this one, from failedBefore.
+ * @returns {string | null} Slack's own markup, as failureMessage's.
+ */
+export function recoveryMessage(event, before) {
+  const build = mainBuild(event);
+  if (!build || build.failed || !before || !(before.failed > 0)) return null;
+
+  const builds = `${before.orMore ? "at least " : ""}${before.failed} failed build${before.failed === 1 ? "" : "s"}`;
+  return [
+    `:large_green_circle: *The website’s build succeeded* after ${builds}, so the site is up to date again.`,
+    `• Started by ${startedBy(build.trigger)}`,
+    `• <${logPage(build)}|The build’s log>`,
+    `• <${LIVE_SITE}|The site>`,
   ].join("\n");
 }
 
@@ -165,6 +222,34 @@ export function failureReason({ lines, complete }) {
 }
 
 /**
+ * One answer from Cloudflare's API, as it was sent. Rejects if Cloudflare
+ * refuses, or answers with something whose result is not what was asked for.
+ *
+ * @param {URL} url
+ * @param {string} token A user's API token that can read Workers Builds (see the README).
+ * @param {AbortSignal} signal The time limit.
+ * @param {(result: any) => boolean} isIt Whether the answer's result is what was asked for.
+ * @param {string} what What was asked for, in words, for the error.
+ * @returns {Promise<any>} The whole answer: its `result`, and what Cloudflare says about it.
+ */
+async function ask(url, token, signal, isIt, what) {
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal });
+  // Read as text first, so that running out of time here is reported as that, and not as an answer that is not JSON.
+  const body = await res.text();
+  let answer;
+  try {
+    answer = JSON.parse(body);
+  } catch {
+    answer = null;
+  }
+  if (!res.ok || !answer?.success || !isIt(answer.result)) {
+    const errors = Array.isArray(answer?.errors) ? answer.errors.map((/** @type {any} */ error) => error?.message).filter(Boolean).join("; ") : "";
+    throw new Error(`Cloudflare returned ${res.status}${errors ? `: ${errors}` : res.ok ? `, and not ${what}` : ""}`);
+  }
+  return answer;
+}
+
+/**
  * Reads a build's log from Cloudflare's Workers Builds API, a page at a time.
  * Each answer carries a cursor for the next, and goes on carrying one when
  * there is nothing more: the log has ended when a page comes back empty or
@@ -184,19 +269,7 @@ export async function buildLog(accountId, buildUuid, token) {
   for (let page = 0; page < MAX_LOG_PAGES; page++) {
     const url = new URL(`${API}/accounts/${encodeURIComponent(accountId)}/builds/builds/${encodeURIComponent(buildUuid)}/logs`);
     if (cursor) url.searchParams.set("cursor", cursor);
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal });
-    // Read as text first, so that running out of time here is reported as that, and not as an answer that is not JSON.
-    const body = await res.text();
-    let answer;
-    try {
-      answer = JSON.parse(body);
-    } catch {
-      answer = null;
-    }
-    if (!res.ok || !answer?.success || !Array.isArray(answer.result?.lines)) {
-      const errors = Array.isArray(answer?.errors) ? answer.errors.map((/** @type {any} */ error) => error?.message).filter(Boolean).join("; ") : "";
-      throw new Error(`Cloudflare returned ${res.status}${errors ? `: ${errors}` : res.ok ? ", and not a build log" : ""}`);
-    }
+    const answer = await ask(url, token, signal, (result) => Array.isArray(result?.lines), "a build log");
     const { cursor: next, lines: more, truncated } = answer.result;
     // Each is [when, what was printed].
     for (const entry of more) if (Array.isArray(entry) && typeof entry[1] === "string") lines.push(entry[1]);
@@ -220,6 +293,90 @@ async function reasonFor({ accountId, buildUuid }, token) {
     return failureReason(await buildLog(accountId, buildUuid, token));
   } catch (err) {
     console.warn(`Could not read the log of build ${buildUuid}, so Slack is told without it: ${err}`);
+    return null;
+  }
+}
+
+/**
+ * The site's most recent builds, from Cloudflare's Workers Builds API: every
+ * branch's, newest first, BUILDS_ASKED_FOR of them at most. Rejects if
+ * Cloudflare refuses, answers with something else, or takes longer than
+ * BUILDS_TIMEOUT_MS.
+ *
+ * @param {string} accountId
+ * @param {string} token A user's API token that can read Workers Builds (see the README).
+ * @returns {Promise<{ builds: any[], more: boolean }>} The builds as the API describes them, and whether there are
+ *   older ones that were not asked for. Yes, unless Cloudflare says that these are all of them.
+ */
+export async function siteBuilds(accountId, token) {
+  const url = new URL(`${API}/accounts/${encodeURIComponent(accountId)}/builds/workers/${SITE_TAG}/builds`);
+  url.searchParams.set("per_page", String(BUILDS_ASKED_FOR));
+  const answer = await ask(url, token, AbortSignal.timeout(BUILDS_TIMEOUT_MS), Array.isArray, "a list of builds");
+  return { builds: answer.result, more: !(answer.result_info?.total_count <= answer.result.length) };
+}
+
+/**
+ * How many builds of main failed, one after another, just before this one
+ * succeeded: 0 if the build before it succeeded too.
+ *
+ * Before means finished before, whichever started first: that is the order
+ * Slack heard of them in, so the recovery that is posted is the first success
+ * after the last failure that was. Builds of other branches are passed over,
+ * and so are builds that neither failed nor succeeded (cancelled by someone,
+ * skipped for a newer one, still running): they are not counted and do not
+ * end the count. A `terminated` build counts as failed: it published nothing
+ * either.
+ *
+ * @param {{ builds: any[], more: boolean }} listed From siteBuilds.
+ * @param {string} buildUuid The build that succeeded.
+ * @returns {{ failed: number, orMore: boolean } | null} The count, and whether it stopped at the oldest build listed
+ *   with older builds unread, so that it may be short. Null if the list does not have this build as a finished,
+ *   successful build of main: then nothing can be said about what came before it.
+ */
+export function failedBefore({ builds, more }, buildUuid) {
+  const finishedAt = (/** @type {any} */ build) => Date.parse(build.stopped_on);
+  // A sort keeps builds that finished at the same moment in the order they were listed in.
+  const finished = builds
+    .filter((build) => build?.build_trigger_metadata?.branch === "main" && !Number.isNaN(finishedAt(build)))
+    .sort((a, b) => finishedAt(b) - finishedAt(a));
+  const at = finished.findIndex((build) => build.build_uuid === buildUuid);
+  if (at === -1 || finished[at].build_outcome !== "success") return null;
+
+  let failed = 0;
+  for (const { build_outcome: outcome } of finished.slice(at + 1)) {
+    if (outcome === "success") return { failed, orMore: false };
+    if (outcome === "fail" || outcome === "terminated") failed++;
+  }
+  return { failed, orMore: more };
+}
+
+/**
+ * The failed builds that came before a successful one, for the Slack message,
+ * or null if that cannot be known: there is no token to list the site's
+ * builds with, the list could not be read, or this build is not in it as it
+ * should be. Never rejects, and says why in the Worker's log: an ordinary
+ * success needs no post, so one that cannot be told from a recovery gets none
+ * either, and the queue is not asked to deliver it again.
+ *
+ * @param {{ accountId?: string, buildUuid?: string }} build
+ * @param {string | undefined} token
+ */
+async function failedBuildsBefore({ accountId, buildUuid }, token) {
+  const untold = `so Slack is not told whether build ${buildUuid} succeeded after failed builds`;
+  if (!token) {
+    console.warn(`CLOUDFLARE_API_TOKEN secret is not set, ${untold}`);
+    return null;
+  }
+  if (!accountId || !buildUuid) {
+    console.warn(`The event does not say which build of which account it is about, ${untold}`);
+    return null;
+  }
+  try {
+    const before = failedBefore(await siteBuilds(accountId, token), buildUuid);
+    if (!before) console.warn(`The site's last ${BUILDS_ASKED_FOR} builds do not have this one as a finished, successful build of main, ${untold}`);
+    return before;
+  } catch (err) {
+    console.warn(`Could not list the site's builds, ${untold}: ${err}`);
     return null;
   }
 }
@@ -249,9 +406,19 @@ export default {
     }
 
     for (const message of batch.messages) {
-      const build = failedBuild(message.body);
-      if (build) {
-        const text = failureMessage(message.body, await reasonFor(build, env.CLOUDFLARE_API_TOKEN));
+      const build = mainBuild(message.body);
+      /** What Slack is told, and the same in a few words for this Worker's log. */
+      let text = null;
+      let told = "";
+      if (build?.failed) {
+        text = failureMessage(message.body, await reasonFor(build, env.CLOUDFLARE_API_TOKEN));
+        told = "failed";
+      } else if (build) {
+        const before = await failedBuildsBefore(build, env.CLOUDFLARE_API_TOKEN);
+        text = recoveryMessage(message.body, before);
+        told = `succeeded after ${before?.failed} that failed`;
+      }
+      if (build && text) {
         const res = await fetch(env.SLACK_WEBHOOK_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -262,7 +429,7 @@ export default {
         if (!res.ok) {
           throw new Error(`Slack returned ${res.status}: ${await res.text()}`);
         }
-        console.log(`Told Slack that build ${build.buildUuid} failed`);
+        console.log(`Told Slack that build ${build.buildUuid} ${told}`);
       }
       message.ack();
     }

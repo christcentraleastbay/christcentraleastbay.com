@@ -49,8 +49,8 @@ A build needs both feeds and every announcement graphic in the newest email,
 and fails without them, on purpose: a failed build deploys nothing, and the
 site that is live keeps its sermons and announcements. A build that went on
 without the YouTube feed once deployed a site with no sermons. A failed build
-of `main` is posted to Slack, with the first error in its log (see the rebuild
-Worker's README).
+of `main` is posted to Slack, with the first error in its log, and so is the
+first build that succeeds after it (see the rebuild Worker's README).
 
 - **The feed could not be read** (`HTTP 503`): build again once it answers. The
   rebuild Worker's next run, within three hours, does that by itself; to have

@@ -1,8 +1,8 @@
 // A separate, script-only Worker that rebuilds the site every three hours,
 // and on January 31, the day the Sunday schedule changes, and that tells
-// Slack when a build of the site fails. (The "monthly" in its name is
-// historical: it began as a monthly rebuild, and renaming a deployed Worker
-// is not worth the trouble.)
+// Slack when a build of the site fails, and when one succeeds after builds
+// that failed. (The "monthly" in its name is historical: it began as a
+// monthly rebuild, and renaming a deployed Worker is not worth the trouble.)
 // It is deployed on its own from this folder (npx wrangler deploy) and is
 // not part of the site's Workers Builds build, which uses the root
 // wrangler.jsonc.
@@ -31,13 +31,15 @@
     "crons": ["37 */3 * * *", "0 9 31 1 *"]
   },
 
-  // Workers Builds writes the site's failed builds to this queue (an event
-  // subscription, made once: see the README), and src/index.js posts each to
-  // Slack. The queue has to exist before this Worker is deployed. A message
-  // waits at most five seconds for others to arrive with it, and one that
-  // could not be posted is tried three times more. With the optional
-  // CLOUDFLARE_API_TOKEN secret, each post quotes the first error in the
-  // build's log (see the README for the token it has to be).
+  // Workers Builds writes the site's failed and successful builds to this
+  // queue (an event subscription, made once: see the README). src/index.js
+  // posts each failed build of main to Slack, and each successful one that
+  // comes after a failed one. The queue has to exist before this Worker is
+  // deployed. A message waits at most five seconds for others to arrive with
+  // it, and one that could not be posted is tried three times more. With the
+  // optional CLOUDFLARE_API_TOKEN secret, each post of a failure quotes the
+  // first error in the build's log; without it no recovery is posted (see
+  // the README for the token it has to be).
   "queues": {
     "consumers": [
       {
