@@ -1,7 +1,8 @@
 // A separate, script-only Worker that rebuilds the site every three hours,
-// and on January 31, the day the Sunday schedule changes. (The "monthly" in
-// its name is historical: it began as a monthly rebuild, and renaming a
-// deployed Worker is not worth the trouble.)
+// and on January 31, the day the Sunday schedule changes, and that tells
+// Slack when a build of the site fails. (The "monthly" in its name is
+// historical: it began as a monthly rebuild, and renaming a deployed Worker
+// is not worth the trouble.)
 // It is deployed on its own from this folder (npx wrangler deploy) and is
 // not part of the site's Workers Builds build, which uses the root
 // wrangler.jsonc.
@@ -28,6 +29,22 @@
     // January 31; that is just one extra, harmless rebuild a year. It can be
     // removed once the 2027 change has gone out.
     "crons": ["37 */3 * * *", "0 9 31 1 *"]
+  },
+
+  // Workers Builds writes the site's failed builds to this queue (an event
+  // subscription, made once: see the README), and src/index.js posts each to
+  // Slack. The queue has to exist before this Worker is deployed. A message
+  // waits at most five seconds for others to arrive with it, and one that
+  // could not be posted is tried three times more.
+  "queues": {
+    "consumers": [
+      {
+        "queue": "christcentraleastbay-build-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3
+      }
+    ]
   },
 
   "observability": {
