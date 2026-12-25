@@ -8,8 +8,9 @@ looks at nothing first: every run starts a build. The schedule is
 
 It also posts to Slack when a build of the site fails, since a failed build
 deploys nothing and would otherwise go unnoticed, and quotes the first error
-in the build's log if it has been given a token to read the log with. See
-"Slack alerts" below.
+in the build's log if it has been given a token to read the log with. With
+the same token it posts again when a build succeeds after ones that failed.
+See "Slack alerts" below.
 
 It was once a monthly rebuild. The name stays, because renaming a deployed
 Worker would break its setup.
@@ -40,11 +41,13 @@ again.
 
 ## Slack alerts
 
-Workers Builds writes each failed build of the site to a queue, and this
-Worker reads the queue and posts to a Slack channel. Only a failed build of
-`main` is posted: a preview build for a pull request is reported on the pull
-request. A failure that lasts is posted each time a build fails, every three
-hours, until it is fixed.
+Workers Builds writes each build of the site that fails or succeeds to a
+queue, and this Worker reads the queue and posts to a Slack channel. Only
+builds of `main` are posted: a preview build for a pull request is reported on
+the pull request. A failure that lasts is posted each time a build fails,
+every three hours, until it is fixed. Then the first build that succeeds is
+posted too (see "When the build works again"), and the builds that succeed
+after it are not: an ordinary build posts nothing.
 
 Three things in Cloudflare and one in Slack make it work. The first two were
 made once, in December 2026, and are listed so that they can be made again:
@@ -55,7 +58,9 @@ made once, in December 2026, and are listed so that they can be made again:
    deployed.
 2. **The event subscription** on that queue, in the dashboard under Queues >
    the queue > Subscriptions: source Workers Builds, Worker
-   `christcentraleastbay`, event `build.failed`.
+   `christcentraleastbay`, events `build.failed` and `build.succeeded`.
+   Without `build.succeeded` the failures are posted and the recoveries are
+   not.
 3. **A Slack incoming webhook** for the channel the alerts should go to. At
    <https://api.slack.com/apps>: Create New App > From scratch, then Incoming
    Webhooks > turn on > Add New Webhook to Workspace > choose the channel.
@@ -98,6 +103,33 @@ and store it again.
 What is quoted is whatever the build printed, and the channel sees it. The
 site's build reads public feeds and has no secrets to print.
 
+### When the build works again
+
+A build of `main` that succeeds after one or more that failed is posted with
+a green circle: that the build succeeded, after how many failed builds, what
+started it, and links to its log and to the site. A build that succeeds after
+one that succeeded posts nothing.
+
+The Worker keeps no record of earlier builds. For each successful build of
+`main` it asks Cloudflare's Workers Builds API for the site's last 100 builds
+(by the site Worker's tag, `SITE_TAG` in `src/index.js`) and counts back from
+this one:
+
+- Only builds of `main` count. Preview builds are passed over, whether they
+  failed or succeeded.
+- Builds are taken in the order they finished, which is the order Slack heard
+  of them in.
+- A build that was cancelled or skipped, or is still running, is passed over.
+- If all the builds of `main` in those 100 failed, and the site has older
+  builds, the post says "at least" that many.
+
+This needs `CLOUDFLARE_API_TOKEN`, the same token and permission as the quote
+from the log. Unlike the quote, it cannot be done without: with no token, a
+token Cloudflare refuses, a list that has not been read within ten seconds, or
+a list that does not have this build in it as a finished, successful build of
+`main`, nothing is posted and this Worker's logs say why (below). The message
+is not tried again. Better no post than a recovery that did not happen.
+
 ### Trying it
 
 To try it without breaking a build, send the queue a message shaped like a
@@ -107,6 +139,12 @@ the channel within a few seconds. A made-up build has no log, so that post has
 no quote, and the Worker's logs say `Cloudflare returned 404`. For the quote,
 give the message the account's ID as `accountId` and, as `buildUuid`, a build
 that did fail: both are in the address of the build's page in the dashboard.
+
+For the recovery post, send a message shaped like a successful build's
+(`succeeded()` in the same file) with the account's ID and, as `buildUuid`, a
+build of `main` in the site's build history that succeeded straight after one
+that failed. It has to be among the last 100 builds. Any other build posts
+nothing, which is right.
 
 ## Checking it works
 
@@ -125,6 +163,15 @@ that did fail: both are in the address of the build's page in the dashboard.
   the permission, or is account-owned; `TimeoutError` that Cloudflare took
   longer than ten seconds. No such line means that `CLOUDFLARE_API_TOKEN` was
   never stored.
+- A build that succeeded after failed ones, with nothing in Slack: this
+  Worker's logs have a line ending `so Slack is not told whether build ...
+  succeeded after failed builds` that says why. `CLOUDFLARE_API_TOKEN secret
+  is not set` means the token was never stored; `Could not list the site's
+  builds`, with `Cloudflare returned 401` or `403`, `Invalid token` or
+  `TimeoutError`, means the same as for the log above. No such line, and no
+  `Told Slack` line either, means the queue is not subscribed to
+  `build.succeeded`, or this Worker has not been deployed since it learned to
+  post recoveries.
 - `npx wrangler dev --test-scheduled`, then `http://localhost:8787/__scheduled`,
   runs it. **With the real secret available locally (in `.dev.vars`, say),
   that starts a real production build.**
