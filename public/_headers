@@ -23,8 +23,12 @@
 # https://www.google.com (the map, on the Visit page), and img-src
 # https://i.ytimg.com (the sermon thumbnails, on the home page and the Sermons
 # page). The announcement graphics need nothing: the site serves its own
-# copies of them. The Referrer-Policy below must keep sending an origin to
-# other sites: YouTube's player refuses to play without a referrer.
+# copies of them. Cloudflare Web Analytics, which is switched on for the zone
+# in the dashboard and adds its own script to each page as it is served,
+# needs script-src https://static.cloudflareinsights.com; it reports to
+# /cdn-cgi/rum on the site's own domain. The Referrer-Policy below must keep
+# sending an origin to other sites: YouTube's player refuses to play without
+# a referrer.
 
 # Site-wide security headers.
 /*
