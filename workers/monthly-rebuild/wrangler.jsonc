@@ -35,7 +35,9 @@
   // subscription, made once: see the README), and src/index.js posts each to
   // Slack. The queue has to exist before this Worker is deployed. A message
   // waits at most five seconds for others to arrive with it, and one that
-  // could not be posted is tried three times more.
+  // could not be posted is tried three times more. With the optional
+  // CLOUDFLARE_API_TOKEN secret, each post quotes the first error in the
+  // build's log (see the README for the token it has to be).
   "queues": {
     "consumers": [
       {
