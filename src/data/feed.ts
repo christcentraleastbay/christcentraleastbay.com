@@ -15,12 +15,20 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { CACHE_DIRECTORY, cacheDirectory, readCached, writeCached } from './feed-cache.ts';
 
 /**
- * How long to wait before reading an address a second time, and a third: three
- * tries in all. YouTube's feed answers 503 now and then and often answers the
- * next read, so one bad answer is not worth a failed deploy. The pauses are
- * short because a real outage should fail the build soon, not hold it up.
+ * How long to wait before each further read of an address that failed.
+ *
+ * A build with a local cache, on a developer's machine, tries three times and
+ * then uses the copy it saved if it has one (fetchFeed), so it is not kept
+ * waiting.
+ *
+ * A build without one, in CI or production, has nothing to stand in, and a
+ * read that fails there fails the build. So it tries six times, over about two
+ * minutes. YouTube's feeds answer 503 in spells that last for hours, in which
+ * many reads fail but not all: in December 2026, three tries within seven
+ * seconds lost three builds of the live site in a row. A real outage still
+ * fails the build, two minutes later.
  */
-const RETRY_DELAYS_MS = [2000, 5000];
+const RETRY_DELAYS_MS = { local: [2000, 5000], unattended: [2000, 5000, 15000, 30000, 60000] };
 const FEED_TIMEOUT_MS = 10000;
 // A graphic can be several megabytes, so it gets longer than a feed does.
 const FILE_TIMEOUT_MS = 20000;
@@ -33,9 +41,9 @@ export interface ReadOptions {
 }
 
 /**
- * Reads one address. A failed read is tried twice more, after the pauses in
+ * Reads one address. A failed read is tried again after each pause in
  * RETRY_DELAYS_MS, each try with its own time limit. Throws the last try's
- * error if all three fail. What that means is up to the caller: a feed or a
+ * error if every try fails. What that means is up to the caller: a feed or a
  * graphic that cannot be read fails the build.
  */
 async function read<T>(
@@ -45,6 +53,7 @@ async function read<T>(
   { pause = sleep }: ReadOptions,
   body: (res: Response) => Promise<T>,
 ): Promise<T> {
+  const delays = cacheDirectory() ? RETRY_DELAYS_MS.local : RETRY_DELAYS_MS.unattended;
   for (let failed = 0; ; failed++) {
     try {
       // The signal also covers reading the body, so a stalled download counts as a failed try.
@@ -52,7 +61,7 @@ async function read<T>(
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await body(res);
     } catch (err) {
-      const delay = RETRY_DELAYS_MS[failed];
+      const delay = delays[failed];
       if (delay === undefined) throw err;
       console.warn(`[${label}] Read of ${url} failed (${err}); trying again in ${delay / 1000} s.`);
       await pause(delay);

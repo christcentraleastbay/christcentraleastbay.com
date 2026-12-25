@@ -74,6 +74,10 @@ function answerInTurn(...answers) {
   });
 }
 const DOWN = { body: 'Service Unavailable', status: 503, type: 'text/html' };
+// The pauses after each failed try: a developer's machine makes three tries, and a CI or production build six.
+const LOCAL_PAUSES = [2000, 5000];
+const UNATTENDED_PAUSES = [2000, 5000, 15000, 30000, 60000];
+const UNATTENDED = { ...CI_ENVIRONMENTS, 'FEED_CACHE=off': { FEED_CACHE: 'off' } };
 
 const cacheFiles = () => readdir(directory).then((names) => names.sort(), () => []);
 const cacheFile = async (extension) => path.join(directory, (await cacheFiles()).find((name) => name.endsWith(extension)));
@@ -245,7 +249,7 @@ describe('a read that fails is tried again', () => {
     const third = answerInTurn(DOWN, new TypeError('fetch failed'), { body: '<feed>Wednesday</feed>' });
     assert.equal(await fetchFeed(FEED, 'sermons', quick), '<feed>Wednesday</feed>');
     assert.equal(third.mock.callCount(), 3);
-    assert.deepEqual(pauses, [2000, 5000]);
+    assert.deepEqual(pauses, LOCAL_PAUSES);
     assert.match(warnings.at(-1), /failed \(TypeError: fetch failed\); trying again in 5 s\.$/);
     // What was read in the end is what is saved.
     assert.equal((await readCached(directory, FEED)).data.toString(), '<feed>Wednesday</feed>');
@@ -259,15 +263,27 @@ describe('a read that fails is tried again', () => {
     assert.deepEqual(warnings, []);
   });
 
-  test('after three tries with no saved copy, the last error is thrown', async () => {
-    process.env.FEED_CACHE = 'off';
+  test('on a developer’s machine, after three tries with no saved copy, the last error is thrown', async () => {
     const fetch = answerInTurn(DOWN, DOWN, { body: 'Bad Gateway', status: 502 }, { body: '<feed>Too late</feed>' });
     await assert.rejects(fetchFeed(FEED, 'sermons', quick), /^Error: HTTP 502$/);
     // Three tries and two pauses: there is no pause after the last try, and no fourth.
     assert.equal(fetch.mock.callCount(), 3);
-    assert.deepEqual(pauses, [2000, 5000]);
+    assert.deepEqual(pauses, LOCAL_PAUSES);
     assert.equal(warnings.length, 2);
   });
+
+  // Nothing stands in for a feed there, so a build waits out a spell of bad answers before it gives up.
+  for (const [name, env] of Object.entries(UNATTENDED)) {
+    test(`${name}: six tries, over about two minutes`, async () => {
+      Object.assign(process.env, env);
+      const fetch = answerInTurn(DOWN, DOWN, DOWN, DOWN, DOWN, { body: 'Bad Gateway', status: 502 }, { body: '<feed>Too late</feed>' });
+      await assert.rejects(fetchFeed(FEED, 'sermons', quick), /^Error: HTTP 502$/);
+      assert.equal(fetch.mock.callCount(), 6);
+      assert.deepEqual(pauses, UNATTENDED_PAUSES);
+      assert.equal(pauses.reduce((sum, ms) => sum + ms), 112000);
+      assert.match(warnings.at(-1), /trying again in 60 s\.$/);
+    });
+  }
 
   test('a try that stalls counts as failed', async () => {
     process.env.FEED_CACHE = 'off';
@@ -291,7 +307,7 @@ describe('a read that fails is tried again', () => {
     const down = answerInTurn(DOWN);
     await assert.rejects(fetchFile(GRAPHIC.replace('graphic', 'gone'), 'announcements', quick), /HTTP 503/);
     assert.equal(down.mock.callCount(), 3);
-    assert.deepEqual(pauses, [2000, 5000]);
+    assert.deepEqual(pauses, LOCAL_PAUSES);
   });
 });
 
@@ -356,7 +372,7 @@ describe('a build while a feed is down', () => {
       return new Response(body, { status, headers: { 'content-type': 'text/xml' } });
     });
 
-  for (const [name, env] of Object.entries({ ...CI_ENVIRONMENTS, 'FEED_CACHE=off': { FEED_CACHE: 'off' } })) {
+  for (const [name, env] of Object.entries(UNATTENDED)) {
     test(`${name}: the build fails, whatever an earlier build saved`, async () => {
       answerEach({ [SERMON_FEED_URL]: { body: SERMONS }, [ANNOUNCEMENT_FEED_URL]: { body: EMAILS } });
       assert.equal((await readSermons(readFeed)).length, 1);
@@ -366,12 +382,12 @@ describe('a build while a feed is down', () => {
       Object.assign(process.env, env);
       const down = answerEach({ [SERMON_FEED_URL]: DOWN, [ANNOUNCEMENT_FEED_URL]: DOWN });
       await assert.rejects(readSermons(readFeed), /^Error: \[sermons\] The YouTube playlist feed could not be read \(Error: HTTP 503\)\. The build stops here/);
-      assert.equal(down.mock.callCount(), 3);
+      assert.equal(down.mock.callCount(), 6);
       await assert.rejects(
         readAnnouncements({ readFeed, prepare }),
         /^Error: \[announcements\] The Mailchimp archive feed could not be read \(Error: HTTP 503\)\. The build stops here/,
       );
-      assert.equal(down.mock.callCount(), 6);
+      assert.equal(down.mock.callCount(), 12);
     });
 
     test(`${name}: one feed down is enough, and the other is still read`, async () => {
@@ -392,18 +408,19 @@ describe('a build while a feed is down', () => {
         readAnnouncements({ readFeed, prepare: download }),
         /^Error: \[announcements\] 1 of the 1 announcement graphics in the newest church email \(https:\/\/mailchi\.mp\/example\/dec-9\) could not be downloaded or prepared: https:\/\/mcusercontent\.com\/example\/images\/graphic\.png \(Error: HTTP 503\)\. The build stops here/,
       );
-      // The feed once, and the graphic three times.
-      assert.equal(fetch.mock.callCount(), 4);
-      assert.deepEqual(pauses, [2000, 5000]);
+      // The feed once, and the graphic three times, or six.
+      const expected = env.CI ? UNATTENDED_PAUSES : LOCAL_PAUSES;
+      assert.equal(fetch.mock.callCount(), 1 + expected.length + 1);
+      assert.deepEqual(pauses, expected);
     });
   }
 
-  test('a feed that is back by the third try does not fail the build', async () => {
+  test('a feed that is back by the sixth try does not fail the build', async () => {
     Object.assign(process.env, CI_ENVIRONMENTS['Cloudflare Workers Builds']);
-    const fetch = answerInTurn(DOWN, DOWN, { body: SERMONS });
+    const fetch = answerInTurn(DOWN, DOWN, DOWN, DOWN, DOWN, { body: SERMONS });
     assert.deepEqual((await readSermons(readFeed)).map((sermon) => sermon.title), ['Advent']);
-    assert.equal(fetch.mock.callCount(), 3);
-    assert.deepEqual(pauses, [2000, 5000]);
+    assert.equal(fetch.mock.callCount(), 6);
+    assert.deepEqual(pauses, UNATTENDED_PAUSES);
   });
 
   test('on a developer’s machine, the copies an earlier build saved are used', async () => {
