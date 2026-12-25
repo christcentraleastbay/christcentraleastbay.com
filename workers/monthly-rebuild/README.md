@@ -7,7 +7,9 @@ looks at nothing first: every run starts a build. The schedule is
 `triggers.crons` in `wrangler.jsonc`, in UTC.
 
 It also posts to Slack when a build of the site fails, since a failed build
-deploys nothing and would otherwise go unnoticed. See "Slack alerts" below.
+deploys nothing and would otherwise go unnoticed, and quotes the first error
+in the build's log if it has been given a token to read the log with. See
+"Slack alerts" below.
 
 It was once a monthly rebuild. The name stays, because renaming a deployed
 Worker would break its setup.
@@ -64,10 +66,47 @@ Never put the webhook URL in code or config either: anyone who has it can
 post to the channel. To change the channel, make a new webhook and store it
 again.
 
+### The error from the build's log
+
+The event on the queue says which build failed and not why. With one more
+secret, `CLOUDFLARE_API_TOKEN`, the Worker reads the build's log from
+Cloudflare's Workers Builds API before it posts, and quotes the first error in
+it under the link to the log: at most six lines and 700 characters, without
+the stack trace. A log with no line that reads as an error gives its last
+line, which is Workers Builds' own verdict (`Build was timed out`).
+
+The secret is optional, and so is the quote. With no token, a token Cloudflare
+refuses, or a log that has not been read within ten seconds, the alert is
+posted as it always was, with the link and without the quote.
+
+1. **Create a user-owned API token**: My Profile > API Tokens > Create Token >
+   Create Custom Token. **Not an account-owned one** (Manage Account > Account
+   API Tokens): the Builds API acts for a user, and answers `Invalid token` to
+   an account-owned token whatever its permissions.
+   - Permissions: Account > **Workers Builds Configuration** > **Read**
+     (the API's own name for it is `Workers CI Read`). Nothing else.
+   - Account Resources: the account the site's Worker is in.
+2. **Store it as a secret** on this Worker:
+   `npx wrangler secret put CLOUDFLARE_API_TOKEN`.
+
+Never put the token in code or config: anyone who has it can read the
+account's build settings and logs. It is the token of whoever made it, and
+stops working if they leave the account, or roll or delete it. The alerts go
+on without the quote, and this Worker's logs say so (below). Make a new token
+and store it again.
+
+What is quoted is whatever the build printed, and the channel sees it. The
+site's build reads public feeds and has no secrets to print.
+
+### Trying it
+
 To try it without breaking a build, send the queue a message shaped like a
 failed build's (`failed()` in `test/rebuild.test.js` has the shape) from the
 queue's page in the dashboard, under Messages > Send. The post should reach
-the channel within a few seconds.
+the channel within a few seconds. A made-up build has no log, so that post has
+no quote, and the Worker's logs say `Cloudflare returned 404`. For the quote,
+give the message the account's ID as `accountId` and, as `buildUuid`, a build
+that did fail: both are in the address of the build's page in the dashboard.
 
 ## Checking it works
 
@@ -80,6 +119,12 @@ the channel within a few seconds.
 - A failed build with nothing in Slack: this Worker's logs say why. `Slack
   returned 404` means the webhook was removed, and `SLACK_WEBHOOK_URL secret
   is not set` that it was never stored.
+- An alert in Slack with no error quoted: this Worker's logs have a `Could not
+  read the log of build ...` line that says why. `Cloudflare returned 401` or
+  `403`, or `Invalid token`, means the token was deleted, has expired, lacks
+  the permission, or is account-owned; `TimeoutError` that Cloudflare took
+  longer than ten seconds. No such line means that `CLOUDFLARE_API_TOKEN` was
+  never stored.
 - `npx wrangler dev --test-scheduled`, then `http://localhost:8787/__scheduled`,
   runs it. **With the real secret available locally (in `.dev.vars`, say),
   that starts a real production build.**
