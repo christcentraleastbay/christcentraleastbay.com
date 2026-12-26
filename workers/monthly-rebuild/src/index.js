@@ -3,16 +3,20 @@
 // (on the home page and the pages that share them), the coming Sundays in the
 // Visit page's structured data and calendar files, and the Sunday schedule in
 // effect are all worked out when the site is built, so it is built again
-// every few hours whether or not anybody has pushed a change.
+// twice a week whether or not anybody has pushed a change: on Sunday
+// afternoon, for that morning's sermon, and on Wednesday afternoon, for the
+// week's email.
 //
 // It does not look at anything first. It used to: an hourly check read both
 // feeds and the live home page and asked for a build only when the newest
 // sermon or email was missing from it. That was ten times the code of a
-// timer, with rules of its own to keep in step with the site's, for the sake
-// of a few builds a day.
+// timer, with rules of its own to keep in step with the site's. Then it
+// built every three hours, which was 240 builds a month for two pieces of
+// news a week.
 //
 // A build that fails (a feed that is down, an email without graphics) deploys
-// nothing, and the site that is live stays as it is. The next run tries again.
+// nothing, and the site that is live stays as it is. The next run is three
+// or four days away, so a failed build is one to run again by hand.
 //
 // Nobody would know, so this Worker also says so in Slack. Workers Builds
 // writes each failed build of the site to a queue (an event subscription, set
@@ -28,8 +32,9 @@
 // is posted as well, with how many failed before it. Nothing here remembers
 // the earlier builds: the handler asks Cloudflare's API for the site's recent
 // builds and counts. A build that succeeds after one that succeeded is the
-// ordinary case, eight times a day, and is passed over in silence. So is one
-// whose history cannot be read: better no post than a recovery from nothing.
+// ordinary case, twice a week and at every push, and is passed over in
+// silence. So is one whose history cannot be read: better no post than a
+// recovery from nothing.
 //
 // (The Worker is still named "monthly-rebuild" because it began as a monthly
 // rebuild.)

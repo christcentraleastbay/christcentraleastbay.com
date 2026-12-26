@@ -52,11 +52,11 @@ without the YouTube feed once deployed a site with no sermons. A failed build
 of `main` is posted to Slack, with the first error in its log, and so is the
 first build that succeeds after it (see the rebuild Worker's README).
 
-- **The feed could not be read** (`HTTP 503`): build again once it answers. The
-  rebuild Worker's next run, within three hours, does that by itself; to have
-  a push to `main` live sooner, run its build again from the Cloudflare
-  dashboard. On GitHub, run the CI check again; nothing is wrong with the
-  pull request.
+- **The feed could not be read** (`HTTP 503`): build again once it answers,
+  by running the failed build again from the Cloudflare dashboard. The
+  rebuild Worker's next run would do it too, but that is three or four days
+  away. On GitHub, run the CI check again; nothing is wrong with the pull
+  request.
 - **The feed was read and nothing in it counts**: the feed has changed. See
   `sermonRecordings()` and `churchEmails()` in `src/data/feed-rules.ts`.
 - **`has no announcement graphics`, `not a supported image`**: nothing is down,
@@ -83,5 +83,7 @@ repository. `/images/` and `/media/` are cached for 30 days
 it at once.
 
 The Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/) rebuilds
-the site every three hours, which is how a new sermon or email reaches it. It
-is deployed by hand: see its README.
+the site twice a week, which is how a new sermon or email reaches it: on
+Sunday afternoon (4 PM PST, 5 PM PDT) for the sermon, and on Wednesday
+afternoon (2 PM PST, 3 PM PDT) for the email. One that is published after its
+run waits for the next. It is deployed by hand: see its README.

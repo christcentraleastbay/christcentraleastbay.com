@@ -90,8 +90,8 @@ export interface SermonRecording {
 
 /**
  * Tomorrow's calendar date in Pacific time, as YYYY-MM-DD. Pacific and not UTC,
- * because UTC is already a day ahead during a Pacific evening, when the weekly
- * rebuild runs.
+ * because UTC is already a day ahead from 4 or 5 PM Pacific, and the Sunday
+ * rebuild runs just then, at midnight UTC.
  */
 function tomorrowInPacific(now: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {

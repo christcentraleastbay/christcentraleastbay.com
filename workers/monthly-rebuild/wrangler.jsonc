@@ -1,7 +1,7 @@
-// A separate, script-only Worker that rebuilds the site every three hours,
-// and on January 31, the day the Sunday schedule changes, and that tells
-// Slack when a build of the site fails, and when one succeeds after builds
-// that failed. (The "monthly" in its name is historical: it began as a
+// A separate, script-only Worker that rebuilds the site twice a week, on
+// Sunday and Wednesday afternoons, and on January 31, the day the Sunday
+// schedule changes, and that tells Slack when a build of the site fails, and
+// when one succeeds after builds that failed. (The "monthly" in its name is historical: it began as a
 // monthly rebuild, and renaming a deployed Worker is not worth the trouble.)
 // It is deployed on its own from this folder (npx wrangler deploy) and is
 // not part of the site's Workers Builds build, which uses the root
@@ -16,19 +16,28 @@
   "preview_urls": false,
 
   "triggers": {
-    // Cron times are UTC. Every run rebuilds the site (src/index.js).
-    // "37 */3 * * *": every three hours at 37 minutes past, so a new sermon
-    // recording or church email is on the site within about three hours of
-    // being published, and the coming Sundays in the Visit page's structured
-    // data and calendar files never fall behind. Eight builds a day: change
-    // the 3 to trade that against how soon news shows. Minute 37 keeps it
-    // clear of the rebuild below, which needs a few minutes to go live.
+    // Cron times are UTC, which keeps no daylight saving time: each weekly
+    // run is an hour later by Berkeley's clocks in summer (PDT) than in
+    // winter (PST). Every run rebuilds the site (src/index.js).
+    // "0 0 * * MON": 00:00 UTC on Monday, which in Berkeley is still Sunday
+    // afternoon (4 PM PST, 5 PM PDT). For the recording of that morning's
+    // service, if it is in the YouTube playlist by then. The services are
+    // over, so this is also the build that moves the Visit page's calendar
+    // files and structured data on to the next Sunday.
+    // "0 22 * * WED": 22:00 UTC on Wednesday (2 PM PST, 3 PM PDT). For the
+    // week's email, which the church sends on Wednesday: recent ones went out
+    // between 9:19 AM and 12:52 PM Pacific.
+    // The days are names because Cloudflare counts them from 1 for Sunday,
+    // where most crons count from 0.
+    // A recording or an email that comes after its run waits for the next
+    // one, three or four days later. If they keep coming late, move the hour
+    // here; for one that should not wait, see the README.
     // "0 9 31 1 *": 09:00 UTC on January 31 (1 AM Pacific), so the site is
     // rebuilt early on Sunday, January 31, 2027, the day the church moves to
     // two services. Cron has no year field, so this also fires every later
     // January 31; that is just one extra, harmless rebuild a year. It can be
     // removed once the 2027 change has gone out.
-    "crons": ["37 */3 * * *", "0 9 31 1 *"]
+    "crons": ["0 0 * * MON", "0 22 * * WED", "0 9 31 1 *"]
   },
 
   // Workers Builds writes the site's failed and successful builds to this

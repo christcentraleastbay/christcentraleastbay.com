@@ -29,6 +29,21 @@ export function servicesFor(schedule: SundaySchedule, date: string) {
   return change?.services ?? schedule.services;
 }
 
+/**
+ * "YYYY-MM-DD" for the next `count` Sundays, counted from a date and a time
+ * of day on it ("HH:MM"), both as the schedule's time zone has them. That
+ * date counts if it is a Sunday, until its last service has ended: from then
+ * on the next Sunday is the one a week later. (UTC here is only for the day
+ * arithmetic.)
+ */
+export function sundaysFrom(schedule: SundaySchedule, date: string, time: string, count: number) {
+  const day = new Date(`${date}T00:00:00Z`);
+  // Local "HH:MM" strings sort in time order.
+  const over = day.getUTCDay() === 0 && servicesFor(schedule, date).every((s) => s.end <= time);
+  const daysToSunday = over ? 7 : (7 - day.getUTCDay()) % 7;
+  return Array.from({ length: count }, (_, i) => new Date(day.getTime() + (daysToSunday + 7 * i) * 864e5).toISOString().slice(0, 10));
+}
+
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 /** "9:30" for "09:30", and "1:15" for "13:15". */
 const clock = (time: string) => `${Number(time.slice(0, 2)) % 12 || 12}${time.slice(2)}`;

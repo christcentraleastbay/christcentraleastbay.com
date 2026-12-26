@@ -1,10 +1,9 @@
 # Scheduled rebuild Worker
 
-Calls the site's Workers Builds deploy hook every three hours, so that what
-the site works out when it is built (the latest sermon, the newest
-announcements, the coming Sundays, the service times) does not go stale. It
-looks at nothing first: every run starts a build. The schedule is
-`triggers.crons` in `wrangler.jsonc`, in UTC.
+Calls the site's Workers Builds deploy hook twice a week, so that what the
+site works out when it is built (the latest sermon, the newest announcements,
+the coming Sundays, the service times) does not go stale. It looks at nothing
+first: every run starts a build. See "The schedule" below.
 
 It also posts to Slack when a build of the site fails, since a failed build
 deploys nothing and would otherwise go unnoticed, and quotes the first error
@@ -14,6 +13,23 @@ See "Slack alerts" below.
 
 It was once a monthly rebuild. The name stays, because renaming a deployed
 Worker would break its setup.
+
+## The schedule
+
+`triggers.crons` in `wrangler.jsonc`, in UTC. UTC keeps no daylight saving
+time, so each weekly run is an hour later by Berkeley's clocks in summer.
+
+| Cron | In Berkeley | What it is for |
+| --- | --- | --- |
+| `0 0 * * MON` | Sunday, 4 PM PST or 5 PM PDT | The recording of that morning's service, if it is in the YouTube playlist by then. It also moves the Visit page's calendar files and structured data on to the next Sunday. |
+| `0 22 * * WED` | Wednesday, 2 PM PST or 3 PM PDT | The week's email. Recent ones were sent on Wednesday between 9:19 AM and 12:52 PM Pacific. |
+| `0 9 31 1 *` | January 31, 1 AM PST | The change to two services on Sunday, January 31, 2027. Cron has no year, so it fires every January 31; remove it once that change has gone out. |
+
+A recording or an email that comes after its run waits for the next one: a
+sermon posted on Sunday evening is on the site on Wednesday afternoon, and an
+email sent on Thursday is there on Sunday afternoon. To have it sooner, run
+the site's latest build of `main` again from the Cloudflare dashboard. If they
+keep coming late, move the hour in `wrangler.jsonc` and deploy again.
 
 ## Deploying
 
@@ -45,9 +61,9 @@ Workers Builds writes each build of the site that fails or succeeds to a
 queue, and this Worker reads the queue and posts to a Slack channel. Only
 builds of `main` are posted: a preview build for a pull request is reported on
 the pull request. A failure that lasts is posted each time a build fails,
-every three hours, until it is fixed. Then the first build that succeeds is
-posted too (see "When the build works again"), and the builds that succeed
-after it are not: an ordinary build posts nothing.
+which by the timer alone is twice a week, until it is fixed. Then the first
+build that succeeds is posted too (see "When the build works again"), and the
+builds that succeed after it are not: an ordinary build posts nothing.
 
 Three things in Cloudflare and one in Slack make it work. The first two were
 made once, in December 2026, and are listed so that they can be made again:
@@ -151,9 +167,10 @@ nothing, which is right.
 - The Worker's logs (Workers & Pages > `christcentraleastbay-monthly-rebuild`)
   show a `Rebuild triggered` line for each run, and the site's build history
   shows the build it started.
-- A new sermon or email that is still not on the site after three hours means
-  the site's build is failing, which Slack should have said: see the build
-  history, and "When a build fails for a feed" in the repository's README.
+- A new sermon or email that is not on the site: either it came after the
+  run that was to pick it up (see "The schedule"), or that run's build
+  failed, which Slack should have said: see the build history, and "When a
+  build fails for a feed" in the repository's README.
 - A failed build with nothing in Slack: this Worker's logs say why. `Slack
   returned 404` means the webhook was removed, and `SLACK_WEBHOOK_URL secret
   is not set` that it was never stored.
@@ -176,12 +193,9 @@ nothing, which is right.
   runs it. **With the real secret available locally (in `.dev.vars`, say),
   that starts a real production build.**
 
-Eight builds a day is about 240 a month. Workers Builds counts build minutes
-against the plan's monthly allowance; if that ever runs short, make the
-interval longer in `wrangler.jsonc` and deploy again.
+Two builds a week is about nine a month. Workers Builds counts build minutes
+against the plan's monthly allowance, so a trigger added for another day
+costs a little more of it.
 
 On the Workers Free plan an account has 5 cron triggers, of which this Worker
-uses 2.
-
-The January 31 trigger is for the 2027 schedule change. Cron has no year, so
-it fires every January 31; remove it once that change has gone out.
+uses 3, and 2 once the January 31 trigger is removed.

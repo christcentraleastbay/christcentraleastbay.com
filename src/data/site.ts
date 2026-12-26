@@ -5,7 +5,7 @@
  */
 
 import { TIME_ZONE } from './feed-rules.ts';
-import { servicesFor, type SundaySchedule, type SundayService } from './sunday.ts';
+import { servicesFor, sundaysFrom, type SundaySchedule, type SundayService } from './sunday.ts';
 
 // Defined in feed-rules.ts, beside the rules for the feeds, which read their dates in it.
 const serviceTimeZone = TIME_ZONE;
@@ -89,21 +89,27 @@ export const sundaySchedule: SundaySchedule = {
 export const servicesOn = (date: string) => servicesFor(sundaySchedule, date);
 
 /**
- * The build date as "YYYY-MM-DD" in Pacific time (not UTC, which is already
- * tomorrow during a Pacific evening). It decides which schedule the pages
- * show. SITE_BUILD_DATE=YYYY-MM-DD overrides it, to preview another day.
+ * When the site is built, in Pacific time (not UTC, which is already
+ * tomorrow from 4 or 5 PM Pacific): the date as "YYYY-MM-DD", which decides
+ * which schedule the pages show, and the time of day as "HH:MM", which
+ * decides whether a Sunday's services are still to come.
+ * SITE_BUILD_DATE=YYYY-MM-DD overrides the date, to preview another day, and
+ * the time is then the start of that day.
  */
-function resolveBuildDate() {
+function resolveBuild() {
   const override = process.env.SITE_BUILD_DATE;
   if (!override) {
     const parts = new Intl.DateTimeFormat('en-US', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
       timeZone: serviceTimeZone,
     }).formatToParts(new Date());
     const part = (type: string) => parts.find((p) => p.type === type)?.value;
-    return `${part('year')}-${part('month')}-${part('day')}`;
+    return { date: `${part('year')}-${part('month')}-${part('day')}`, time: `${part('hour')}:${part('minute')}` };
   }
   // Printing the parsed date back catches dates that do not exist (2027-02-30).
   const parsed = new Date(`${override}T00:00:00Z`);
@@ -113,7 +119,7 @@ function resolveBuildDate() {
       `SITE_BUILD_DATE must be a real calendar date written as YYYY-MM-DD (for example 2027-01-31), but got "${override}".`,
     );
   }
-  return override;
+  return { date: override, time: '00:00' };
 }
 
 /** "9:30 AM" for a Pacific "HH:MM" time, or for the time `minutesEarlier` before it. */
@@ -155,20 +161,15 @@ const twoServices = {
   startsPromptly: `The first service starts promptly at ${first.time} and the second service at ${second.time}.`,
 };
 
-const buildDate = resolveBuildDate();
+const { date: buildDate, time: buildTime } = resolveBuild();
 
 /**
- * "YYYY-MM-DD" for the next `count` Sundays, counted from the build date (a
- * Pacific calendar date; UTC here is only for the day arithmetic). A build
- * on a Sunday counts that Sunday.
+ * "YYYY-MM-DD" for the next `count` Sundays, counted from the build. A build
+ * on a Sunday counts that Sunday until its last service has ended, and the
+ * next one after that: the scheduled build on Sunday afternoon is the one
+ * that moves the site on a week.
  */
-export function upcomingSundays(count: number) {
-  const today = new Date(`${buildDate}T00:00:00Z`);
-  const daysToSunday = (7 - today.getUTCDay()) % 7;
-  return Array.from({ length: count }, (_, i) =>
-    new Date(today.getTime() + (daysToSunday + 7 * i) * 864e5).toISOString().slice(0, 10),
-  );
-}
+export const upcomingSundays = (count: number) => sundaysFrom(sundaySchedule, buildDate, buildTime, count);
 
 const [nextSunday] = upcomingSundays(1);
 /**
