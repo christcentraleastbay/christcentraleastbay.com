@@ -1,10 +1,11 @@
-// What the pill at the top of the home page says, hour by hour (src/data/sunday.ts).
+// What the pill at the top of the home page says, hour by hour, and which
+// Sundays are the coming ones at the time of a build (src/data/sunday.ts).
 // No network and no build: `npm test` in the repository root.
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { servicesFor, welcomeMessage } from '../src/data/sunday.ts';
+import { servicesFor, sundaysFrom, welcomeMessage } from '../src/data/sunday.ts';
 
 const one = { label: 'Worship Service', start: '10:00', end: '11:30', kids: true };
 const first = { label: 'First Service', start: '09:30', end: '10:45', kids: true };
@@ -19,6 +20,41 @@ describe('the services on a date', () => {
     assert.deepEqual(servicesFor(schedule, '2027-01-24'), [one]);
     assert.deepEqual(servicesFor(schedule, '2027-01-31'), [first, second]);
     assert.deepEqual(servicesFor(schedule, '2027-06-06'), [first, second]);
+  });
+});
+
+describe('the coming Sundays', () => {
+  const from = (date, time, count = 1) => sundaysFrom(schedule, date, time, count);
+
+  test('from a weekday, the Sunday after it and the ones that follow, across months and years', () => {
+    // The Wednesday afternoon rebuild (workers/monthly-rebuild/wrangler.jsonc).
+    assert.deepEqual(from('2026-12-23', '14:00', 3), ['2026-12-27', '2027-01-03', '2027-01-10']);
+    assert.deepEqual(from('2027-01-09', '23:59'), ['2027-01-10']);
+  });
+
+  test('a Sunday counts until its last service has ended', () => {
+    for (const time of ['00:00', '09:59', '10:00', '11:29']) assert.deepEqual(from('2027-01-10', time, 2), ['2027-01-10', '2027-01-17']);
+    // Two services: the first has ended, and the second has not.
+    assert.deepEqual(from('2027-01-31', '10:45'), ['2027-01-31']);
+    assert.deepEqual(from('2027-01-31', '12:14'), ['2027-01-31']);
+  });
+
+  test('once it has ended, the next Sunday is a week away', () => {
+    assert.deepEqual(from('2027-01-10', '11:30', 2), ['2027-01-17', '2027-01-24']);
+    assert.deepEqual(from('2027-01-31', '12:15'), ['2027-02-07']);
+    // The Sunday afternoon rebuild, in winter and in summer.
+    assert.deepEqual(from('2027-01-10', '16:00'), ['2027-01-17']);
+    assert.deepEqual(from('2027-06-06', '17:00'), ['2027-06-13']);
+  });
+
+  test('the Sunday before a change to the schedule ends by the old times, and the one it moves on to has the new ones', () => {
+    assert.deepEqual(from('2027-01-24', '11:45'), ['2027-01-31']);
+    assert.deepEqual(servicesFor(schedule, from('2027-01-24', '16:00')[0]), [first, second]);
+  });
+
+  test('the rebuild early on the day of a change counts that day', () => {
+    // 1 AM, from the "0 9 31 1 *" trigger.
+    assert.deepEqual(from('2027-01-31', '01:00'), ['2027-01-31']);
   });
 });
 

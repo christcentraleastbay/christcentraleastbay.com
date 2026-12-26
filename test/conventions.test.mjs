@@ -65,6 +65,23 @@ describe('a change to the Sunday schedule', () => {
   });
 });
 
+describe('the rebuild Worker’s schedule', () => {
+  // The triggers are live only once the Worker is deployed by hand, and its README is where the times are in Berkeley's.
+  test('is the same in wrangler.jsonc, in the table in its README and in its tests', () => {
+    const crons = [.../"crons":\s*\[([^\]]*)\]/.exec(source('workers/monthly-rebuild/wrangler.jsonc'))[1].matchAll(/"([^"]+)"/g)].map(([, cron]) => cron);
+    const table = [...source('workers/monthly-rebuild/README.md').matchAll(/^\| `([^`]+)` \|/gm)].map(([, cron]) => cron);
+    assert.deepEqual(
+      table,
+      crons,
+      'The table under "The schedule" in workers/monthly-rebuild/README.md does not list the cron triggers that "crons" in workers/monthly-rebuild/wrangler.jsonc has. Make the two agree, in the same order.',
+    );
+    const tests = source('workers/monthly-rebuild/test/rebuild.test.js');
+    for (const cron of crons) {
+      assert.ok(tests.includes(`"${cron}"`), `workers/monthly-rebuild/test/rebuild.test.js does not run the "${cron}" trigger. Add it to the triggers at the top of that file.`);
+    }
+  });
+});
+
 describe('typefaces', () => {
   // The church asked for sans-serif type only. Outfit and Figtree are the two it has seen and accepted.
   const ACCEPTED = ['figtree', 'outfit'];
