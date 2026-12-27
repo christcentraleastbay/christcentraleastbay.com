@@ -11,10 +11,13 @@ import { afterEach, beforeEach, describe, mock, test } from "node:test";
 import worker, { buildLog, failedBefore, failureMessage, failureReason, recoveryMessage, siteBuilds } from "../src/index.js";
 
 const HOOK = "https://hook.example/deploy";
+const TOKEN = "t0ken";
+const scheduledEnv = { DEPLOY_HOOK_URL: HOOK, CLOUDFLARE_ACCOUNT_ID: "acc0unt", CLOUDFLARE_API_TOKEN: TOKEN };
 // The triggers in wrangler.jsonc. Cloudflare hands a run the one that started it.
 const SUNDAY_AFTERNOON = "0 0 * * MON";
 const WEDNESDAY_AFTERNOON = "0 22 * * WED";
 const JAN_31 = "0 9 31 1 *";
+const EVERY_THREE_HOURS = "37 */3 * * *";
 
 let calls;
 let logs;
@@ -26,7 +29,7 @@ function stubHook({ status = 200, body = '{"success":true}' } = {}) {
     return new Response(body, { status });
   });
 }
-const run = (cron, env = { DEPLOY_HOOK_URL: HOOK }) => worker.scheduled({ cron }, env);
+const run = (cron, env = scheduledEnv) => worker.scheduled({ cron }, env);
 
 beforeEach(() => {
   calls = [];
@@ -46,6 +49,14 @@ describe("a scheduled run", () => {
       assert.deepEqual(logs, [`Rebuild triggered (${cron}): {"success":true}`]);
     });
   }
+
+  test("the regular triggers still work with only the deploy hook configured", async () => {
+    stubHook();
+    for (const cron of [SUNDAY_AFTERNOON, WEDNESDAY_AFTERNOON, JAN_31]) {
+      await run(cron, { DEPLOY_HOOK_URL: HOOK });
+    }
+    assert.deepEqual(urls(), [HOOK, HOOK, HOOK]);
+  });
 
   test("a deploy hook error fails the run, so it shows in the Worker's logs as a failure", async () => {
     stubHook({ status: 500, body: "boom" });
@@ -136,7 +147,6 @@ describe("what Slack is told", () => {
 
 // --- Reading why from the build's log ---
 
-const TOKEN = "t0ken";
 const LOGS = "https://api.cloudflare.com/client/v4/accounts/acc0unt/builds/builds/b0b0b0b0-1111-2222-3333-444444444444/logs";
 /** The cursor Cloudflare gives with the end of a log, and goes on giving. */
 const END = "WzAsNDM0XQ";
@@ -156,7 +166,7 @@ const timedOut = () => {
 let posts;
 /**
  * Replaces fetch with Cloudflare's API, which gives these answers in turn
- * (the last one again after that), and with a Slack that answers as given.
+ * (the last one again after that), a working deploy hook and Slack.
  * Each answer is a function, so that it can throw.
  */
 function stubCloudflare(answers, { slack = { status: 200, body: "ok" } } = {}) {
@@ -167,6 +177,7 @@ function stubCloudflare(answers, { slack = { status: 200, body: "ok" } } = {}) {
     const call = { url: String(url), method: init.method ?? "GET", authorization: new Headers(init.headers).get("authorization"), signal: init.signal };
     calls.push(call);
     if (call.url.startsWith("https://api.cloudflare.com/")) return answers[Math.min(asked++, answers.length - 1)]();
+    if (call.url === HOOK) return Response.json({ success: true });
     posts.push(JSON.parse(init.body).text);
     return new Response(slack.body, { status: slack.status });
   });
@@ -675,6 +686,52 @@ function listed(builds, { total = builds.length } = {}) {
   const result_info = { next_page: total > builds.length, page: 1, per_page: 100, count: builds.length, total_count: total, total_pages: Math.ceil(total / 100) };
   return () => Response.json({ success: true, errors: [], messages: [], result: builds, result_info });
 }
+
+describe("the check every three hours", () => {
+  for (const outcome of ["fail", "terminated"]) {
+    test(`retry a main build with outcome "${outcome}" once, ignoring a newer successful preview`, async () => {
+      stubCloudflare([listed(history(preview("success"), [outcome], ["success"]))]);
+      await run(EVERY_THREE_HOURS);
+      assert.deepEqual(
+        calls.map(({ url, method, authorization }) => [url, method, authorization]),
+        [
+          [BUILDS, "GET", `Bearer ${TOKEN}`],
+          [HOOK, "POST", null],
+        ],
+      );
+    });
+  }
+
+  for (const outcome of ["success", null, "cancelled", "skipped"]) {
+    test(`no retry for an older failure or a failed preview when the latest main build is ${outcome ?? "running"}`, async () => {
+      stubCloudflare([listed(history(preview("fail"), [outcome], ["fail"]))]);
+      await run(EVERY_THREE_HOURS);
+      assert.deepEqual(urls(), [BUILDS]);
+    });
+  }
+
+  test("no build of main in the list: no rebuild", async () => {
+    stubCloudflare([listed(history(preview("fail")))]);
+    await run(EVERY_THREE_HOURS);
+    assert.deepEqual(urls(), [BUILDS]);
+  });
+
+  test("Cloudflare refuses the token: warn and leave the deploy hook alone", async () => {
+    stubCloudflare([refusal(401, "Invalid token")]);
+    await run(EVERY_THREE_HOURS);
+    assert.deepEqual(urls(), [BUILDS]);
+    assert.match(warnings[0], /Cloudflare returned 401/);
+  });
+
+  for (const missing of ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"]) {
+    test(`without ${missing}, warn and make no requests`, async () => {
+      stubCloudflare([listed(history(["fail"]))]);
+      await run(EVERY_THREE_HOURS, { ...scheduledEnv, [missing]: undefined });
+      assert.deepEqual(calls, []);
+      assert.match(warnings[0], new RegExp(missing));
+    });
+  }
+});
 
 describe("the failed builds before a successful one", () => {
   const before = (...rows) => failedBefore({ builds: history(...rows), more: false }, THIS);
