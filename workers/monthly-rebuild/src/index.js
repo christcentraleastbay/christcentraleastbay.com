@@ -7,16 +7,10 @@
 // afternoon, for that morning's sermon, and on Wednesday afternoon, for the
 // week's email.
 //
-// It does not look at anything first. It used to: an hourly check read both
-// feeds and the live home page and asked for a build only when the newest
-// sermon or email was missing from it. That was ten times the code of a
-// timer, with rules of its own to keep in step with the site's. Then it
-// built every three hours, which was 240 builds a month for two pieces of
-// news a week.
-//
 // A build that fails (a feed that is down, an email without graphics) deploys
-// nothing, and the site that is live stays as it is. The next run is three
-// or four days away, so a failed build is one to run again by hand.
+// nothing, and the site that is live stays as it is. Every three hours the
+// Worker checks whether the latest build of main failed. Only then does it
+// ask for another build between the regular runs.
 //
 // Nobody would know, so this Worker also says so in Slack. Workers Builds
 // writes each failed build of the site to a queue (an event subscription, set
@@ -43,9 +37,10 @@
 // (wrangler secret put ...). Never commit any of them: anyone who has the
 // first can trigger builds, anyone who has the second can post to the
 // channel, and anyone who has the third can read the account's build logs.
-// The third is optional: without it Slack is told of a failure all the same,
-// with a link to the log and no quote from it, and is not told of a recovery.
+// Without the third there are no automatic retries or recovery posts. Slack
+// still gets a link to a failed build's log, without a quote from it.
 
+const RETRY_CRON = "37 */3 * * *";
 const HOOK_TIMEOUT_MS = 30000;
 /** For the whole of a build's log, however many pages it comes in. */
 const LOG_TIMEOUT_MS = 10000;
@@ -320,6 +315,35 @@ export async function siteBuilds(accountId, token) {
   return { builds: answer.result, more: !(answer.result_info?.total_count <= answer.result.length) };
 }
 
+/** @param {string | null | undefined} outcome */
+const failedOutcome = (outcome) => outcome === "fail" || outcome === "terminated";
+
+/**
+ * Check the newest build of main, even if it hasn't finished. Looking back
+ * to the last finished build could start a second retry while one is running.
+ *
+ * @param {string | undefined} accountId Scheduled events have no queue metadata.
+ * @param {string | undefined} token
+ */
+async function shouldRetry(accountId, token) {
+  if (!accountId || !token) {
+    console.warn(`${!accountId ? "CLOUDFLARE_ACCOUNT_ID" : "CLOUDFLARE_API_TOKEN"} is not set, skipping retry`);
+    return false;
+  }
+  try {
+    const { builds } = await siteBuilds(accountId, token);
+    const latest = builds.find((build) => build?.build_trigger_metadata?.branch === "main");
+    if (!latest) {
+      console.warn(`No build of main in the site's last ${BUILDS_ASKED_FOR} builds, skipping retry`);
+      return false;
+    }
+    return latest.status === "stopped" && failedOutcome(latest.build_outcome);
+  } catch (err) {
+    console.warn(`Could not list the site's builds, skipping retry: ${err}`);
+    return false;
+  }
+}
+
 /**
  * How many builds of main failed, one after another, just before this one
  * succeeded: 0 if the build before it succeeded too.
@@ -350,7 +374,7 @@ export function failedBefore({ builds, more }, buildUuid) {
   let failed = 0;
   for (const { build_outcome: outcome } of finished.slice(at + 1)) {
     if (outcome === "success") return { failed, orMore: false };
-    if (outcome === "fail" || outcome === "terminated") failed++;
+    if (failedOutcome(outcome)) failed++;
   }
   return { failed, orMore: more };
 }
@@ -391,6 +415,7 @@ export default {
     if (!env.DEPLOY_HOOK_URL) {
       throw new Error("DEPLOY_HOOK_URL secret is not set");
     }
+    if (controller.cron === RETRY_CRON && !(await shouldRetry(env.CLOUDFLARE_ACCOUNT_ID, env.CLOUDFLARE_API_TOKEN))) return;
 
     const res = await fetch(env.DEPLOY_HOOK_URL, {
       method: "POST",

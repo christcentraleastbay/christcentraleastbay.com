@@ -1,8 +1,6 @@
-// A separate, script-only Worker that rebuilds the site twice a week, on
-// Sunday and Wednesday afternoons, and on January 31, the day the Sunday
-// schedule changes, and that tells Slack when a build of the site fails, and
-// when one succeeds after builds that failed. (The "monthly" in its name is historical: it began as a
-// monthly rebuild, and renaming a deployed Worker is not worth the trouble.)
+// A separate, script-only Worker that rebuilds the site on a schedule,
+// retries failed builds and tells Slack about failures and recoveries.
+// The "monthly" in its name is historical. It began as a monthly rebuild.
 // It is deployed on its own from this folder (npx wrangler deploy) and is
 // not part of the site's Workers Builds build, which uses the root
 // wrangler.jsonc.
@@ -15,10 +13,16 @@
   "workers_dev": false,
   "preview_urls": false,
 
+  // The Builds API needs the site's account ID. Only queue events carry it,
+  // so the scheduled handler gets it here. The token stays in a secret.
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "e6a7c6cfccb4673d1a8fb94250e67546"
+  },
+
   "triggers": {
     // Cron times are UTC, which keeps no daylight saving time: each weekly
     // run is an hour later by Berkeley's clocks in summer (PDT) than in
-    // winter (PST). Every run rebuilds the site (src/index.js).
+    // winter (PST). The first three triggers always rebuild the site.
     // "0 0 * * MON": 00:00 UTC on Monday, which in Berkeley is still Sunday
     // afternoon (4 PM PST, 5 PM PDT). For the recording of that morning's
     // service, if it is in the YouTube playlist by then. The services are
@@ -37,7 +41,9 @@
     // two services. Cron has no year field, so this also fires every later
     // January 31; that is just one extra, harmless rebuild a year. It can be
     // removed once the 2027 change has gone out.
-    "crons": ["0 0 * * MON", "0 22 * * WED", "0 9 31 1 *"]
+    // "37 */3 * * *": check every three hours and rebuild only if the latest
+    // build of main failed. Keep this expression in sync with RETRY_CRON.
+    "crons": ["0 0 * * MON", "0 22 * * WED", "0 9 31 1 *", "37 */3 * * *"]
   },
 
   // Workers Builds writes the site's failed and successful builds to this
@@ -45,10 +51,9 @@
   // posts each failed build of main to Slack, and each successful one that
   // comes after a failed one. The queue has to exist before this Worker is
   // deployed. A message waits at most five seconds for others to arrive with
-  // it, and one that could not be posted is tried three times more. With the
-  // optional CLOUDFLARE_API_TOKEN secret, each post of a failure quotes the
-  // first error in the build's log; without it no recovery is posted (see
-  // the README for the token it has to be).
+  // it, and one that could not be posted is tried three times more. The
+  // CLOUDFLARE_API_TOKEN secret lets the Worker quote the first error in a
+  // failed build's log, post recoveries and check for retries (see the README).
   "queues": {
     "consumers": [
       {

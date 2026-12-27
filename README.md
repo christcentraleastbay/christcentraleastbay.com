@@ -52,11 +52,10 @@ without the YouTube feed once deployed a site with no sermons. A failed build
 of `main` is posted to Slack, with the first error in its log, and so is the
 first build that succeeds after it (see the rebuild Worker's README).
 
-- **The feed could not be read** (`HTTP 503`): build again once it answers,
-  by running the failed build again from the Cloudflare dashboard. The
-  rebuild Worker's next run would do it too, but that is three or four days
-  away. On GitHub, run the CI check again; nothing is wrong with the pull
-  request.
+- **The feed could not be read** (`HTTP 503`). Every three hours the rebuild
+  Worker checks the latest build of `main` and tries again if it failed.
+  To try sooner, rerun the build from the Cloudflare dashboard once the feed
+  answers. On GitHub, rerun the CI check for the pull request.
 - **The feed was read and nothing in it counts**: the feed has changed. See
   `sermonRecordings()` and `churchEmails()` in `src/data/feed-rules.ts`.
 - **`has no announcement graphics`, `not a supported image`**: nothing is down,
@@ -82,8 +81,13 @@ repository. `/images/` and `/media/` are cached for 30 days
 (`public/_headers`), so rename a replaced file if returning visitors must see
 it at once.
 
-The Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/) rebuilds
-the site twice a week, which is how a new sermon or email reaches it: on
-Sunday afternoon (4 PM PST, 5 PM PDT) for the sermon, and on Wednesday
-afternoon (2 PM PST, 3 PM PDT) for the email. One that is published after its
-run waits for the next. It is deployed by hand: see its README.
+The Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/) always
+rebuilds the site on Sunday afternoon (4 PM PST, 5 PM PDT) for the sermon,
+on Wednesday afternoon (2 PM PST, 3 PM PDT) for the email, and on January 31
+at 1 AM PST for the change to two services.
+
+Every three hours (`37 */3 * * *` UTC) it also checks Cloudflare's Builds API
+and rebuilds only if the latest build of `main` failed. A successful build or
+one still in progress needs no retry. A sermon or email published after a
+successful build waits for the next regular build. The Worker is deployed by
+hand as described in its README.
