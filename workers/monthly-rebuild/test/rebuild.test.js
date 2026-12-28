@@ -14,7 +14,6 @@ const HOOK = "https://hook.example/deploy";
 const TOKEN = "t0ken";
 const scheduledEnv = { DEPLOY_HOOK_URL: HOOK, CLOUDFLARE_ACCOUNT_ID: "acc0unt", CLOUDFLARE_API_TOKEN: TOKEN };
 // The triggers in wrangler.jsonc. Cloudflare hands a run the one that started it.
-const SUNDAY_AFTERNOON = "0 0 * * MON";
 const WEDNESDAY_AFTERNOON = "0 22 * * WED";
 const JAN_31 = "0 9 31 1 *";
 const EVERY_THREE_HOURS = "37 */3 * * *";
@@ -41,7 +40,7 @@ beforeEach(() => {
 afterEach(() => mock.restoreAll());
 
 describe("a scheduled run", () => {
-  for (const cron of [SUNDAY_AFTERNOON, WEDNESDAY_AFTERNOON, JAN_31]) {
+  for (const cron of [WEDNESDAY_AFTERNOON, JAN_31]) {
     test(`"${cron}" posts to the deploy hook, once, and reads nothing else`, async () => {
       stubHook();
       await run(cron);
@@ -52,20 +51,20 @@ describe("a scheduled run", () => {
 
   test("the regular triggers still work with only the deploy hook configured", async () => {
     stubHook();
-    for (const cron of [SUNDAY_AFTERNOON, WEDNESDAY_AFTERNOON, JAN_31]) {
+    for (const cron of [WEDNESDAY_AFTERNOON, JAN_31]) {
       await run(cron, { DEPLOY_HOOK_URL: HOOK });
     }
-    assert.deepEqual(urls(), [HOOK, HOOK, HOOK]);
+    assert.deepEqual(urls(), [HOOK, HOOK]);
   });
 
   test("a deploy hook error fails the run, so it shows in the Worker's logs as a failure", async () => {
     stubHook({ status: 500, body: "boom" });
-    await assert.rejects(run(SUNDAY_AFTERNOON), /^Error: Deploy hook returned 500: boom$/);
+    await assert.rejects(run(WEDNESDAY_AFTERNOON), /^Error: Deploy hook returned 500: boom$/);
   });
 
   test("a missing secret fails the run before anything is asked for", async () => {
     stubHook();
-    await assert.rejects(run(SUNDAY_AFTERNOON, {}), /^Error: DEPLOY_HOOK_URL secret is not set$/);
+    await assert.rejects(run(WEDNESDAY_AFTERNOON, {}), /^Error: DEPLOY_HOOK_URL secret is not set$/);
     assert.deepEqual(calls, []);
   });
 });

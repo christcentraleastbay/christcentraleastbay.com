@@ -1,11 +1,7 @@
 // Rebuilds the christcentraleastbay site by calling its Workers Builds deploy
-// hook, on the timers in wrangler.jsonc. The latest sermon and announcements
-// (on the home page and the pages that share them), the coming Sundays in the
-// Visit page's structured data and calendar files, and the Sunday schedule in
-// effect are all worked out when the site is built, so it is built again
-// twice a week whether or not anybody has pushed a change: on Sunday
-// afternoon, for that morning's sermon, and on Wednesday afternoon, for the
-// week's email.
+// hook on Wednesday afternoon for the week's email and on January 31 for
+// the change to two services (see wrangler.jsonc). Sunday sermon builds run
+// on demand after the YouTube upload finishes.
 //
 // A build that fails (a feed that is down, an email without graphics) deploys
 // nothing, and the site that is live stays as it is. Every three hours the
@@ -25,10 +21,8 @@
 // too, and the first build of main to succeed after one or more that failed
 // is posted as well, with how many failed before it. Nothing here remembers
 // the earlier builds: the handler asks Cloudflare's API for the site's recent
-// builds and counts. A build that succeeds after one that succeeded is the
-// ordinary case, twice a week and at every push, and is passed over in
-// silence. So is one whose history cannot be read: better no post than a
-// recovery from nothing.
+// builds and counts. A success after another success is passed over in
+// silence. So is one whose history cannot be read.
 //
 // (The Worker is still named "monthly-rebuild" because it began as a monthly
 // rebuild.)
