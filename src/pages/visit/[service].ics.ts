@@ -1,8 +1,7 @@
 // A calendar file for each service of the coming Sunday, for the Visit page's
 // "Add to your calendar" links: /visit/sunday-1000.ics, or one for each of
 // two services. They are made when the site is built, for the first Sunday
-// whose services had not ended by then (`comingSunday` in site.ts), so they
-// move on a week with the rebuild on Sunday afternoon.
+// whose services had not ended by then (`comingSunday` in site.ts).
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { calendarFile, zonedTime } from '../../data/calendar.ts';
 import { comingSunday, service, site, visitHref } from '../../data/site';

@@ -1,9 +1,8 @@
 # Scheduled rebuild Worker
 
-Calls the site's Workers Builds deploy hook twice a week and on January 31
-to keep the latest sermon, announcements, coming Sundays and service times
-up to date. Every three hours it also checks whether a failed build needs
-another try.
+Calls the site's Workers Builds deploy hook on Wednesday afternoons for the
+weekly email and on January 31 for the change to two services. Every three
+hours it also checks whether a failed build needs another try.
 
 It also posts to Slack when a build of the site fails, since a failed build
 deploys nothing and would otherwise go unnoticed, and quotes the first error
@@ -16,22 +15,27 @@ Worker would break its setup.
 
 ## The schedule
 
-`triggers.crons` in `wrangler.jsonc`, in UTC. UTC keeps no daylight saving
-time, so each weekly run is an hour later by Berkeley's clocks in summer.
+The three triggers in `wrangler.jsonc` use UTC, so the Wednesday run is an
+hour later by Berkeley's clocks in summer.
 
 | Cron | In Berkeley | What it is for |
 | --- | --- | --- |
-| `0 0 * * MON` | Sunday, 4 PM PST or 5 PM PDT | The recording of that morning's service, if it is in the YouTube playlist by then. It also moves the Visit page's calendar files and structured data on to the next Sunday. |
 | `0 22 * * WED` | Wednesday, 2 PM PST or 3 PM PDT | The week's email. Recent ones were sent on Wednesday between 9:19 AM and 12:52 PM Pacific. |
 | `0 9 31 1 *` | January 31, 1 AM PST | The change to two services on Sunday, January 31, 2027. Cron has no year, so it fires every January 31. Remove it once that change has gone out. |
 | `37 */3 * * *` | Every three hours, at 37 minutes past the hour | Retry only if the latest build of `main` failed. |
 
-The Sunday, Wednesday and January 31 triggers always call the deploy hook,
-even if the Worker cannot read the build history. A recording posted after
-Sunday's successful build usually waits until Wednesday afternoon. An email
-sent on Thursday waits until Sunday afternoon. To have either sooner, rerun
-the latest build of `main` from the Cloudflare dashboard. If they keep coming
-late, move the hour in `wrangler.jsonc` and deploy again.
+The Wednesday and January 31 triggers always call the deploy hook, even if
+the Worker cannot read the build history. If the email goes out after the
+Wednesday build, rerun the latest build of `main` from the Cloudflare
+dashboard to publish the announcements sooner.
+
+### Sunday sermons
+
+Trigger a rebuild of `main` on demand after the YouTube upload finishes
+and the recording appears in the public "Sunday Worship Service" playlist.
+There is no weekly Sunday timer. A Sunday afternoon or evening build also
+advances the Visit page's `.ics` files and structured data to next Sunday
+because the day's last service has ended.
 
 ### Automatic retries
 
@@ -190,10 +194,10 @@ nothing, which is right.
   show `Rebuild triggered` when the deploy hook accepts a request. A three-hour
   check that finds a healthy or running build is quiet. If it cannot check,
   look for `skipping retry` and the reason in the same line.
-- A new sermon or email that is not on the site: either it came after the
-  run that was to pick it up (see "The schedule"), or that run's build
-  failed, which Slack should have said: see the build history, and "When a
-  build fails for a feed" in the repository's README.
+- If a new sermon or email is missing, check whether a build of `main`
+  succeeded after it appeared in the feed. If no build ran, start one from
+  the Cloudflare dashboard. If it failed, see "When a build fails for a
+  feed" in the repository's README.
 - A failed build with nothing in Slack: this Worker's logs say why. `Slack
   returned 404` means the webhook was removed, and `SLACK_WEBHOOK_URL secret
   is not set` that it was never stored.
@@ -216,8 +220,9 @@ nothing, which is right.
   runs it. **With the real secret available locally (in `.dev.vars`, say),
   that starts a real production build.**
 
-Two builds a week is about nine a month. Checking the list starts no build
-on a healthy site. Each retry uses build minutes just like a regular build.
+The Wednesday trigger starts four or five builds a month. Checking the list
+starts no build on a healthy site. Each retry uses build minutes just like
+a regular build.
 
 On the Workers Free plan an account has 5 cron triggers, of which this Worker
-uses 4, and 3 once the January 31 trigger is removed.
+uses 3, and 2 once the January 31 trigger is removed.

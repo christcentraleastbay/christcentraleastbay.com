@@ -42,9 +42,11 @@ describe('the coming Sundays', () => {
   test('once it has ended, the next Sunday is a week away', () => {
     assert.deepEqual(from('2027-01-10', '11:30', 2), ['2027-01-17', '2027-01-24']);
     assert.deepEqual(from('2027-01-31', '12:15'), ['2027-02-07']);
-    // The Sunday afternoon rebuild, in winter and in summer.
-    assert.deepEqual(from('2027-01-10', '16:00'), ['2027-01-17']);
-    assert.deepEqual(from('2027-06-06', '17:00'), ['2027-06-13']);
+  });
+
+  test('an on-demand sermon rebuild on Sunday afternoon or evening starts with next Sunday', () => {
+    assert.deepEqual(from('2027-01-10', '14:30'), ['2027-01-17']);
+    assert.deepEqual(from('2027-06-06', '20:15'), ['2027-06-13']);
   });
 
   test('the Sunday before a change to the schedule ends by the old times, and the one it moves on to has the new ones', () => {

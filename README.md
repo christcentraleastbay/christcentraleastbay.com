@@ -81,13 +81,16 @@ repository. `/images/` and `/media/` are cached for 30 days
 (`public/_headers`), so rename a replaced file if returning visitors must see
 it at once.
 
-The Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/) always
-rebuilds the site on Sunday afternoon (4 PM PST, 5 PM PDT) for the sermon,
-on Wednesday afternoon (2 PM PST, 3 PM PDT) for the email, and on January 31
-at 1 AM PST for the change to two services.
+Sunday sermon rebuilds run on demand after the YouTube upload finishes and
+the recording is in the public playlist. A Sunday afternoon or evening build
+also advances the Visit page's `.ics` files and structured data to next Sunday.
+
+The Worker in [`workers/monthly-rebuild/`](./workers/monthly-rebuild/) has
+three cron triggers. It always rebuilds the site on Wednesday afternoon
+(2 PM PST, 3 PM PDT) for the email and on January 31 at 1 AM PST for the
+change to two services.
 
 Every three hours (`37 */3 * * *` UTC) it also checks Cloudflare's Builds API
 and rebuilds only if the latest build of `main` failed. A successful build or
-one still in progress needs no retry. A sermon or email published after a
-successful build waits for the next regular build. The Worker is deployed by
-hand as described in its README.
+one still in progress needs no retry. The Worker is deployed by hand as
+described in its README.

@@ -165,9 +165,8 @@ const { date: buildDate, time: buildTime } = resolveBuild();
 
 /**
  * "YYYY-MM-DD" for the next `count` Sundays, counted from the build. A build
- * on a Sunday counts that Sunday until its last service has ended, and the
- * next one after that: the scheduled build on Sunday afternoon is the one
- * that moves the site on a week.
+ * on a Sunday counts that Sunday until its last service has ended. Any
+ * later build, including the on-demand sermon build, starts with next Sunday.
  */
 export const upcomingSundays = (count: number) => sundaysFrom(sundaySchedule, buildDate, buildTime, count);
 

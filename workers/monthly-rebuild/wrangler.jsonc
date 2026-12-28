@@ -20,22 +20,14 @@
   },
 
   "triggers": {
-    // Cron times are UTC, which keeps no daylight saving time: each weekly
-    // run is an hour later by Berkeley's clocks in summer (PDT) than in
-    // winter (PST). The first three triggers always rebuild the site.
-    // "0 0 * * MON": 00:00 UTC on Monday, which in Berkeley is still Sunday
-    // afternoon (4 PM PST, 5 PM PDT). For the recording of that morning's
-    // service, if it is in the YouTube playlist by then. The services are
-    // over, so this is also the build that moves the Visit page's calendar
-    // files and structured data on to the next Sunday.
+    // The first two triggers always rebuild the site. Sunday sermon builds
+    // run on demand after the YouTube upload finishes.
+    //
     // "0 22 * * WED": 22:00 UTC on Wednesday (2 PM PST, 3 PM PDT). For the
     // week's email, which the church sends on Wednesday: recent ones went out
     // between 9:19 AM and 12:52 PM Pacific.
-    // The days are names because Cloudflare counts them from 1 for Sunday,
-    // where most crons count from 0.
-    // A recording or an email that comes after its run waits for the next
-    // one, three or four days later. If they keep coming late, move the hour
-    // here; for one that should not wait, see the README.
+    // Use WED because Cloudflare counts days from 1 for Sunday.
+    //
     // "0 9 31 1 *": 09:00 UTC on January 31 (1 AM Pacific), so the site is
     // rebuilt early on Sunday, January 31, 2027, the day the church moves to
     // two services. Cron has no year field, so this also fires every later
@@ -43,7 +35,7 @@
     // removed once the 2027 change has gone out.
     // "37 */3 * * *": check every three hours and rebuild only if the latest
     // build of main failed. Keep this expression in sync with RETRY_CRON.
-    "crons": ["0 0 * * MON", "0 22 * * WED", "0 9 31 1 *", "37 */3 * * *"]
+    "crons": ["0 22 * * WED", "0 9 31 1 *", "37 */3 * * *"]
   },
 
   // Workers Builds writes the site's failed and successful builds to this
