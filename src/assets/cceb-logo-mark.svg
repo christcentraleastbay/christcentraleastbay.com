@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+  <title>Christ Central East Bay</title>
+  <defs>
+    <linearGradient id="outer" gradientUnits="userSpaceOnUse" x1="0" x2="192">
+      <stop stop-color="#fab443"/>
+      <stop offset=".5" stop-color="#f07c3f"/>
+      <stop offset="1" stop-color="#eb4e3b"/>
+    </linearGradient>
+    <linearGradient id="inner" href="#outer" x1="26.8" x2="145"/>
+  </defs>
+  <circle cx="96" cy="96" r="90" stroke="url(#outer)" stroke-width="12"/>
+  <g stroke-width="12.8">
+    <!-- Overlap the ends slightly to keep the joins seamless at small sizes. -->
+    <path d="M142.712 136 A61.65 61.65 0 1 1 142.712 56" stroke="url(#inner)"/>
+    <path d="M139.393 52.407 A61.65 61.65 0 0 1 139.393 139.593" stroke="#f0d94c"/>
+  </g>
+  <path d="M95.8 54.5 V158 M61.6 88.8 H130" stroke="url(#inner)" stroke-width="12"/>
+</svg>
