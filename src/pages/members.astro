@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Section from '../components/Section.astro';
+import Card from '../components/Card.astro';
+import Icon from '../components/Icon.astro';
+import ExternalLink from '../components/ExternalLink.astro';
+import { comingSunday, links } from '../data/site';
+import { SERMON_PLAYLIST_URL } from '../data/sermons';
+---
+
+<BaseLayout
+  card="members"
+  title="Members"
+  description="Resources for members of Christ Central East Bay. Request reimbursement for church expenses, give online, join a group, or catch up on Sunday worship."
+>
+  <PageHeader
+    eyebrow="Members"
+    heading="For our church family"
+    anchors={[
+      { label: 'Reimbursements', href: '#reimbursements' },
+      { label: 'Giving & groups', href: '#church-center' },
+      { label: 'Stay connected', href: '#stay-connected' },
+    ]}
+  >
+    <p>Find a group, give online, or catch up on a Sunday you missed.</p>
+  </PageHeader>
+
+  <Section tinted>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div id="reimbursements" class="scroll-mt-24 rounded-3xl bg-night on-navy p-6 text-stone-200 sm:p-8">
+        <h2 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Reimbursements</h2>
+        <p class="mt-3 text-lg leading-relaxed">
+          Paid for a ministry expense out of pocket? Thank you for serving! Send us the details and
+          we’ll take care of the rest.
+        </p>
+        <ExternalLink href={links.reimbursementForm} class="btn mt-6 text-center">
+          Request reimbursement
+        </ExternalLink>
+        <p class="mt-4 text-sm text-stone-300">
+          Opens a Google Form in a new tab. You’ll need to sign in with a Google account.
+        </p>
+      </div>
+
+      <div id="church-center" class="card scroll-mt-24 p-6 sm:p-8">
+        <h2 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Giving &amp; groups</h2>
+        <p class="mt-3 text-lg leading-relaxed text-muted">
+          Use <ExternalLink href={links.churchCenter} class="link-inline">Church Center</ExternalLink>
+          to give online or join one of our
+          <a href="/ministries/#groups" class="link-inline">Community Groups</a>.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="/give" class="btn-outline max-sm:grow max-sm:px-4">
+            <Icon name="heart" class="h-4 w-4" /> Give online
+          </a>
+          <ExternalLink href={links.churchCenterGroups} class="btn-outline max-sm:grow max-sm:px-4">
+            <Icon name="users" class="h-4 w-4" /> Join a group
+          </ExternalLink>
+        </div>
+      </div>
+    </div>
+  </Section>
+
+  <Section id="stay-connected" heading="Stay connected">
+    <div class="mt-10 grid gap-5 lg:grid-cols-3">
+      <Card title="Church news">
+        <Icon slot="icon" name="mail" class="h-5 w-5" />
+        <p>
+          Read the <a href="/this-week/#announcements" class="link-inline">latest announcements</a>
+          or sign up for our <a href="/this-week/#newsletter" class="link-inline">weekly newsletter</a>.
+        </p>
+      </Card>
+      <Card title="Missed a Sunday?">
+        <Icon slot="icon" name="book" class="h-5 w-5" />
+        <p>
+          Catch up on <a href="/sermons/" class="link-inline">recent sermons</a> or watch our
+          <ExternalLink href={SERMON_PLAYLIST_URL} class="link-inline">Sunday Worship Service playlist</ExternalLink>
+          on YouTube.
+        </p>
+      </Card>
+      <Card title="This Sunday">
+        <Icon slot="icon" name="clock" class="h-5 w-5" />
+        <p>Listen to <a href="/this-week/#songs" class="link-inline">this Sunday’s songs</a>.</p>
+        <ul class="mt-2 space-y-1">
+          {
+            comingSunday.services.map((sunday) => (
+              <li class="text-balance">
+                <a href={`/visit/${sunday.file}`} class="link-inline">{sunday.linkText}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </Card>
+    </div>
+    <p class="mt-10 text-center text-lg leading-relaxed text-muted">
+      Interested in becoming a member?
+      <a href="/about/#membership" class="link-inline">Learn about our Membership Class</a>.
+    </p>
+  </Section>
+</BaseLayout>

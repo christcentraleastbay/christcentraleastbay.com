@@ -78,7 +78,7 @@ describe('button labels', () => {
 
   test('a link that is not a button is not held to it: page names keep their capitals', () => {
     fine('<a href="/visit/" class="link-inline">Plan Your Visit</a>');
-    fine('<a href="/this-week/#reimbursements">Member Reimbursements</a>');
+    fine('<a href="/members/">Member Resources</a>');
   });
 });
 

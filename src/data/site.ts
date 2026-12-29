@@ -172,7 +172,7 @@ export const upcomingSundays = (count: number) => sundaysFrom(sundaySchedule, bu
 
 const [nextSunday] = upcomingSundays(1);
 /**
- * The coming Sunday and its services, for the Visit page's "Add to your
+ * The coming Sunday and its services, for the Visit and Members pages' "Add to your
  * calendar" links: each service with the calendar file that holds it
  * (src/pages/visit/[service].ics.ts) and the link's words.
  */
@@ -260,6 +260,7 @@ export const shareCards = {
   ministries: { file: 'og-ministries.jpg', heading: ['Life is', '*better*', '*together*.'], label: 'Our ministries' },
   sermons: { file: 'og-sermons.jpg', heading: ['Hear', 'the *Word*.'], label: 'A new sermon every week' },
   thisWeek: { file: 'og-this-week.jpg', heading: ['Catch up,', 'and get ready', 'for *Sunday*.'], label: 'This week at church' },
+  members: { file: 'og-members.jpg', heading: ['For our', '*church*', '*family*.'], label: 'Member resources' },
 } as const;
 
 export const contact = {
@@ -473,4 +474,4 @@ export const nav = [
 ] as const;
 
 /** Links for members, shown in the footer only; the header stays newcomer-facing. */
-export const memberNav = [{ label: 'Member Reimbursements', href: '/this-week/#reimbursements' }] as const;
+export const memberNav = [{ label: 'Member Resources', href: '/members/' }] as const;

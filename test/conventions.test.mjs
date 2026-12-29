@@ -137,6 +137,11 @@ describe('reading over the network', () => {
 });
 
 describe('links', () => {
+  test('the Members page links to the reimbursement form', () => {
+    const members = source('src/pages/members.astro');
+    assert.ok(members.includes('href={links.reimbursementForm}'), 'Link the reimbursement form from the Members page.');
+  });
+
   test('no <a> has a target or rel written by hand', () => {
     const offenders = astroFiles
       .filter((file) => file !== 'src/components/ExternalLink.astro')

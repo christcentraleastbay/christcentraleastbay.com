@@ -63,16 +63,11 @@ import { clips, ministries, links, contact } from '../data/site';
     </div>
   </Section>
 
-  {/*
-    For members. The id keeps old links to /connect/#reimbursements useful: that page
-    redirects here, the browser keeps the #reimbursements, and this points the way on.
-  */}
   <Section center>
-    <p id="reimbursements" class="mx-auto max-w-2xl scroll-mt-24 text-lg leading-relaxed text-muted">
-      Already part of the church family? Announcements, Sunday’s songs, the newsletter and member
-      reimbursements are on the This Week page.
+    <p class="mx-auto max-w-2xl text-lg leading-relaxed text-muted">
+      Already part of the church family? Visit the <a href="/members/" class="link-inline">Members page</a>
+      to request reimbursement or check <a href="/this-week/" class="link-inline">This Week</a> for church news.
     </p>
-    <a href="/this-week/" class="btn-outline mt-6">Go to This Week <Icon name="arrow" class="h-4 w-4" /></a>
   </Section>
 
   <CTA heading="Not sure where to start?" buttonLabel="Reach out" buttonHref={`mailto:${contact.email}`}>
