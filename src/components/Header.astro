@@ -60,13 +60,15 @@ const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro
         'w-full md:w-auto',
         // JS, below md: dropdown panel under the header, shown while the toggle is expanded.
         'max-md:group-data-js:absolute max-md:group-data-js:inset-x-0 max-md:group-data-js:top-full max-md:group-data-js:hidden max-md:group-data-js:px-4 max-md:group-data-js:pb-6 max-md:group-data-js:peer-aria-expanded:block',
+        // Keep the visit button reachable on short screens, including phones in landscape.
+        'max-md:group-data-js:max-h-[calc(100dvh-100%)] max-md:group-data-js:overflow-y-auto',
         // The panel is the colour of the page it opens over, so a border and a shadow mark where it ends.
         'max-md:group-data-js:border-b-2 max-md:group-data-js:border-stone-300 max-md:group-data-js:bg-stone-50 max-md:group-data-js:shadow-xl max-md:group-data-js:shadow-stone-900/15',
         'dark:max-md:group-data-js:border-stone-700 dark:max-md:group-data-js:bg-stone-950 dark:max-md:group-data-js:shadow-stone-950/60',
       ]}
       aria-label="Main"
     >
-      <ul class="flex flex-col gap-1 pt-2 md:flex-row md:items-center md:gap-5 md:pt-0 lg:gap-7">
+      <ul class="flex flex-col gap-1 pt-2 md:flex-row md:items-center md:gap-3 md:pt-0 lg:gap-4 xl:gap-7">
         {
           nav.map((item) => (
             <li>

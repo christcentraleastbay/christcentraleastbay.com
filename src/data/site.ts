@@ -172,7 +172,7 @@ export const upcomingSundays = (count: number) => sundaysFrom(sundaySchedule, bu
 
 const [nextSunday] = upcomingSundays(1);
 /**
- * The coming Sunday and its services, for the Visit page's "Add to your
+ * The coming Sunday and its services, for the Visit and Members pages' "Add to your
  * calendar" links: each service with the calendar file that holds it
  * (src/pages/visit/[service].ics.ts) and the link's words.
  */
@@ -260,6 +260,7 @@ export const shareCards = {
   ministries: { file: 'og-ministries.jpg', heading: ['Life is', '*better*', '*together*.'], label: 'Our ministries' },
   sermons: { file: 'og-sermons.jpg', heading: ['Hear', 'the *Word*.'], label: 'A new sermon every week' },
   thisWeek: { file: 'og-this-week.jpg', heading: ['Catch up,', 'and get ready', 'for *Sunday*.'], label: 'This week at church' },
+  members: { file: 'og-members.jpg', heading: ['For our', '*church*', '*family*.'], label: 'Member resources' },
 } as const;
 
 export const contact = {
@@ -461,16 +462,14 @@ export const sundayMoments = [
 export const visitHref = '/visit/';
 
 /**
- * Header links. The "Plan your visit" button beside them leads to the Visit
- * page, so that page has no link of its own here.
+ * The header and footer share these links. The header has a separate
+ * "Plan your visit" button for the Visit page.
  */
 export const nav = [
   { label: 'About', href: '/about/' },
   { label: 'Ministries', href: '/ministries/' },
   { label: 'Sermons', href: '/sermons/' },
   { label: 'This Week', href: '/this-week/' },
+  { label: 'Members', href: '/members/' },
   { label: 'Give', href: '/give' },
 ] as const;
-
-/** Links for members, shown in the footer only; the header stays newcomer-facing. */
-export const memberNav = [{ label: 'Member Reimbursements', href: '/this-week/#reimbursements' }] as const;
