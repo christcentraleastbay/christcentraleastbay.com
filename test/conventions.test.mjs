@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import sharp from 'sharp';
 
-import { origin, staff, sundayMoments, sundayScheduleChanges } from '../src/data/site.ts';
+import { nav, origin, staff, sundayMoments, sundayScheduleChanges } from '../src/data/site.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const source = (file) => readFileSync(path.join(root, file), 'utf8');
@@ -137,6 +137,11 @@ describe('reading over the network', () => {
 });
 
 describe('links', () => {
+  test('the main navigation links to Members between This Week and Give', () => {
+    assert.deepEqual(nav.map((item) => item.label), ['About', 'Ministries', 'Sermons', 'This Week', 'Members', 'Give']);
+    assert.equal(nav.find((item) => item.label === 'Members').href, '/members/');
+  });
+
   test('the Members page links to the reimbursement form', () => {
     const members = source('src/pages/members.astro');
     assert.ok(members.includes('href={links.reimbursementForm}'), 'Link the reimbursement form from the Members page.');

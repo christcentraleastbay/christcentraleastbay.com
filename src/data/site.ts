@@ -462,16 +462,14 @@ export const sundayMoments = [
 export const visitHref = '/visit/';
 
 /**
- * Header links. The "Plan your visit" button beside them leads to the Visit
- * page, so that page has no link of its own here.
+ * The header and footer share these links. The header has a separate
+ * "Plan your visit" button for the Visit page.
  */
 export const nav = [
   { label: 'About', href: '/about/' },
   { label: 'Ministries', href: '/ministries/' },
   { label: 'Sermons', href: '/sermons/' },
   { label: 'This Week', href: '/this-week/' },
+  { label: 'Members', href: '/members/' },
   { label: 'Give', href: '/give' },
 ] as const;
-
-/** Links for members, shown in the footer only; the header stays newcomer-facing. */
-export const memberNav = [{ label: 'Member Resources', href: '/members/' }] as const;
