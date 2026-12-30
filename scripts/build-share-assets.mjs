@@ -45,7 +45,7 @@ const root = new URL('../', import.meta.url);
 const file = (relative) => fileURLToPath(new URL(relative, root));
 
 const photoPath = file('src/assets/congregation.webp');
-const markPath = file('public/images/cceb-logo-mark.png');
+const markPath = file('src/assets/cceb-logo-mark.svg');
 const themePath = file('src/styles/global.css');
 const icoPath = file('public/favicon.ico');
 /** The Latin subsets of the site's two typefaces, as BaseLayout.astro preloads them. */
@@ -91,7 +91,7 @@ async function cardPage({ heading, label }) {
   // The words are the site's own, but they are written into HTML here, so they are escaped; then *word* is picked out.
   const escape = (text) => text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const lines = heading.map((line) => escape(line).replace(/\*([^*]+)\*/g, '<em>$1</em>')).join('<br>');
-  const mark = dataUrl('image/png', await readFile(markPath));
+  const mark = dataUrl('image/svg+xml', await readFile(markPath));
   const photo = dataUrl(
     'image/png',
     await sharp(photoPath)
@@ -299,6 +299,45 @@ async function buildShareCard(card) {
   throw new Error('Share card does not fit in 300 KB even at quality 70.');
 }
 
+/**
+ * Match the existing icon exports. Draw extra samples for the small favicon
+ * frames (16×) and the larger app marks (4×). Average each square of samples
+ * by opacity so transparent pixels don't darken the edges of the rings.
+ */
+async function renderMark(size, scale) {
+  const width = size * scale;
+  const source = await sharp(markPath).resize(width).raw().toBuffer();
+  const pixels = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      for (let dy = 0; dy < scale; dy++) {
+        for (let dx = 0; dx < scale; dx++) {
+          const i = ((y * scale + dy) * width + x * scale + dx) * 4;
+          const alpha = source[i + 3];
+          r += source[i] * alpha;
+          g += source[i + 1] * alpha;
+          b += source[i + 2] * alpha;
+          a += alpha;
+        }
+      }
+      const j = (y * size + x) * 4;
+      pixels[j + 3] = Math.round(a / (scale * scale));
+      if (pixels[j + 3]) {
+        pixels[j] = Math.round(r / a);
+        pixels[j + 1] = Math.round(g / a);
+        pixels[j + 2] = Math.round(b / a);
+      }
+    }
+  }
+  return sharp(pixels, { raw: { width: size, height: size, channels: 4 } })
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toBuffer();
+}
+
 // ── favicon.ico ─────────────────────────────────────────────────────────────
 
 const ICO_SIZES = [16, 32, 48];
@@ -333,17 +372,8 @@ function encodeIco(frames) {
 }
 
 async function buildFavicon() {
-  // Downscale from the 192 px logo mark (the same artwork as favicon.png)
-  // so each size is resampled once from the largest source.
   const frames = await Promise.all(
-    ICO_SIZES.map(async (size) => ({
-      size,
-      png: await sharp(markPath)
-        .resize(size, size, { kernel: 'lanczos3' })
-        .ensureAlpha()
-        .png({ compressionLevel: 9, palette: false })
-        .toBuffer(),
-    })),
+    ICO_SIZES.map(async (size) => ({ size, png: await renderMark(size, 16) })),
   );
   const ico = encodeIco(frames);
   await writeFile(icoPath, ico);
@@ -367,20 +397,16 @@ const APP_ICON_MARK = 0.62;
 
 /**
  * The mark on the page's cream, with nothing see-through: iOS paints a
- * transparent icon black. The mark is 192 px, so the 512 px icon enlarges it;
- * a phone shows that icon far smaller than it is drawn.
+ * transparent icon black.
  */
 async function buildAppIcons() {
   const cream = /--color-stone-50:\s*(#[0-9a-f]{6})/i.exec(await readFile(themePath, 'utf8'))?.[1];
   if (!cream) throw new Error('No --color-stone-50 found in src/styles/global.css.');
   for (const { size, path: iconPath } of APP_ICONS) {
-    const mark = await sharp(markPath)
-      .resize(Math.round(size * APP_ICON_MARK), null, { kernel: 'lanczos3' })
-      .png()
-      .toBuffer();
+    const mark = await renderMark(Math.round(size * APP_ICON_MARK), 4);
     await sharp({ create: { width: size, height: size, channels: 3, background: cream } })
       .composite([{ input: mark, gravity: 'centre' }])
-      .png({ compressionLevel: 9 })
+      .png({ compressionLevel: 9, adaptiveFiltering: true })
       .toFile(iconPath);
   }
 }
