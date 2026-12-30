@@ -20,7 +20,7 @@
  * name and each card's words come from src/data/site.ts, and the pictures are
  * the logo mark and the congregation photo. Fonts installed on the machine are not
  * used. Sharp (which ships with Astro) resizes the photo, encodes the JPEG and
- * makes the favicon.
+ * renders the icons from the SVG mark.
  *
  * The card is a JPEG because several scrapers do not accept WebP, and a PNG
  * with a photograph in it does not fit the 300 KB budget. Look at the result
@@ -44,17 +44,18 @@ const run = promisify(execFile);
 const root = new URL('../', import.meta.url);
 const file = (relative) => fileURLToPath(new URL(relative, root));
 
-const photoPath = file('src/assets/congregation.webp');
-const markPath = file('public/images/cceb-logo-mark.png');
-const themePath = file('src/styles/global.css');
-const icoPath = file('public/favicon.ico');
+const markSvg = await readFile(file('src/assets/cceb-logo-mark.svg'));
+const css = await readFile(file('src/styles/global.css'), 'utf8');
+const theme = /@theme\s*\{([\s\S]*?)\n\}/.exec(css)?.[1];
+if (!theme) throw new Error('No @theme block found in src/styles/global.css.');
+
+// ── Share card ──────────────────────────────────────────────────────────────
+
 /** The Latin subsets of the site's two typefaces, as BaseLayout.astro preloads them. */
 const FONTS = [
   { family: 'Outfit Variable', weights: '100 900', woff2: file('node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2') },
   { family: 'Figtree Variable', weights: '300 900', woff2: file('node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') },
 ];
-
-// ── Share card ──────────────────────────────────────────────────────────────
 
 const CARD = { width: 1200, height: 630 };
 const MAX_SHARE_BYTES = 300 * 1000;
@@ -68,6 +69,22 @@ const PHOTO = { width: 680, height: 340 };
 
 const dataUrl = (type, bytes) => `data:${type};base64,${bytes.toString('base64')}`;
 
+// Every card embeds the same fonts and pictures.
+const fontFaces = await Promise.all(
+  FONTS.map(
+    async ({ family, weights, woff2 }) =>
+      `@font-face { font-family: "${family}"; font-weight: ${weights}; src: url(${dataUrl('font/woff2', await readFile(woff2))}) format("woff2"); }`,
+  ),
+);
+const markUrl = dataUrl('image/svg+xml', markSvg);
+const photoUrl = dataUrl(
+  'image/png',
+  await sharp(file('src/assets/congregation.webp'))
+    .resize(PHOTO.width * SCALE, PHOTO.height * SCALE)
+    .png()
+    .toBuffer(),
+);
+
 /**
  * A card as a web page. It is laid out like the top of the home page: the
  * header's lockup (mark and name), the card's heading set as the home page
@@ -77,35 +94,17 @@ const dataUrl = (type, bytes) => `data:${type};base64,${bytes.toString('base64')
  * words and sets them large, because a chat app shows the card a quarter of
  * this size.
  */
-async function cardPage({ heading, label }) {
-  // The site's colour and font tokens, under the names the site gives them.
-  const theme = /@theme\s*\{([\s\S]*?)\n\}/.exec(await readFile(themePath, 'utf8'));
-  if (!theme) throw new Error('No @theme block found in src/styles/global.css.');
-
-  const fontFaces = await Promise.all(
-    FONTS.map(
-      async ({ family, weights, woff2 }) =>
-        `@font-face { font-family: "${family}"; font-weight: ${weights}; src: url(${dataUrl('font/woff2', await readFile(woff2))}) format("woff2"); }`,
-    ),
-  );
+function cardPage({ heading, label }) {
   // The words are the site's own, but they are written into HTML here, so they are escaped; then *word* is picked out.
   const escape = (text) => text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const lines = heading.map((line) => escape(line).replace(/\*([^*]+)\*/g, '<em>$1</em>')).join('<br>');
-  const mark = dataUrl('image/png', await readFile(markPath));
-  const photo = dataUrl(
-    'image/png',
-    await sharp(photoPath)
-      .resize(PHOTO.width * SCALE, PHOTO.height * SCALE)
-      .png()
-      .toBuffer(),
-  );
 
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <style>
   ${fontFaces.join('\n  ')}
-  :root {${theme[1]}
+  :root {${theme}
   }
   * { box-sizing: border-box; margin: 0; }
   html, body { width: ${CARD.width}px; height: ${CARD.height}px; overflow: hidden; }
@@ -152,7 +151,7 @@ async function cardPage({ heading, label }) {
 </style>
 <div class="glow glow-amber"></div>
 <div class="glow glow-sun"></div>
-<div class="lockup"><img src="${mark}" alt=""><span>${site.name}</span></div>
+<div class="lockup"><img src="${markUrl}" alt=""><span>${escape(site.name)}</span></div>
 <div class="tagline">
   <h1>${lines}</h1>
   <p class="where">${escape(label)}</p>
@@ -165,7 +164,7 @@ async function cardPage({ heading, label }) {
     <path d="M147.6 43.3A74 74 0 0 1 147.6 156.7" stroke="var(--color-sun)"/>
   </svg>
   <div class="sheet"></div>
-  <img src="${photo}" alt="">
+  <img src="${photoUrl}" alt="">
 </figure>
 </html>`;
 }
@@ -202,7 +201,7 @@ async function photograph(html) {
   // Chrome keeps its profile here, so a Chrome that is already open is left alone.
   const profile = await mkdtemp(path.join(tmpdir(), 'cceb-share-card-'));
   const chrome = spawn(
-    await findChrome(),
+    chromePath,
     ['--headless', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars'],
     { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] },
   );
@@ -278,19 +277,19 @@ async function photograph(html) {
 
 async function buildShareCard(card) {
   const sharePath = file(`public/images/${card.file}`);
-  const shot = await photograph(await cardPage(card));
+  const shot = await photograph(cardPage(card));
   const { width, height } = await sharp(shot).metadata();
   if (width !== CARD.width * SCALE || height !== CARD.height * SCALE) {
     throw new Error(`Chrome photographed the card at ${width}×${height}, expected ${CARD.width * SCALE}×${CARD.height * SCALE}.`);
   }
-  const drawn = await sharp(shot).resize(CARD.width, CARD.height, { kernel: 'lanczos3' }).png().toBuffer();
+  const drawn = sharp(shot).resize(CARD.width, CARD.height, { kernel: 'lanczos3' });
 
   // Highest JPEG quality that fits the budget. Colour is kept at full
   // resolution (4:4:4): halved, as JPEG does by default, it smears the edges
   // of orange lettering on cream. Sharp writes no metadata unless asked to,
   // so the result carries no EXIF.
   for (let quality = 92; quality >= 70; quality -= 2) {
-    const jpeg = await sharp(drawn).jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
+    const jpeg = await drawn.jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
     if (jpeg.length <= MAX_SHARE_BYTES) {
       await writeFile(sharePath, jpeg);
       return { bytes: jpeg.length, quality };
@@ -299,7 +298,11 @@ async function buildShareCard(card) {
   throw new Error('Share card does not fit in 300 KB even at quality 70.');
 }
 
-// ── favicon.ico ─────────────────────────────────────────────────────────────
+// ── Icons ───────────────────────────────────────────────────────────────────
+
+function markPng(size) {
+  return sharp(markSvg).resize(size).png({ compressionLevel: 9 }).toBuffer();
+}
 
 const ICO_SIZES = [16, 32, 48];
 
@@ -333,20 +336,9 @@ function encodeIco(frames) {
 }
 
 async function buildFavicon() {
-  // Downscale from the 192 px logo mark (the same artwork as favicon.png)
-  // so each size is resampled once from the largest source.
-  const frames = await Promise.all(
-    ICO_SIZES.map(async (size) => ({
-      size,
-      png: await sharp(markPath)
-        .resize(size, size, { kernel: 'lanczos3' })
-        .ensureAlpha()
-        .png({ compressionLevel: 9, palette: false })
-        .toBuffer(),
-    })),
-  );
+  const frames = await Promise.all(ICO_SIZES.map(async (size) => ({ size, png: await markPng(size) })));
   const ico = encodeIco(frames);
-  await writeFile(icoPath, ico);
+  await writeFile(file('public/favicon.ico'), ico);
   return { bytes: ico.length };
 }
 
@@ -367,26 +359,24 @@ const APP_ICON_MARK = 0.62;
 
 /**
  * The mark on the page's cream, with nothing see-through: iOS paints a
- * transparent icon black. The mark is 192 px, so the 512 px icon enlarges it;
- * a phone shows that icon far smaller than it is drawn.
+ * transparent icon black.
  */
 async function buildAppIcons() {
-  const cream = /--color-stone-50:\s*(#[0-9a-f]{6})/i.exec(await readFile(themePath, 'utf8'))?.[1];
+  const cream = /--color-stone-50:\s*(#[0-9a-f]{6})/i.exec(theme)?.[1];
   if (!cream) throw new Error('No --color-stone-50 found in src/styles/global.css.');
   for (const { size, path: iconPath } of APP_ICONS) {
-    const mark = await sharp(markPath)
-      .resize(Math.round(size * APP_ICON_MARK), null, { kernel: 'lanczos3' })
-      .png()
-      .toBuffer();
+    const mark = await markPng(Math.round(size * APP_ICON_MARK));
     await sharp({ create: { width: size, height: size, channels: 3, background: cream } })
       .composite([{ input: mark, gravity: 'centre' }])
-      .png({ compressionLevel: 9 })
+      .removeAlpha()
+      .png({ compressionLevel: 9, adaptiveFiltering: true })
       .toFile(iconPath);
   }
 }
 
 // ── Run ─────────────────────────────────────────────────────────────────────
 
+const chromePath = await findChrome();
 for (const card of Object.values(shareCards)) {
   const share = await buildShareCard(card);
   const shareMeta = await sharp(file(`public/images/${card.file}`)).metadata();
