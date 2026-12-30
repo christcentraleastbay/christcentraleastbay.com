@@ -163,6 +163,11 @@ const twoServices = {
 
 const { date: buildDate, time: buildTime } = resolveBuild();
 
+/** Feature the guide on This Week a few days early. Both dates are inclusive, in Pacific time. */
+export function showPrayerGuide(date = buildDate) {
+  return '2026-12-29' <= date && date <= '2027-01-31';
+}
+
 /**
  * "YYYY-MM-DD" for the next `count` Sundays, counted from the build. A build
  * on a Sunday counts that Sunday until its last service has ended. Any
@@ -273,6 +278,7 @@ export const links = {
   christCentralSF: 'https://www.christcentralsf.com/',
   churchCenter: 'https://christcentraleastbay.churchcenter.com/',
   churchCenterGroups: 'https://christcentraleastbay.churchcenter.com/groups',
+  prayerGuide: 'https://files.christcentraleastbay.com/2027/31-days-of-prayer.pdf',
   westminsterStandards: 'https://westminsterstandards.org/',
   /** Google Form where members request reimbursement for church expenses. */
   reimbursementForm: 'https://forms.gle/Kof3nwBBzM8JvKWJ6',

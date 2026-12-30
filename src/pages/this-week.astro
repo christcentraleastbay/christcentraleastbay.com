@@ -7,7 +7,7 @@ import ExternalLink from '../components/ExternalLink.astro';
 import LatestAnnouncements from '../components/LatestAnnouncements.astro';
 import NewsletterSignup from '../components/NewsletterSignup.astro';
 import WorshipPlaylist from '../components/WorshipPlaylist.astro';
-import { links } from '../data/site';
+import { links, showPrayerGuide } from '../data/site';
 import { MAILCHIMP_AUDIENCE_ID, MAILCHIMP_USER_ID } from '../data/feed-rules.ts';
 import { getAnnouncements } from '../data/announcements';
 import { getLatestSermon } from '../data/sermons';
@@ -35,6 +35,23 @@ const [announcements, latestSermon] = await Promise.all([getAnnouncements(), get
 
   <Section tinted>
     <div class="grid gap-6 lg:grid-cols-12">
+      {
+        showPrayerGuide() && (
+          <section class="flex flex-col items-start justify-between gap-5 rounded-3xl bg-night on-navy p-5 sm:p-7 md:flex-row md:items-center lg:col-span-12">
+            <div>
+              <p class="eyebrow">January 1–31, 2027</p>
+              <h2 class="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">31 Days of Prayer</h2>
+              <p class="mt-2 leading-relaxed text-stone-200">
+                Join our church family in daily prayer. The guide offers a Scripture reading and a prayer prompt for each day.
+              </p>
+            </div>
+            <ExternalLink href={links.prayerGuide} class="btn shrink-0 text-center">
+              Open the prayer guide (PDF)
+            </ExternalLink>
+          </section>
+        )
+      }
+
       {/*
         Latest announcements — the newest church email's graphics as a carousel. A build without
         the feed or without those graphics fails (see src/data/announcements.ts).
