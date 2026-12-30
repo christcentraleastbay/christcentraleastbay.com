@@ -163,6 +163,11 @@ const twoServices = {
 
 const { date: buildDate, time: buildTime } = resolveBuild();
 
+/** Feature the guide on This Week a few days early. Both dates are inclusive, in Pacific time. */
+export function showPrayerGuide(date = buildDate) {
+  return '2026-12-29' <= date && date <= '2027-01-31';
+}
+
 /**
  * "YYYY-MM-DD" for the next `count` Sundays, counted from the build. A build
  * on a Sunday counts that Sunday until its last service has ended. Any
