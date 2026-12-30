@@ -273,6 +273,7 @@ export const links = {
   christCentralSF: 'https://www.christcentralsf.com/',
   churchCenter: 'https://christcentraleastbay.churchcenter.com/',
   churchCenterGroups: 'https://christcentraleastbay.churchcenter.com/groups',
+  prayerGuide: 'https://files.christcentraleastbay.com/2027/31-days-of-prayer.pdf',
   westminsterStandards: 'https://westminsterstandards.org/',
   /** Google Form where members request reimbursement for church expenses. */
   reimbursementForm: 'https://forms.gle/Kof3nwBBzM8JvKWJ6',

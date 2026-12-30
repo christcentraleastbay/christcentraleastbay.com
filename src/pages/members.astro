@@ -62,12 +62,19 @@ import { SERMON_PLAYLIST_URL } from '../data/sermons';
   </Section>
 
   <Section id="stay-connected" heading="Stay connected">
-    <div class="mt-10 grid gap-5 lg:grid-cols-3">
+    <div class="mt-10 grid gap-5 sm:grid-cols-2">
       <Card title="Church news">
         <Icon slot="icon" name="mail" class="h-5 w-5" />
         <p>
           Read the <a href="/this-week/#announcements" class="link-inline">latest announcements</a>
           or sign up for our <a href="/this-week/#newsletter" class="link-inline">weekly newsletter</a>.
+        </p>
+      </Card>
+      <Card title="31 Days of Prayer">
+        <Icon slot="icon" name="heart" class="h-5 w-5" />
+        <p>Pray with our church family each day using a Scripture reading and a prayer prompt.</p>
+        <p class="mt-2">
+          <ExternalLink href={links.prayerGuide} class="link-inline">Open the prayer guide (PDF)</ExternalLink>
         </p>
       </Card>
       <Card title="Missed a Sunday?">
