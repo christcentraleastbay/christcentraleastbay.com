@@ -4,3 +4,7 @@
 /im-new/ /visit/ 301
 /connect /ministries/ 301
 /connect/ /ministries/ 301
+
+# Apple devices also look for sized and precomposed icons at the site root.
+/apple-touch-icon.png /images/apple-touch-icon.png 200
+/apple-touch-icon-:variant.png /images/apple-touch-icon.png 200

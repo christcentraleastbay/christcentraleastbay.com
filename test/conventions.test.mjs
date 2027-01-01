@@ -250,6 +250,15 @@ describe('committed images', () => {
   const EXCEPTIONS = {};
   const images = [...files('src/assets'), ...files('public')].filter((file) => /\.(webp|png|jpe?g|avif|gif)$/i.test(file));
 
+  test('Apple devices can request the home-screen icon at the site root', () => {
+    const icon = '/images/apple-touch-icon.png';
+    assert.ok(images.includes(path.join('public', icon)), 'Regenerate the Apple touch icon with scripts/build-share-assets.mjs.');
+    const rules = source('public/_redirects').split('\n').map((line) => line.trim().replace(/\s+/g, ' '));
+    for (const name of ['/apple-touch-icon.png', '/apple-touch-icon-:variant.png']) {
+      assert.ok(rules.includes(`${name} ${icon} 200`), `Serve ${name} from ${icon} with a 200 rule in public/_redirects.`);
+    }
+  });
+
   test('only web-ready files are in src/ and public/', () => {
     const originals = [...files('src'), ...files('public')].filter((file) =>
       /\.(heic|heif|tiff?|raw|cr[23]|nef|arw|dng|orf|rw2|psd|bmp|mov|avi|mkv)$/i.test(file),
